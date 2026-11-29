@@ -4033,6 +4033,102 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Progress Pembayaran'**
   String get subSpecPaymentProgress;
+
+  /// No description provided for @profileShareTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Bagikan Profil'**
+  String get profileShareTitle;
+
+  /// No description provided for @profileShareSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kartu identitas finansial siap bagikan'**
+  String get profileShareSubtitle;
+
+  /// No description provided for @profileShareCardBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Bagikan Kartu'**
+  String get profileShareCardBtn;
+
+  /// No description provided for @profileSharePrivateToggle.
+  ///
+  /// In id, this message translates to:
+  /// **'Privat'**
+  String get profileSharePrivateToggle;
+
+  /// No description provided for @profileShareNominalToggle.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal'**
+  String get profileShareNominalToggle;
+
+  /// No description provided for @profileShareImgErrorTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal Memuat Gambar'**
+  String get profileShareImgErrorTitle;
+
+  /// No description provided for @profileShareImgErrorMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Kartu belum siap dibagikan.'**
+  String get profileShareImgErrorMsg;
+
+  /// No description provided for @profileShareExportErrorTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal Membagikan'**
+  String get profileShareExportErrorTitle;
+
+  /// No description provided for @profileShareExportErrorMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Terjadi kesalahan saat ekspor gambar.'**
+  String get profileShareExportErrorMsg;
+
+  /// No description provided for @profileShareHealthLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'SKOR KESEHATAN'**
+  String get profileShareHealthLabel;
+
+  /// No description provided for @profileShareStreakDays.
+  ///
+  /// In id, this message translates to:
+  /// **'{days} HARI'**
+  String profileShareStreakDays(int days);
+
+  /// No description provided for @profileShareSavingCol.
+  ///
+  /// In id, this message translates to:
+  /// **'SAVING'**
+  String get profileShareSavingCol;
+
+  /// No description provided for @profileShareCommitmentCol.
+  ///
+  /// In id, this message translates to:
+  /// **'KOMITMEN'**
+  String get profileShareCommitmentCol;
+
+  /// No description provided for @profileShareRunwayCol.
+  ///
+  /// In id, this message translates to:
+  /// **'RUNWAY'**
+  String get profileShareRunwayCol;
+
+  /// No description provided for @profileShareBalanceCol.
+  ///
+  /// In id, this message translates to:
+  /// **'SALDO'**
+  String get profileShareBalanceCol;
+
+  /// No description provided for @profileShareSafeCol.
+  ///
+  /// In id, this message translates to:
+  /// **'SAFE/BLN'**
+  String get profileShareSafeCol;
 }
 
 class _AppLocalizationsDelegate

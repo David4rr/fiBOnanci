@@ -2286,4 +2286,55 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get subSpecPaymentProgress => 'Progress Pembayaran';
+
+  @override
+  String get profileShareTitle => 'Bagikan Profil';
+
+  @override
+  String get profileShareSubtitle => 'Kartu identitas finansial siap bagikan';
+
+  @override
+  String get profileShareCardBtn => 'Bagikan Kartu';
+
+  @override
+  String get profileSharePrivateToggle => 'Privat';
+
+  @override
+  String get profileShareNominalToggle => 'Nominal';
+
+  @override
+  String get profileShareImgErrorTitle => 'Gagal Memuat Gambar';
+
+  @override
+  String get profileShareImgErrorMsg => 'Kartu belum siap dibagikan.';
+
+  @override
+  String get profileShareExportErrorTitle => 'Gagal Membagikan';
+
+  @override
+  String get profileShareExportErrorMsg =>
+      'Terjadi kesalahan saat ekspor gambar.';
+
+  @override
+  String get profileShareHealthLabel => 'SKOR KESEHATAN';
+
+  @override
+  String profileShareStreakDays(int days) {
+    return '$days HARI';
+  }
+
+  @override
+  String get profileShareSavingCol => 'SAVING';
+
+  @override
+  String get profileShareCommitmentCol => 'KOMITMEN';
+
+  @override
+  String get profileShareRunwayCol => 'RUNWAY';
+
+  @override
+  String get profileShareBalanceCol => 'SALDO';
+
+  @override
+  String get profileShareSafeCol => 'SAFE/BLN';
 }

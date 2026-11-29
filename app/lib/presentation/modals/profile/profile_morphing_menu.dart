@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../../data/database/app_database.dart';
 import '../../theme/app_colors.dart';
-import '../../widgets/common/common_widgets.dart';
 import 'profile_morphing_menu_overlay.dart';
+import 'share/profile_share_sheet.dart';
 
 export 'profile_morphing_menu_overlay.dart';
 
@@ -76,10 +76,7 @@ class _ProfileMorphingMenuState extends State<ProfileMorphingMenu>
   }
 
   void _shareProfile() {
-    Clipboard.setData(ClipboardData(
-      text: '${widget.profile.fullName} (@${widget.profile.username}) - fiBOnanci',
-    ));
-    AppSnackBar.showInfo(context, 'Profil Disalin', message: 'Kartu profil berhasil disalin ke clipboard!', tag: 'SALIN');
+    ProfileShareSheet.show(context, profile: widget.profile);
   }
 
   @override

@@ -867,5 +867,22 @@
   "subTenorMonthsShort": "Mo",
   "subInstallmentCardSubtitle": "installment /mo ({cycles} mo tenor)",
   "@subInstallmentCardSubtitle": { "placeholders": { "cycles": { "type": "int" } } },
-  "subSpecPaymentProgress": "Payment Progress"
+  "subSpecPaymentProgress": "Payment Progress",
+  "profileShareTitle": "Share Profile",
+  "profileShareSubtitle": "Shareable financial identity card",
+  "profileShareCardBtn": "Share Card",
+  "profileSharePrivateToggle": "Private",
+  "profileShareNominalToggle": "Amounts",
+  "profileShareImgErrorTitle": "Image Not Ready",
+  "profileShareImgErrorMsg": "Card is not ready to share yet.",
+  "profileShareExportErrorTitle": "Share Failed",
+  "profileShareExportErrorMsg": "An error occurred while exporting the image.",
+  "profileShareHealthLabel": "HEALTH SCORE",
+  "profileShareStreakDays": "{days} DAYS",
+  "@profileShareStreakDays": { "placeholders": { "days": { "type": "int" } } },
+  "profileShareSavingCol": "SAVING",
+  "profileShareCommitmentCol": "COMMITMENT",
+  "profileShareRunwayCol": "RUNWAY",
+  "profileShareBalanceCol": "BALANCE",
+  "profileShareSafeCol": "SAFE/MO"
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../core/l10n/locale_notifier.dart';
 import '../../../data/database/app_database.dart';
 import '../../screens/onboarding/onboarding_submit.dart';
@@ -7,6 +6,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
 import '../financial_health_modal.dart';
 import 'profile_morphing_menu.dart';
+import 'share/profile_share_sheet.dart';
 export 'profile_morphing_menu.dart';
 void showProfileMenuModal(BuildContext context, {
   required ProfileEntry profile,
@@ -64,8 +64,7 @@ void showProfileMenuModal(BuildContext context, {
               subtitle: l10n.profileMenuShareSub,
               onTap: () {
                 Navigator.of(ctx).pop();
-                Clipboard.setData(ClipboardData(text: '${profile.fullName} (@${profile.username}) - fiBOnanci'));
-                AppSnackBar.showInfo(context, l10n.profileCopiedTitle, message: l10n.profileCopiedMsg, tag: 'SALIN');
+                ProfileShareSheet.show(context, profile: profile);
               },
             ),
           ],

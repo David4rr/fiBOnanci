@@ -867,5 +867,22 @@
   "subTenorMonthsShort": "Bln",
   "subInstallmentCardSubtitle": "cicilan /bulan (tenor {cycles} bln)",
   "@subInstallmentCardSubtitle": { "placeholders": { "cycles": { "type": "int" } } },
-  "subSpecPaymentProgress": "Progress Pembayaran"
+  "subSpecPaymentProgress": "Progress Pembayaran",
+  "profileShareTitle": "Bagikan Profil",
+  "profileShareSubtitle": "Kartu identitas finansial siap bagikan",
+  "profileShareCardBtn": "Bagikan Kartu",
+  "profileSharePrivateToggle": "Privat",
+  "profileShareNominalToggle": "Nominal",
+  "profileShareImgErrorTitle": "Gagal Memuat Gambar",
+  "profileShareImgErrorMsg": "Kartu belum siap dibagikan.",
+  "profileShareExportErrorTitle": "Gagal Membagikan",
+  "profileShareExportErrorMsg": "Terjadi kesalahan saat ekspor gambar.",
+  "profileShareHealthLabel": "SKOR KESEHATAN",
+  "profileShareStreakDays": "{days} HARI",
+  "@profileShareStreakDays": { "placeholders": { "days": { "type": "int" } } },
+  "profileShareSavingCol": "SAVING",
+  "profileShareCommitmentCol": "KOMITMEN",
+  "profileShareRunwayCol": "RUNWAY",
+  "profileShareBalanceCol": "SALDO",
+  "profileShareSafeCol": "SAFE/BLN"
 }

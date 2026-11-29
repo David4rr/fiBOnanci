@@ -2284,4 +2284,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subSpecPaymentProgress => 'Payment Progress';
+
+  @override
+  String get profileShareTitle => 'Share Profile';
+
+  @override
+  String get profileShareSubtitle => 'Shareable financial identity card';
+
+  @override
+  String get profileShareCardBtn => 'Share Card';
+
+  @override
+  String get profileSharePrivateToggle => 'Private';
+
+  @override
+  String get profileShareNominalToggle => 'Amounts';
+
+  @override
+  String get profileShareImgErrorTitle => 'Image Not Ready';
+
+  @override
+  String get profileShareImgErrorMsg => 'Card is not ready to share yet.';
+
+  @override
+  String get profileShareExportErrorTitle => 'Share Failed';
+
+  @override
+  String get profileShareExportErrorMsg =>
+      'An error occurred while exporting the image.';
+
+  @override
+  String get profileShareHealthLabel => 'HEALTH SCORE';
+
+  @override
+  String profileShareStreakDays(int days) {
+    return '$days DAYS';
+  }
+
+  @override
+  String get profileShareSavingCol => 'SAVING';
+
+  @override
+  String get profileShareCommitmentCol => 'COMMITMENT';
+
+  @override
+  String get profileShareRunwayCol => 'RUNWAY';
+
+  @override
+  String get profileShareBalanceCol => 'BALANCE';
+
+  @override
+  String get profileShareSafeCol => 'SAFE/MO';
 }
