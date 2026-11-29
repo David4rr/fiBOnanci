@@ -644,16 +644,16 @@ void main() {
       });
 
       expect(NotificationInbox.pendingCount, 1);
-      await Future.delayed(const Duration(milliseconds: 50));
+      for (int i = 0; i < 20 && !testFile.existsSync(); i++) {
+        await Future.delayed(const Duration(milliseconds: 25));
+      }
       expect(testFile.existsSync(), isTrue);
 
-      // Simulate process restart / memory wipe:
-      // When app is killed and restarted tomorrow, memory is cleared
+      // Simulate process restart / memory wipe without racing disk writes:
+      NotificationInbox.setStorageFile(null);
       NotificationInbox.clearPendingNotifications();
-      await Future.delayed(const Duration(milliseconds: 50));
-      // Emulate starting fresh from the file:
+      // Emulate starting fresh from the file on disk:
       NotificationInbox.setStorageFile(testFile);
-      // Re-write to testFile to simulate persistent file on disk before restart
       testFile.writeAsStringSync('[{"transactionId":"tx-123","package":"com.bca","title":"BCA mobile","text":"Transfer berhasil Rp 50.000","timestamp":1700000000000,"amount":50000.0,"type":"expense","counterparty":"Budi"}]');
 
       final restored = await NotificationInbox.getPendingRawNotifications();
