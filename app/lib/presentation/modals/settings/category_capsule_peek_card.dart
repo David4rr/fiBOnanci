@@ -8,6 +8,7 @@ import '../../../data/database/app_database.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/category_icon_resolver.dart';
 
+/// Cardless, minimalist detail strip shown only when a category capsule is selected.
 class CategoryCapsulePeekCard extends StatelessWidget {
   final CategoryEntry category;
   final Color color;
@@ -32,119 +33,78 @@ class CategoryCapsulePeekCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final fmt = AppCurrency.of(context);
+    final code = AppCurrency.codeOf(context);
     final catName = CategoryLocalizer.entry(context, category);
+    final formattedTotal = totalAmount.abs() >= 10000000
+        ? AppCurrency.formatCompact(totalAmount, code)
+        : fmt.format(totalAmount);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-      decoration: BoxDecoration(
-        color: AppColors.canvasCardSurface,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 28,
-            height: 3,
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: AppColors.canvasBorder,
-              borderRadius: BorderRadius.circular(2),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.16)),
+              child: Icon(CategoryIconResolver.mapCategoryIcon(category.iconName), color: color, size: 17),
             ),
-          ),
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Column(
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.surfaceSubtle,
-                        border: Border.all(color: color, width: 2.2),
-                      ),
-                      child: Icon(CategoryIconResolver.mapCategoryIcon(category.iconName), color: color, size: 20),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      catName,
-                      style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textWhite),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                    ),
-                    Text(
-                      txCount > 0 ? '${l10n.catTimelineTxCount(txCount)} • ${fmt.format(totalAmount)}' : l10n.catTimelineTxCount(0),
-                      style: GoogleFonts.plusJakartaSans(fontSize: 10, color: AppColors.textMuted),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    catName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.textWhite),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    txCount > 0 ? '${l10n.catTimelineTxCount(txCount)} • $formattedTotal' : l10n.catTimelineTxCount(0),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppColors.textMuted, fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
+                ],
               ),
-              Container(width: 1, height: 48, color: AppColors.canvasBorder.withValues(alpha: 0.7)),
-              Expanded(
-                flex: 2,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _buildActionCircle(
-                      key: Key('settings_edit_cat_${category.id}'),
-                      icon: Icons.edit_rounded,
-                      label: l10n.catEditAction,
-                      color: AppColors.neoCyan,
-                      onTap: onEdit,
-                    ),
-                    if (canDelete)
-                      _buildActionCircle(
-                        key: Key('settings_delete_cat_${category.id}'),
-                        icon: Icons.delete_outline_rounded,
-                        label: l10n.txDeleteConfirm,
-                        color: AppColors.neoCoral,
-                        onTap: onDelete,
-                      ),
-                  ],
-                ),
+            ),
+            const SizedBox(width: 8),
+            _iconBtn(
+              key: Key('settings_edit_cat_${category.id}'),
+              icon: Icons.edit_rounded,
+              color: AppColors.textWhite,
+              onTap: onEdit,
+            ),
+            if (canDelete) ...[
+              const SizedBox(width: 6),
+              _iconBtn(
+                key: Key('settings_delete_cat_${category.id}'),
+                icon: Icons.delete_outline_rounded,
+                color: AppColors.neoCoral,
+                onTap: onDelete,
               ),
             ],
-          ),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Divider(height: 1, thickness: 1, color: AppColors.canvasBorder.withValues(alpha: 0.45)),
+      ],
     );
   }
 
-  Widget _buildActionCircle({
-    required Key key,
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
+  Widget _iconBtn({required Key key, required IconData icon, required Color color, required VoidCallback onTap}) {
     return GestureDetector(
       key: key,
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color.withValues(alpha: 0.14),
-            ),
-            child: Icon(icon, color: color, size: 19),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.textMuted),
-          ),
-        ],
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.canvasInputSearch),
+        child: Icon(icon, color: color, size: 17),
       ),
     );
   }

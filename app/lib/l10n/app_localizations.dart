@@ -4129,6 +4129,90 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'SAFE/BLN'**
   String get profileShareSafeCol;
+
+  /// No description provided for @catFlowAddTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah Kategori'**
+  String get catFlowAddTitle;
+
+  /// No description provided for @catFlowEditTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Edit Kategori'**
+  String get catFlowEditTitle;
+
+  /// No description provided for @catFlowStepName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama'**
+  String get catFlowStepName;
+
+  /// No description provided for @catFlowStepIcon.
+  ///
+  /// In id, this message translates to:
+  /// **'Ikon'**
+  String get catFlowStepIcon;
+
+  /// No description provided for @catFlowStepColor.
+  ///
+  /// In id, this message translates to:
+  /// **'Warna'**
+  String get catFlowStepColor;
+
+  /// No description provided for @catFlowStepType.
+  ///
+  /// In id, this message translates to:
+  /// **'Tipe'**
+  String get catFlowStepType;
+
+  /// No description provided for @catFlowNamePrompt.
+  ///
+  /// In id, this message translates to:
+  /// **'Beri nama kategori baru'**
+  String get catFlowNamePrompt;
+
+  /// No description provided for @catFlowIconPrompt.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih ikon yang paling cocok'**
+  String get catFlowIconPrompt;
+
+  /// No description provided for @catFlowColorPrompt.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih warna aksen kapsul'**
+  String get catFlowColorPrompt;
+
+  /// No description provided for @catFlowTypePrompt.
+  ///
+  /// In id, this message translates to:
+  /// **'Kategori ini untuk arus apa?'**
+  String get catFlowTypePrompt;
+
+  /// No description provided for @catFlowIconSearch.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari ikon...'**
+  String get catFlowIconSearch;
+
+  /// No description provided for @catFlowNextBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjut'**
+  String get catFlowNextBtn;
+
+  /// No description provided for @catFlowSaveBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan Kategori'**
+  String get catFlowSaveBtn;
+
+  /// No description provided for @catFlowUpdateBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan Perubahan'**
+  String get catFlowUpdateBtn;
 }
 
 class _AppLocalizationsDelegate

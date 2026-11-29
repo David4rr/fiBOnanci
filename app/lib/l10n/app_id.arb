@@ -884,5 +884,19 @@
   "profileShareCommitmentCol": "KOMITMEN",
   "profileShareRunwayCol": "RUNWAY",
   "profileShareBalanceCol": "SALDO",
-  "profileShareSafeCol": "SAFE/BLN"
+  "profileShareSafeCol": "SAFE/BLN",
+  "catFlowAddTitle": "Tambah Kategori",
+  "catFlowEditTitle": "Edit Kategori",
+  "catFlowStepName": "Nama",
+  "catFlowStepIcon": "Ikon",
+  "catFlowStepColor": "Warna",
+  "catFlowStepType": "Tipe",
+  "catFlowNamePrompt": "Beri nama kategori baru",
+  "catFlowIconPrompt": "Pilih ikon yang paling cocok",
+  "catFlowColorPrompt": "Pilih warna aksen kapsul",
+  "catFlowTypePrompt": "Kategori ini untuk arus apa?",
+  "catFlowIconSearch": "Cari ikon...",
+  "catFlowNextBtn": "Lanjut",
+  "catFlowSaveBtn": "Simpan Kategori",
+  "catFlowUpdateBtn": "Simpan Perubahan"
 }

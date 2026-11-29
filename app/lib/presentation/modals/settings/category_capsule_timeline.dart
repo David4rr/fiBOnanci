@@ -12,6 +12,8 @@ import 'category_capsule_peek_card.dart';
 class CategoryCapsuleTimeline extends StatelessWidget {
   final List<CategoryEntry> categories;
   final String? selectedCategoryId;
+  final String? hiddenCategoryId;
+  final GlobalKey Function(String categoryId)? capsuleKeyBuilder;
   final ValueChanged<String> onSelectCategory;
   final ValueChanged<CategoryEntry> onEditCategory;
   final ValueChanged<CategoryEntry> onDeleteCategory;
@@ -20,6 +22,8 @@ class CategoryCapsuleTimeline extends StatelessWidget {
     super.key,
     required this.categories,
     required this.selectedCategoryId,
+    this.hiddenCategoryId,
+    this.capsuleKeyBuilder,
     required this.onSelectCategory,
     required this.onEditCategory,
     required this.onDeleteCategory,
@@ -43,7 +47,9 @@ class CategoryCapsuleTimeline extends StatelessWidget {
       totals[t.categoryId] = (totals[t.categoryId] ?? 0.0) + t.amount;
     }
     final maxCount = counts.values.fold<int>(1, (a, b) => a > b ? a : b);
-    final selected = categories.firstWhere((c) => c.id == selectedCategoryId, orElse: () => categories.first);
+    final selected = selectedCategoryId == null
+        ? null
+        : categories.where((c) => c.id == selectedCategoryId).firstOrNull;
     const colCount = 4;
     final columns = List.generate(colCount, (c) => <CategoryEntry>[
       for (int i = c; i < categories.length; i += colCount) categories[i],
@@ -52,8 +58,25 @@ class CategoryCapsuleTimeline extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildSpectrumBar(categories),
-        const SizedBox(height: 14),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 280),
+          curve: const Cubic(0.22, 1.0, 0.36, 1.0),
+          child: selected == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: CategoryCapsulePeekCard(
+                    key: ValueKey('peek_${selected.id}'),
+                    category: selected,
+                    color: _parseColor(selected.colorHex),
+                    txCount: counts[selected.id] ?? 0,
+                    totalAmount: totals[selected.id] ?? 0.0,
+                    canDelete: categories.length > 1,
+                    onEdit: () => onEditCategory(selected),
+                    onDelete: () => onDeleteCategory(selected),
+                  ),
+                ),
+        ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -61,34 +84,12 @@ class CategoryCapsuleTimeline extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: _buildColumnTrack(columns[c], c, counts, maxCount, selected.id),
+                  child: _buildColumnTrack(columns[c], c, counts, maxCount, selected?.id ?? ''),
                 ),
               ),
           ],
         ),
-        const SizedBox(height: 16),
-        CategoryCapsulePeekCard(
-          category: selected,
-          color: _parseColor(selected.colorHex),
-          txCount: counts[selected.id] ?? 0,
-          totalAmount: totals[selected.id] ?? 0.0,
-          canDelete: categories.length > 1,
-          onEdit: () => onEditCategory(selected),
-          onDelete: () => onDeleteCategory(selected),
-        ),
       ],
-    );
-  }
-
-  Widget _buildSpectrumBar(List<CategoryEntry> items) {
-    final colors = items.map((e) => _parseColor(e.colorHex)).toList();
-    if (colors.length == 1) colors.add(colors.first.withValues(alpha: 0.6));
-    return Container(
-      height: 10,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        gradient: LinearGradient(colors: colors),
-      ),
     );
   }
 
@@ -123,8 +124,11 @@ class CategoryCapsuleTimeline extends StatelessWidget {
     final ratio = maxCount > 0 ? (count / maxCount).clamp(0.0, 1.0) : 0.0;
     final baseHeight = count > 0 ? (58.0 + ratio * 44.0) : (56.0 + ((rowIndex % 2) * 14.0));
 
-    return GestureDetector(
-      key: Key('settings_cat_capsule_${cat.id}'),
+    final isHidden = cat.id == hiddenCategoryId;
+    return Opacity(
+      opacity: isHidden ? 0.0 : 1.0,
+      child: GestureDetector(
+        key: capsuleKeyBuilder?.call(cat.id) ?? Key('settings_cat_capsule_${cat.id}'),
       onTap: () {
         HapticFeedback.selectionClick();
         onSelectCategory(cat.id);
@@ -146,10 +150,7 @@ class CategoryCapsuleTimeline extends StatelessWidget {
           decoration: BoxDecoration(
             color: isSelected ? color : color.withValues(alpha: 0.84),
             borderRadius: BorderRadius.circular(999),
-            border: isSelected ? Border.all(color: Colors.white, width: 2.2) : null,
-            boxShadow: isSelected
-                ? [BoxShadow(color: color.withValues(alpha: 0.42), blurRadius: 14, spreadRadius: 1)]
-                : null,
+            border: isSelected ? Border.all(color: Colors.white, width: 2.0) : null,
           ),
           child: Stack(
             alignment: Alignment.center,
@@ -169,7 +170,7 @@ class CategoryCapsuleTimeline extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '$count',
+                      count >= 1000 ? '${(count / 1000).toStringAsFixed(1)}k' : '$count',
                       style: GoogleFonts.plusJakartaSans(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                   ),
@@ -177,6 +178,7 @@ class CategoryCapsuleTimeline extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -884,5 +884,19 @@
   "profileShareCommitmentCol": "COMMITMENT",
   "profileShareRunwayCol": "RUNWAY",
   "profileShareBalanceCol": "BALANCE",
-  "profileShareSafeCol": "SAFE/MO"
+  "profileShareSafeCol": "SAFE/MO",
+  "catFlowAddTitle": "New Category",
+  "catFlowEditTitle": "Edit Category",
+  "catFlowStepName": "Name",
+  "catFlowStepIcon": "Icon",
+  "catFlowStepColor": "Color",
+  "catFlowStepType": "Type",
+  "catFlowNamePrompt": "Name this category",
+  "catFlowIconPrompt": "Pick a matching icon",
+  "catFlowColorPrompt": "Pick a capsule accent color",
+  "catFlowTypePrompt": "What flow is this category for?",
+  "catFlowIconSearch": "Search icons...",
+  "catFlowNextBtn": "Next",
+  "catFlowSaveBtn": "Save Category",
+  "catFlowUpdateBtn": "Save Changes"
 }

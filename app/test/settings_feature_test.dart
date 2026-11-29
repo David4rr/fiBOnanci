@@ -162,6 +162,11 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(const Key('settings_new_category_input')), 'Kopi & Nongkrong');
+      await tester.pumpAndSettle();
+      for (int i = 0; i < 3; i++) {
+        await tester.tap(find.byKey(const Key('settings_category_next_button')));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byKey(const Key('settings_save_category_button')));
       await tester.pumpAndSettle();
 

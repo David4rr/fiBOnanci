@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fibonanci_app/bloc/finance/finance_bloc.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
 import 'package:fibonanci_app/data/repositories/finance_repository.dart';
+import 'package:fibonanci_app/presentation/modals/settings/category_icon_grid.dart';
 import 'package:fibonanci_app/presentation/modals/settings/category_icon_picker.dart';
 import 'package:fibonanci_app/presentation/modals/settings/settings_category_section.dart';
 import 'package:fibonanci_app/presentation/theme/category_icon_resolver.dart';
@@ -153,18 +154,24 @@ void main() {
       await tester.tap(find.byKey(const Key('settings_add_category_toggle')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CategoryIconPicker), findsOneWidget);
       expect(find.byKey(const Key('settings_new_category_input')), findsOneWidget);
 
-      // Enter name and choose coffee icon
+      // Enter name -> Next (Icon step)
       await tester.enterText(find.byKey(const Key('settings_new_category_input')), 'Kafe & Kopi');
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settings_category_next_button')));
+      await tester.pumpAndSettle();
 
+      expect(find.byType(CategoryIconGrid), findsOneWidget);
       final coffeeIcon = find.byKey(const Key('category_icon_coffee'));
       await tester.tap(coffeeIcon);
       await tester.pumpAndSettle();
 
-      // Tap Simpan
+      // Next (Color) -> Next (Type) -> Save
+      await tester.tap(find.byKey(const Key('settings_category_next_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settings_category_next_button')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('settings_save_category_button')));
       await tester.pumpAndSettle();
 

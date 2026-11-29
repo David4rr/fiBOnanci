@@ -86,15 +86,19 @@ void main() {
     await tester.tap(find.byKey(const Key('settings_add_category_toggle')));
     await tester.pumpAndSettle();
 
-    // Enter name
+    // Enter name -> Next (Icon) -> Next (Color)
     await tester.enterText(find.byKey(const Key('settings_new_category_input')), 'Hobi & Koleksi');
     await tester.pumpAndSettle();
-
-    // Select custom color
-    await tester.tap(find.byKey(const Key('color_chip_#EC4899')));
+    await tester.tap(find.byKey(const Key('settings_category_next_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings_category_next_button')));
     await tester.pumpAndSettle();
 
-    // Save
+    // Select custom color -> Next (Type) -> Save
+    await tester.tap(find.byKey(const Key('color_chip_#EC4899')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings_category_next_button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings_save_category_button')));
     await tester.pumpAndSettle();
 

@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../theme/app_colors.dart';
 
 class CategoryColorPicker extends StatefulWidget {
@@ -44,11 +47,27 @@ class _CategoryColorPickerState extends State<CategoryColorPicker> {
     super.dispose();
   }
 
+  static final math.Random _rng = math.Random();
+
   void _onHexSubmitted(String val) {
     final clean = val.replaceAll('#', '').trim();
     if (RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(clean)) {
       widget.onColorChanged('#${clean.toUpperCase()}');
     }
+  }
+
+  void _pickRandomColor() {
+    HapticFeedback.selectionClick();
+    final hue = _rng.nextDouble() * 360.0;
+    final sat = 0.66 + _rng.nextDouble() * 0.22;
+    final light = 0.56 + _rng.nextDouble() * 0.14;
+    final c = HSLColor.fromAHSL(1.0, hue, sat, light).toColor();
+    final r = (c.r * 255).round().toRadixString(16).padLeft(2, '0');
+    final g = (c.g * 255).round().toRadixString(16).padLeft(2, '0');
+    final b = (c.b * 255).round().toRadixString(16).padLeft(2, '0');
+    final hex = '#${(r + g + b).toUpperCase()}';
+    _hexCtrl.text = hex;
+    widget.onColorChanged(hex);
   }
 
   @override
@@ -68,17 +87,38 @@ class _CategoryColorPickerState extends State<CategoryColorPicker> {
                 letterSpacing: 0.8,
               ),
             ),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _customHexOpen = !_customHexOpen),
-              child: const Text(
-                '# Custom HEX',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.neoChartreuse,
+            Row(
+              children: [
+                GestureDetector(
+                  key: const Key('category_color_random_button'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _pickRandomColor,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.shuffle_rounded, size: 12, color: AppColors.textMuted),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Random',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textMuted),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _customHexOpen = !_customHexOpen),
+                  child: const Text(
+                    '# Custom HEX',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.neoChartreuse,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -134,9 +174,6 @@ class _CategoryColorPickerState extends State<CategoryColorPicker> {
                   shape: BoxShape.circle,
                   color: CategoryColorPicker.parseColor(hex),
                   border: active ? Border.all(color: AppColors.textPrimary, width: 2.2) : null,
-                  boxShadow: active
-                      ? [BoxShadow(color: CategoryColorPicker.parseColor(hex).withValues(alpha: 0.5), blurRadius: 6)]
-                      : null,
                 ),
               ),
             );

@@ -2337,4 +2337,46 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get profileShareSafeCol => 'SAFE/BLN';
+
+  @override
+  String get catFlowAddTitle => 'Tambah Kategori';
+
+  @override
+  String get catFlowEditTitle => 'Edit Kategori';
+
+  @override
+  String get catFlowStepName => 'Nama';
+
+  @override
+  String get catFlowStepIcon => 'Ikon';
+
+  @override
+  String get catFlowStepColor => 'Warna';
+
+  @override
+  String get catFlowStepType => 'Tipe';
+
+  @override
+  String get catFlowNamePrompt => 'Beri nama kategori baru';
+
+  @override
+  String get catFlowIconPrompt => 'Pilih ikon yang paling cocok';
+
+  @override
+  String get catFlowColorPrompt => 'Pilih warna aksen kapsul';
+
+  @override
+  String get catFlowTypePrompt => 'Kategori ini untuk arus apa?';
+
+  @override
+  String get catFlowIconSearch => 'Cari ikon...';
+
+  @override
+  String get catFlowNextBtn => 'Lanjut';
+
+  @override
+  String get catFlowSaveBtn => 'Simpan Kategori';
+
+  @override
+  String get catFlowUpdateBtn => 'Simpan Perubahan';
 }

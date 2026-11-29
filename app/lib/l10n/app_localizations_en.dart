@@ -2335,4 +2335,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileShareSafeCol => 'SAFE/MO';
+
+  @override
+  String get catFlowAddTitle => 'New Category';
+
+  @override
+  String get catFlowEditTitle => 'Edit Category';
+
+  @override
+  String get catFlowStepName => 'Name';
+
+  @override
+  String get catFlowStepIcon => 'Icon';
+
+  @override
+  String get catFlowStepColor => 'Color';
+
+  @override
+  String get catFlowStepType => 'Type';
+
+  @override
+  String get catFlowNamePrompt => 'Name this category';
+
+  @override
+  String get catFlowIconPrompt => 'Pick a matching icon';
+
+  @override
+  String get catFlowColorPrompt => 'Pick a capsule accent color';
+
+  @override
+  String get catFlowTypePrompt => 'What flow is this category for?';
+
+  @override
+  String get catFlowIconSearch => 'Search icons...';
+
+  @override
+  String get catFlowNextBtn => 'Next';
+
+  @override
+  String get catFlowSaveBtn => 'Save Category';
+
+  @override
+  String get catFlowUpdateBtn => 'Save Changes';
 }
