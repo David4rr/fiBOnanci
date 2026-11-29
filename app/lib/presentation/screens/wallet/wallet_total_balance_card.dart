@@ -69,7 +69,7 @@ class WalletTotalBalanceCard extends StatelessWidget {
                         animateOnMount: false,
                         duration: const Duration(milliseconds: 400),
                         style: GoogleFonts.plusJakartaSans(
-                          color: AppColors.neoChartreuse,
+                          color: AppColors.textAccent,
                           fontSize: 21,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.5,

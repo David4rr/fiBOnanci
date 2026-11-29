@@ -80,7 +80,7 @@ class TelescopeDateBadge extends StatelessWidget {
             if (onTap != null) ...[
               const SizedBox(width: 3),
               Icon(
-                Icons.keyboard_arrow_down_rounded,
+                Icons.expand_more_rounded,
                 size: 14,
                 color: AppColors.textMuted.withValues(alpha: 0.8),
               ),

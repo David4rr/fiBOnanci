@@ -61,9 +61,9 @@ class ExpandableSearchDropdownOverlay extends StatelessWidget {
                 final currentRadius = bar.borderRadius + (16.0 - bar.borderRadius) * progress;
                 final borderColor = Color.lerp(
                   hasActiveFilter
-                      ? AppColors.neoChartreuse.withValues(alpha: 0.5)
+                      ? AppColors.textAccent.withValues(alpha: 0.55)
                       : AppColors.canvasBorder,
-                  AppColors.neoChartreuse.withValues(alpha: 0.6),
+                  AppColors.textAccent.withValues(alpha: 0.65),
                   progress,
                 )!;
 

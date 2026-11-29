@@ -52,7 +52,7 @@ class SafeToSpendModal {
                           isAll ? l10n.stsTotalRealBalance : l10n.stsSelectedBalance,
                           metrics.operationalBalance,
                           (v) => '+${currencyFormatter.format(v)}',
-                          AppColors.neoChartreuse,
+                          AppColors.textAccent,
                         ),
                         if (!isAll) ...[
                           const SizedBox(height: 2),
@@ -79,7 +79,7 @@ class SafeToSpendModal {
                         Divider(color: AppColors.canvasBorder, height: 16),
                         _buildCalcRow(l10n.stsMonthlySafe, metrics.safeToSpendMonthly, currencyFormatter.format, metrics.statusColor, isBold: true),
                         const SizedBox(height: 8),
-                        _buildCalcRow(l10n.stsDailyAllowance(metrics.daysRemainingInMonth), metrics.safeToSpendDaily, (v) => '${currencyFormatter.format(v)} ${l10n.stsPerDaySuffix}', AppColors.neoCyan),
+                        _buildCalcRow(l10n.stsDailyAllowance(metrics.daysRemainingInMonth), metrics.safeToSpendDaily, (v) => '${currencyFormatter.format(v)} ${l10n.stsPerDaySuffix}', AppColors.isDark ? AppColors.neoCyan : const Color(0xFF0E7490)),
                       ],
                     ),
                   ),

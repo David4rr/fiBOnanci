@@ -97,8 +97,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap on Day 1
-      await tester.tap(find.text('1').first);
+      // Tap on Day 1 inside the calendar GridView
+      await tester.tap(find.descendant(of: find.byType(GridView), matching: find.text('1')));
       await tester.pumpAndSettle();
 
       // Detail peek should show income, expense, and daily allocation

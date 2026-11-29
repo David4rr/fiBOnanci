@@ -11,7 +11,7 @@ import '../../theme/category_icon_resolver.dart';
 class CategoryCapsuleFlightOverlay {
   CategoryCapsuleFlightOverlay._();
 
-  static void fly({
+  static VoidCallback fly({
     required OverlayState overlay,
     required Rect fromRect,
     required ValueNotifier<Rect?> targetNotifier,
@@ -20,6 +20,13 @@ class CategoryCapsuleFlightOverlay {
     VoidCallback? onArrive,
   }) {
     late OverlayEntry entry;
+    var cleaned = false;
+    void cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      targetNotifier.dispose();
+      if (entry.mounted) entry.remove();
+    }
     entry = OverlayEntry(
       builder: (_) => _FlightCapsuleWidget(
         fromRect: fromRect,
@@ -28,12 +35,12 @@ class CategoryCapsuleFlightOverlay {
         iconId: iconId,
         onComplete: () {
           onArrive?.call();
-          targetNotifier.dispose();
-          if (entry.mounted) entry.remove();
+          cleanup();
         },
       ),
     );
     overlay.insert(entry);
+    return cleanup;
   }
 }
 

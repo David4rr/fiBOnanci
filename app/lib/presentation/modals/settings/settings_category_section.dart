@@ -32,18 +32,14 @@ class _SettingsCategorySectionState extends State<SettingsCategorySection> {
   String _selectedType = 'expense';
   String? _selectedCategoryId, _pendingSelectName, _hiddenCategoryId;
   ValueNotifier<Rect?>? _pendingTargetNotifier;
+  VoidCallback? _activeFlightCancel;
   Timer? _flightFallbackTimer;
   bool _isFormOpen = false;
   CategoryEntry? _editingCategory;
 
   @override
-  void dispose() {
-    _flightFallbackTimer?.cancel();
-    super.dispose();
-  }
-
+  void dispose() { _flightFallbackTimer?.cancel(); _activeFlightCancel?.call(); super.dispose(); }
   GlobalKey _keyFor(String id) => _capsuleKeys.putIfAbsent(id, () => GlobalKey());
-
   Rect? _rectOf(GlobalKey? key) {
     final box = key?.currentContext?.findRenderObject() as RenderBox?;
     return (box != null && box.hasSize) ? (box.localToGlobal(Offset.zero) & box.size) : null;
@@ -75,9 +71,15 @@ class _SettingsCategorySectionState extends State<SettingsCategorySection> {
     if (notifier == null || notifier.value != null) return;
     final capsuleRect = capsuleId != null ? _rectOf(_capsuleKeys[capsuleId]) : null;
     final timelineRect = _rectOf(_timelineKey);
-    notifier.value = capsuleRect ??
+    final resolved = capsuleRect ??
         (timelineRect != null ? Rect.fromCenter(center: timelineRect.center, width: 54, height: 66) : null);
     _pendingTargetNotifier = null;
+    if (resolved == null) {
+      _activeFlightCancel?.call();
+      _activeFlightCancel = null;
+      return;
+    }
+    notifier.value = resolved;
   }
 
   void _openAdd() => setState(() { _editingCategory = null; _isFormOpen = true; });
@@ -91,15 +93,9 @@ class _SettingsCategorySectionState extends State<SettingsCategorySection> {
     if (overlay != null && fromRect != null) {
       notifier = ValueNotifier<Rect?>(null);
       _pendingTargetNotifier = notifier;
-      CategoryCapsuleFlightOverlay.fly(
-        overlay: overlay,
-        fromRect: fromRect,
-        targetNotifier: notifier,
-        color: color,
-        iconId: iconId,
-        onArrive: () {
-          if (mounted) setState(() => _hiddenCategoryId = null);
-        },
+      _activeFlightCancel = CategoryCapsuleFlightOverlay.fly(
+        overlay: overlay, fromRect: fromRect, targetNotifier: notifier, color: color, iconId: iconId,
+        onArrive: () { _activeFlightCancel = null; if (mounted) setState(() => _hiddenCategoryId = null); },
       );
       if (editId == null) {
         _flightFallbackTimer?.cancel();

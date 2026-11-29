@@ -85,9 +85,9 @@ class _TrendSplineChartState extends State<TrendSplineChart> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _buildLegendDot(AppColors.textIncome, AppL10n.of(context).chartLegendIn),
+                  _buildLegendDot(AppColors.isDark ? AppColors.textIncome : AppColors.textAccent, AppL10n.of(context).chartLegendIn),
                   const SizedBox(width: 10),
-                  _buildLegendDot(AppColors.neoCoral, AppL10n.of(context).chartLegendOut),
+                  _buildLegendDot(AppColors.isDark ? AppColors.neoCoral : AppColors.statusDeficit, AppL10n.of(context).chartLegendOut),
                 ],
               )
             else if (widget.subtitle != null)
@@ -160,7 +160,7 @@ class _TrendSplineChartState extends State<TrendSplineChart> {
           children: [
             Text('$dateStr • ', style: TextStyle(color: AppColors.textMuted, fontSize: 10, fontWeight: FontWeight.w600)),
             Text('+${_currencyFmt.format(inAmt)} ', style: TextStyle(color: AppColors.textIncome, fontSize: 10, fontWeight: FontWeight.bold)),
-            Text('-${_currencyFmt.format(exAmt)}', style: const TextStyle(color: AppColors.neoCoral, fontSize: 10, fontWeight: FontWeight.bold)),
+            Text('-${_currencyFmt.format(exAmt)}', style: TextStyle(color: AppColors.isDark ? AppColors.neoCoral : AppColors.statusDeficit, fontSize: 10, fontWeight: FontWeight.bold)),
           ],
         ),
       );

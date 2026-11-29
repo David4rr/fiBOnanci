@@ -23,6 +23,7 @@ class ProfileShareStockChart extends StatelessWidget {
     List<TransactionEntry> transactions,
     double currentBalance,
   ) {
+    final safeBalance = currentBalance.isFinite ? currentBalance : 0.0;
     final incomes = CashflowAnalyticsService.compute30DaySeries(transactions, type: 'income');
     final expenses = CashflowAnalyticsService.compute30DaySeries(transactions, type: 'expense');
     double totalNet = 0.0;
@@ -30,7 +31,7 @@ class ProfileShareStockChart extends StatelessWidget {
       totalNet += incomes[i] - expenses[i];
     }
 
-    double running = currentBalance - totalNet;
+    double running = safeBalance - totalNet;
     final series = <double>[];
     for (int i = 0; i < 30; i++) {
       running += incomes[i] - expenses[i];
@@ -77,14 +78,15 @@ class _StockTrajectoryPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (points.isEmpty) return;
+    final safePoints = points.map((v) => v.isFinite ? v : 0.0).toList();
+    if (safePoints.isEmpty) return;
 
     const vPad = 8.0;
     final usableH = (size.height - vPad * 2).clamp(1.0, double.infinity);
 
-    double minVal = points.first;
-    double maxVal = points.first;
-    for (final v in points) {
+    double minVal = safePoints.first;
+    double maxVal = safePoints.first;
+    for (final v in safePoints) {
       if (v < minVal) minVal = v;
       if (v > maxVal) maxVal = v;
     }
@@ -98,7 +100,7 @@ class _StockTrajectoryPainter extends CustomPainter {
     }
 
     // Subtle dashed opening reference line
-    final baseY = yFor(points.first);
+    final baseY = yFor(safePoints.first);
     final dashPaint = Paint()
       ..color = baselineColor
       ..strokeWidth = 1.0;
@@ -112,12 +114,12 @@ class _StockTrajectoryPainter extends CustomPainter {
       );
     }
 
-    final stepX = points.length > 1 ? size.width / (points.length - 1) : size.width;
+    final stepX = safePoints.length > 1 ? size.width / (safePoints.length - 1) : size.width;
     final linePath = Path();
     final areaPath = Path();
 
     final pts = <Offset>[
-      for (int i = 0; i < points.length; i++) Offset(i * stepX, yFor(points[i])),
+      for (int i = 0; i < safePoints.length; i++) Offset(i * stepX, yFor(safePoints[i])),
     ];
 
     linePath.moveTo(pts.first.dx, pts.first.dy);

@@ -61,17 +61,21 @@ class _PocketTransferFormState extends State<PocketTransferForm> {
             ? linked
             : (activeWallets.isNotEmpty ? activeWallets.first.id : null);
         _selectedWalletId = activeWallets.any((w) => w.id == _selectedWalletId) ? _selectedWalletId : defaultId;
-        final actionColor = widget.isDeposit ? AppColors.neoMint : AppColors.neoCoral;
+        final actionColor = AppColors.isDark
+            ? (widget.isDeposit ? AppColors.neoMint : AppColors.neoCoral)
+            : (widget.isDeposit ? AppColors.textAccent : AppColors.statusDeficit);
+        final errorColor = AppColors.isDark ? AppColors.neoCoral : AppColors.statusDeficit;
+        final l10n = AppL10n.of(context);
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (activeWallets.isNotEmpty) ...[
-              Text(widget.isDeposit ? AppL10n.of(context).pocketSourceAccount : AppL10n.of(context).pocketDestAccount, style: AppTypography.listSubtitle),
+              Text(widget.isDeposit ? l10n.pocketSourceAccount : l10n.pocketDestAccount, style: AppTypography.listSubtitle),
               const SizedBox(height: 6),
               AppDropdownField<String>(
                 value: _selectedWalletId,
-                hintText: widget.isDeposit ? AppL10n.of(context).pocketSourceAccount : AppL10n.of(context).pocketDestAccount,
+                hintText: widget.isDeposit ? l10n.pocketSourceAccount : l10n.pocketDestAccount,
                 borderRadius: 14,
                 onChanged: (val) => setState(() { _selectedWalletId = val; _errorMessage = null; }),
                 options: activeWallets
@@ -87,15 +91,15 @@ class _PocketTransferFormState extends State<PocketTransferForm> {
             ] else ...[
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.neoCoral.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                child: Text(AppL10n.of(context).pocketNoActiveAccounts, style: GoogleFonts.plusJakartaSans(color: AppColors.neoCoral, fontSize: 12)),
+                decoration: BoxDecoration(color: errorColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                child: Text(l10n.pocketNoActiveAccounts, style: GoogleFonts.plusJakartaSans(color: errorColor, fontSize: 12)),
               ),
               const SizedBox(height: 16),
             ],
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(widget.isDeposit ? AppL10n.of(context).pocketDepositAmount : AppL10n.of(context).pocketWithdrawAmount, style: AppTypography.listSubtitle),
+                Text(widget.isDeposit ? l10n.pocketDepositAmount : l10n.pocketWithdrawAmount, style: AppTypography.listSubtitle),
                 if (!widget.isDeposit)
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -106,7 +110,7 @@ class _PocketTransferFormState extends State<PocketTransferForm> {
                           }
                         : null,
                     child: Text(
-                      AppL10n.of(context).pocketWithdrawAll(_currencyFormatter.format(pocket.currentAmount)),
+                      l10n.pocketWithdrawAll(_currencyFormatter.format(pocket.currentAmount)),
                       style: GoogleFonts.plusJakartaSans(
                         color: pocket.currentAmount > 0 ? actionColor : AppColors.textMuted,
                         fontSize: 11.5,
@@ -116,7 +120,7 @@ class _PocketTransferFormState extends State<PocketTransferForm> {
                   )
                 else
                   Text(
-                    'Saldo: ${_currencyFormatter.format(pocket.currentAmount)}',
+                    l10n.pocketBalanceLabel(_currencyFormatter.format(pocket.currentAmount)),
                     style: GoogleFonts.plusJakartaSans(color: AppColors.textMuted, fontSize: 11.5, fontWeight: FontWeight.w600),
                   ),
               ],
@@ -124,7 +128,7 @@ class _PocketTransferFormState extends State<PocketTransferForm> {
             const SizedBox(height: 6),
             CurrencyAmountField(
               controller: _amountController,
-              labelText: 'Nominal',
+              labelText: l10n.pocketAmountLabel,
               prefixColor: actionColor,
               hintText: '0',
               onChanged: (_) {
@@ -135,13 +139,13 @@ class _PocketTransferFormState extends State<PocketTransferForm> {
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: AppColors.neoCoral.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(color: errorColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline_rounded, color: AppColors.neoCoral, size: 14),
+                    Icon(Icons.error_outline_rounded, color: errorColor, size: 14),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(_errorMessage!, style: GoogleFonts.plusJakartaSans(color: AppColors.neoCoral, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                      child: Text(_errorMessage!, style: GoogleFonts.plusJakartaSans(color: errorColor, fontSize: 11.5, fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ),
@@ -149,23 +153,23 @@ class _PocketTransferFormState extends State<PocketTransferForm> {
             ],
             const SizedBox(height: 20),
             PrimaryActionButton(
-              text: 'Konfirmasi',
-              backgroundColor: actionColor,
-              foregroundColor: AppColors.canvasBg,
+              text: l10n.pocketConfirmBtn,
+              backgroundColor: widget.isDeposit ? AppColors.neoMint : AppColors.neoCoral,
+              foregroundColor: AppColors.textDarkPrimary,
               onPressed: (activeWallets.isEmpty || (!widget.isDeposit && pocket.currentAmount <= 0))
                   ? null
                   : () {
                       final fmt = AppCurrency.read(context);
                       final amount = AppCurrency.parseInputOf(context, _amountController.text);
-                      if (amount <= 0) return setState(() => _errorMessage = 'Masukkan nominal lebih dari ${fmt.format(0)}');
-                      if (_selectedWalletId == null) return setState(() => _errorMessage = 'Pilih rekening terlebih dahulu');
+                      if (amount <= 0) return setState(() => _errorMessage = l10n.pocketErrAmountZero(fmt.format(0)));
+                      if (_selectedWalletId == null) return setState(() => _errorMessage = l10n.pocketErrSelectWallet);
                       final selectedWallet = activeWallets.where((w) => w.id == _selectedWalletId).firstOrNull;
-                      if (selectedWallet == null) return setState(() => _errorMessage = 'Rekening tidak valid');
+                      if (selectedWallet == null) return setState(() => _errorMessage = l10n.pocketErrInvalidWallet);
                       if (widget.isDeposit && amount > selectedWallet.balance) {
-                        return setState(() => _errorMessage = 'Saldo ${selectedWallet.name} tidak cukup (${fmt.format(selectedWallet.balance)})');
+                        return setState(() => _errorMessage = l10n.pocketErrWalletInsufficient(selectedWallet.name, fmt.format(selectedWallet.balance)));
                       }
                       if (!widget.isDeposit && amount > pocket.currentAmount) {
-                        return setState(() => _errorMessage = 'Saldo kantong tidak cukup (${fmt.format(pocket.currentAmount)})');
+                        return setState(() => _errorMessage = l10n.pocketErrPocketInsufficient(fmt.format(pocket.currentAmount)));
                       }
                       context.read<FinanceBloc>().add(TransferPocketFundsEvent(
                         pocketId: pocket.id,

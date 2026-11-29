@@ -898,5 +898,17 @@
   "catFlowIconSearch": "Cari ikon...",
   "catFlowNextBtn": "Lanjut",
   "catFlowSaveBtn": "Simpan Kategori",
-  "catFlowUpdateBtn": "Simpan Perubahan"
+  "catFlowUpdateBtn": "Simpan Perubahan",
+  "pocketBalanceLabel": "Saldo: {amount}",
+  "@pocketBalanceLabel": { "placeholders": { "amount": { "type": "String" } } },
+  "pocketAmountLabel": "Nominal",
+  "pocketConfirmBtn": "Konfirmasi",
+  "pocketErrAmountZero": "Masukkan nominal lebih dari {zero}",
+  "@pocketErrAmountZero": { "placeholders": { "zero": { "type": "String" } } },
+  "pocketErrSelectWallet": "Pilih rekening terlebih dahulu",
+  "pocketErrInvalidWallet": "Rekening tidak valid",
+  "pocketErrWalletInsufficient": "Saldo {wallet} tidak cukup ({balance})",
+  "@pocketErrWalletInsufficient": { "placeholders": { "wallet": { "type": "String" }, "balance": { "type": "String" } } },
+  "pocketErrPocketInsufficient": "Saldo kantong tidak cukup ({balance})",
+  "@pocketErrPocketInsufficient": { "placeholders": { "balance": { "type": "String" } } }
 }

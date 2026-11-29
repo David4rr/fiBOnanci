@@ -75,7 +75,7 @@ class ExpandableSearchFilterPanel extends StatelessWidget {
                   child: Text(
                     'Reset',
                     style: AppTypography.listSubtitle.copyWith(
-                      color: AppColors.neoChartreuse,
+                      color: AppColors.textAccent,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),

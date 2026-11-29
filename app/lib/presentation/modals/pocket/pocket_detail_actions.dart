@@ -22,6 +22,7 @@ class PocketDetailActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const activeFg = AppColors.textDarkPrimary;
     return Row(
       children: [
         Expanded(
@@ -33,11 +34,11 @@ class PocketDetailActions extends StatelessWidget {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 elevation: 0,
               ),
-              icon: Icon(Icons.south_west_rounded, color: AppColors.canvasBg, size: 18),
+              icon: const Icon(Icons.south_west_rounded, color: activeFg, size: 18),
               label: Text(
                 AppL10n.of(context).pocketDepositBtn,
                 style: GoogleFonts.plusJakartaSans(
-                  color: AppColors.canvasBg,
+                  color: activeFg,
                   fontWeight: FontWeight.w800,
                   fontSize: 13.5,
                 ),
@@ -61,13 +62,13 @@ class PocketDetailActions extends StatelessWidget {
               ),
               icon: Icon(
                 Icons.north_east_rounded,
-                color: pocket.currentAmount > 0 ? AppColors.canvasBg : AppColors.textMuted,
+                color: pocket.currentAmount > 0 ? activeFg : AppColors.textMuted,
                 size: 18,
               ),
               label: Text(
                 AppL10n.of(context).pocketWithdrawBtn,
                 style: GoogleFonts.plusJakartaSans(
-                  color: pocket.currentAmount > 0 ? AppColors.canvasBg : AppColors.textMuted,
+                  color: pocket.currentAmount > 0 ? activeFg : AppColors.textMuted,
                   fontWeight: FontWeight.w800,
                   fontSize: 13.5,
                 ),

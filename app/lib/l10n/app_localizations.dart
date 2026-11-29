@@ -4213,6 +4213,54 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Simpan Perubahan'**
   String get catFlowUpdateBtn;
+
+  /// No description provided for @pocketBalanceLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo: {amount}'**
+  String pocketBalanceLabel(String amount);
+
+  /// No description provided for @pocketAmountLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal'**
+  String get pocketAmountLabel;
+
+  /// No description provided for @pocketConfirmBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Konfirmasi'**
+  String get pocketConfirmBtn;
+
+  /// No description provided for @pocketErrAmountZero.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan nominal lebih dari {zero}'**
+  String pocketErrAmountZero(String zero);
+
+  /// No description provided for @pocketErrSelectWallet.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih rekening terlebih dahulu'**
+  String get pocketErrSelectWallet;
+
+  /// No description provided for @pocketErrInvalidWallet.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekening tidak valid'**
+  String get pocketErrInvalidWallet;
+
+  /// No description provided for @pocketErrWalletInsufficient.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo {wallet} tidak cukup ({balance})'**
+  String pocketErrWalletInsufficient(String wallet, String balance);
+
+  /// No description provided for @pocketErrPocketInsufficient.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo kantong tidak cukup ({balance})'**
+  String pocketErrPocketInsufficient(String balance);
 }
 
 class _AppLocalizationsDelegate

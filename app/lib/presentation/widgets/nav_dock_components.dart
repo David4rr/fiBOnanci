@@ -68,7 +68,7 @@ class _NavItemWidgetState extends State<NavItemWidget> {
               children: [
                 Icon(
                   widget.isActive ? widget.activeIcon : widget.icon,
-                  color: widget.isActive ? AppColors.neoChartreuse : AppColors.textMuted,
+                  color: widget.isActive ? AppColors.neoChartreuse : const Color(0xFFA6ABB9),
                   size: 20,
                 ),
                 if (widget.isActive) ...[

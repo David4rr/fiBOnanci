@@ -46,24 +46,33 @@ class CategoryDonutChart extends StatelessWidget {
     required this.onSelectIndex,
   });
 
-  static const _incomePalette = [AppColors.neoMint, AppColors.neoCyan, AppColors.neoChartreuse];
+  static const _incomePaletteDark = [AppColors.neoMint, AppColors.neoCyan, AppColors.neoChartreuse];
+  static const _incomePaletteLight = [Color(0xFF15803D), Color(0xFF0E7490), Color(0xFF4A6B00)];
   static const _expensePalette = [
-    Color(0xFFF59E0B),
-    Color(0xFFA855F7),
-    Color(0xFF38BDF8),
-    Color(0xFF84CC16),
-    Color(0xFF6366F1),
-    AppColors.neoCoral,
-    Color(0xFFEC4899),
+    Color(0xFFD97706),
+    Color(0xFF9333EA),
+    Color(0xFF0284C7),
+    Color(0xFF65A30D),
+    Color(0xFF4F46E5),
+    Color(0xFFE11D48),
+    Color(0xFFDB2777),
   ];
 
   static Color resolveSliceColor(String hex, bool isIncome, int index) {
-    if (isIncome) return _incomePalette[index % _incomePalette.length];
+    if (isIncome) {
+      final pal = AppColors.isDark ? _incomePaletteDark : _incomePaletteLight;
+      return pal[index % pal.length];
+    }
     final cleaned = hex.replaceAll('#', '');
     if (cleaned.length == 6) {
       final v = int.tryParse('FF$cleaned', radix: 16);
       if (v != null && cleaned.toUpperCase() != '64748B' && cleaned.toUpperCase() != '10B981') {
-        return Color(v);
+        final c = Color(v);
+        if (!AppColors.isDark) {
+          final hsl = HSLColor.fromColor(c);
+          if (hsl.lightness > 0.52) return hsl.withLightness(0.42).toColor();
+        }
+        return c;
       }
     }
     return _expensePalette[index % _expensePalette.length];

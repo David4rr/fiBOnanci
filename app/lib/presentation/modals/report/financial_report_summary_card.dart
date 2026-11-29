@@ -98,7 +98,9 @@ class _FinancialReportSummaryCardState extends State<FinancialReportSummaryCard>
           centerLabel: widget.flowType.label,
           centerSublabel: centerSublabel,
           centerSublabelColor: widget.flowType == ReportFlowType.all
-              ? (data.netCashflow >= 0 ? AppColors.neoMint : AppColors.neoCoral)
+              ? (data.netCashflow >= 0
+                  ? (AppColors.isDark ? AppColors.neoMint : AppColors.textIncome)
+                  : (AppColors.isDark ? AppColors.neoCoral : AppColors.statusDeficit))
               : AppColors.textMuted,
           selectedIndex: _selectedSliceIndex,
           onSelectIndex: (idx) => setState(() => _selectedSliceIndex = idx),

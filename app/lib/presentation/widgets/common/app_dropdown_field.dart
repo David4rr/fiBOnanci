@@ -58,6 +58,7 @@ class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> with SingleTi
 
   void _toggle() {
     if (_isOpen) { _close(); return; }
+    if (widget.options.isEmpty) return;
     final box = _triggerKey.currentContext?.findRenderObject() as RenderBox?;
     if (box != null && box.hasSize) {
       _triggerWidth = box.size.width;

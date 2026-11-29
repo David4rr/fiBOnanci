@@ -36,7 +36,7 @@ class WalletCashflowSummary extends StatelessWidget {
           label: l10n.walletsFlowOut,
           value: monthlyExpense,
           prefix: '-',
-          color: AppColors.neoCoral,
+          color: AppColors.isDark ? AppColors.neoCoral : AppColors.statusDeficit,
         ),
       ],
     );

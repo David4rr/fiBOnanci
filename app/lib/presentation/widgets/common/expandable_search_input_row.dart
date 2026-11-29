@@ -77,7 +77,7 @@ class ExpandableSearchInputRow extends StatelessWidget {
                   child: Icon(
                     Icons.tune,
                     color: (isExpanded || hasActiveFilter)
-                        ? AppColors.neoChartreuse
+                        ? AppColors.textAccent
                         : AppColors.textWhite,
                     size: 17,
                   ),

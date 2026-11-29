@@ -72,7 +72,7 @@ class AddPocketModal {
                           controller: targetController,
                           labelText: AppL10n.of(context).addPocketTargetLabel,
                           hintText: '0',
-                          prefixColor: AppColors.neoChartreuse,
+                          prefixColor: AppColors.textAccent,
                         ),
                         const SizedBox(height: 12),
                         CurrencyAmountField(
@@ -80,7 +80,7 @@ class AddPocketModal {
                           labelText: AppL10n.of(context).addPocketInitialLabel,
                           hintText: '0',
                           errorText: initialError,
-                          prefixColor: AppColors.neoMint,
+                          prefixColor: AppColors.textAccent,
                           onChanged: (_) {
                             if (initialError != null) setModalState(() => initialError = null);
                           },
@@ -97,8 +97,8 @@ class AddPocketModal {
                                 .map((w) => AppDropdownOption<String>(
                                       value: w.id,
                                       label: '${w.name} (${currencyFormatter.format(w.balance)})',
-                                      accentColor: AppColors.neoMint,
-                                      leading: const Icon(Icons.account_balance_wallet_outlined, size: 18, color: AppColors.neoMint),
+                                      accentColor: AppColors.textAccent,
+                                      leading: Icon(Icons.account_balance_wallet_outlined, size: 18, color: AppColors.textAccent),
                                     ))
                                 .toList(),
                           ),

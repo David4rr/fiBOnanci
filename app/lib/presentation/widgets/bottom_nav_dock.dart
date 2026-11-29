@@ -65,15 +65,19 @@ class BottomNavDock extends StatelessWidget {
                           filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                           child: Container(
                             decoration: BoxDecoration(
-                              color: AppColors.canvasCardSurface.withValues(alpha: 0.85),
+                              color: AppColors.isDark
+                                  ? AppColors.canvasCardSurface.withValues(alpha: 0.85)
+                                  : const Color(0xFF111317).withValues(alpha: 0.92),
                               borderRadius: BorderRadius.circular(28),
                               border: Border.all(
-                                color: AppColors.canvasBorder,
+                                color: AppColors.isDark
+                                    ? AppColors.canvasBorder
+                                    : Colors.white.withValues(alpha: 0.08),
                                 width: 1.2,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.35),
+                                  color: Colors.black.withValues(alpha: AppColors.isDark ? 0.35 : 0.18),
                                   blurRadius: 16,
                                   offset: const Offset(0, 4),
                                 ),

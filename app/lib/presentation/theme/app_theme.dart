@@ -58,30 +58,30 @@ class AppTheme {
         ),
       );
 
-  static ThemeData get lightTheme => ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF1E1714),
-        colorScheme: const ColorScheme.dark().copyWith(
-          primary: AppColors.neoChartreuse,
-          surface: const Color(0xFF2B211B),
-          onSurface: const Color(0xFFFAF5EE),
+  static ThemeData get lightTheme => ThemeData.light().copyWith(
+        scaffoldBackgroundColor: const Color(0xFFEFF5EA),
+        colorScheme: const ColorScheme.light().copyWith(
+          primary: const Color(0xFF4A6B00),
+          surface: const Color(0xFFFFFFFF),
+          onSurface: const Color(0xFF111317),
         ),
         textTheme: GoogleFonts.plusJakartaSansTextTheme(
-          ThemeData.dark().textTheme,
+          ThemeData.light().textTheme,
         ),
         snackBarTheme: SnackBarThemeData(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFF2B211B),
+          backgroundColor: const Color(0xFF111317),
           contentTextStyle: GoogleFonts.plusJakartaSans(
-            color: const Color(0xFFFAF5EE),
+            color: const Color(0xFFFFFFFF),
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Color(0xFF45362C), width: 1.0),
+            side: const BorderSide(color: Color(0xFFD0DBC9), width: 1.0),
           ),
           insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          elevation: 4,
+          elevation: 2,
         ),
       );
 }

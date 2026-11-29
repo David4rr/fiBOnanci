@@ -35,7 +35,7 @@ class ExpandableSearchRestingBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
           color: searchQuery.isNotEmpty || hasActiveFilter
-              ? AppColors.neoChartreuse.withValues(alpha: 0.5)
+              ? AppColors.textAccent.withValues(alpha: 0.55)
               : AppColors.canvasBorder,
           width: 1,
         ),

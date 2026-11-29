@@ -65,7 +65,7 @@ class AboutHeroCard extends StatelessWidget {
                 border: Border.all(color: AppColors.canvasBorder, width: 0.8),
               ),
               child: Text(
-                'v${AppUpdateService.currentVersion} • Build 5',
+                'v${AppUpdateService.currentVersion} • Build 6',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,

@@ -61,8 +61,10 @@ class SplineChartPainter extends CustomPainter {
     if (touchedIndex != null && touchedIndex! < n) {
       SplineCanvasHelper.drawScrubLine(canvas, incPoints[touchedIndex!].dx, chartHeight);
     }
-    SplineCanvasHelper.drawSplineCurve(canvas, incPoints, chartHeight, AppColors.neoMint, progress: progress, withGradient: true, withGlow: true, activeIndex: touchedIndex, centerDotColor: AppColors.canvasCardSurface);
-    SplineCanvasHelper.drawSplineCurve(canvas, expPoints, chartHeight, AppColors.neoCoral, progress: progress, withGradient: false, withGlow: true, activeIndex: touchedIndex, centerDotColor: AppColors.canvasCardSurface);
+    final incColor = AppColors.isDark ? AppColors.neoMint : AppColors.textAccent;
+    final expColor = AppColors.isDark ? AppColors.neoCoral : AppColors.statusDeficit;
+    SplineCanvasHelper.drawSplineCurve(canvas, incPoints, chartHeight, incColor, progress: progress, withGradient: true, withGlow: AppColors.isDark, activeIndex: touchedIndex, centerDotColor: AppColors.canvasCardSurface);
+    SplineCanvasHelper.drawSplineCurve(canvas, expPoints, chartHeight, expColor, progress: progress, withGradient: false, withGlow: AppColors.isDark, activeIndex: touchedIndex, centerDotColor: AppColors.canvasCardSurface);
     SplineCanvasHelper.drawBottomLabels(canvas, size, incPoints, labels, bottomLabelHeight, topOffset: 6);
   }
 
@@ -81,7 +83,10 @@ class SplineChartPainter extends CustomPainter {
     if (touchedIndex != null && touchedIndex! < n) {
       SplineCanvasHelper.drawScrubLine(canvas, points[touchedIndex!].dx, chartHeight);
     }
-    SplineCanvasHelper.drawSplineCurve(canvas, points, chartHeight, color, progress: progress, withGradient: true, withGlow: true, activeIndex: touchedIndex, centerDotColor: AppColors.canvasCardSurface);
+    final effectiveColor = AppColors.isDark
+        ? color
+        : ((color == AppColors.neoMint || color == AppColors.neoChartreuse) ? AppColors.textAccent : color);
+    SplineCanvasHelper.drawSplineCurve(canvas, points, chartHeight, effectiveColor, progress: progress, withGradient: true, withGlow: AppColors.isDark, activeIndex: touchedIndex, centerDotColor: AppColors.canvasCardSurface);
     SplineCanvasHelper.drawBottomLabels(canvas, size, points, labels, bottomLabelHeight, topOffset: 6);
   }
 

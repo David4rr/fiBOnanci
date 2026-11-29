@@ -2379,4 +2379,36 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get catFlowUpdateBtn => 'Simpan Perubahan';
+
+  @override
+  String pocketBalanceLabel(String amount) {
+    return 'Saldo: $amount';
+  }
+
+  @override
+  String get pocketAmountLabel => 'Nominal';
+
+  @override
+  String get pocketConfirmBtn => 'Konfirmasi';
+
+  @override
+  String pocketErrAmountZero(String zero) {
+    return 'Masukkan nominal lebih dari $zero';
+  }
+
+  @override
+  String get pocketErrSelectWallet => 'Pilih rekening terlebih dahulu';
+
+  @override
+  String get pocketErrInvalidWallet => 'Rekening tidak valid';
+
+  @override
+  String pocketErrWalletInsufficient(String wallet, String balance) {
+    return 'Saldo $wallet tidak cukup ($balance)';
+  }
+
+  @override
+  String pocketErrPocketInsufficient(String balance) {
+    return 'Saldo kantong tidak cukup ($balance)';
+  }
 }

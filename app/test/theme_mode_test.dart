@@ -46,16 +46,16 @@ void main() {
       AppColors.updateBrightness(Brightness.light);
 
       expect(AppColors.isDark, isFalse);
-      expect(AppColors.canvasBg, const Color(0xFF1E1714));
-      expect(AppColors.canvasCardSurface, const Color(0xFF2B211B));
-      expect(AppColors.textPrimary, const Color(0xFFFAF5EE));
-      expect(AppColors.textWhite, const Color(0xFFFAF5EE));
-      expect(AppColors.borderSubtle, const Color(0x24FFFFFF));
-      expect(AppTypography.modalTitle.color, const Color(0xFFFAF5EE));
-      expect(AppTypography.heroGreeting.color, const Color(0xFFFAF5EE));
+      expect(AppColors.canvasBg, const Color(0xFFEFF5EA));
+      expect(AppColors.canvasCardSurface, const Color(0xFFFFFFFF));
+      expect(AppColors.textPrimary, const Color(0xFF111317));
+      expect(AppColors.textWhite, const Color(0xFF111317));
+      expect(AppColors.borderSubtle, const Color(0x14111317));
+      expect(AppTypography.modalTitle.color, const Color(0xFF111317));
+      expect(AppTypography.heroGreeting.color, const Color(0xFF111317));
     });
 
-    test('Brand accents remain constant across themes', () {
+    test('Brand accents adapt appropriately across themes', () {
       AppColors.updateBrightness(Brightness.dark);
       expect(AppColors.neoChartreuse, const Color(0xFFD4F442));
       expect(AppColors.neoMint, const Color(0xFF7DF24E));
@@ -66,9 +66,9 @@ void main() {
       AppColors.updateBrightness(Brightness.light);
       expect(AppColors.neoChartreuse, const Color(0xFFD4F442));
       expect(AppColors.neoMint, const Color(0xFF7DF24E));
-      expect(AppColors.textAccent, const Color(0xFFD4F442));
-      expect(AppColors.textIncome, const Color(0xFF7DF24E));
-      expect(AppColors.statusComfortable, const Color(0xFFD4F442));
+      expect(AppColors.textAccent, const Color(0xFF4A6B00));
+      expect(AppColors.textIncome, const Color(0xFF15803D));
+      expect(AppColors.statusComfortable, const Color(0xFF4A6B00));
     });
   });
 

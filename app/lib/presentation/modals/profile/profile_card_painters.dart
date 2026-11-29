@@ -12,7 +12,10 @@ class ProfileWaveChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (scores.isEmpty) return;
-    final strokePaint = Paint()..color = strokeColor..strokeWidth = 2.0..style = PaintingStyle.stroke..strokeCap = StrokeCap.round;
+    final effectiveStroke = AppColors.isDark
+        ? strokeColor
+        : (strokeColor == AppColors.neoChartreuse ? AppColors.textAccent : strokeColor);
+    final strokePaint = Paint()..color = effectiveStroke..strokeWidth = 2.0..style = PaintingStyle.stroke..strokeCap = StrokeCap.round;
     final points = <Offset>[];
     final n = scores.length;
     for (int i = 0; i < n; i++) {
@@ -32,7 +35,7 @@ class ProfileWaveChartPainter extends CustomPainter {
       }
     }
     final fillPath = Path.from(path)..lineTo(size.width, size.height)..lineTo(0, size.height)..close();
-    final fillPaint = Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [strokeColor.withValues(alpha: 0.35), strokeColor.withValues(alpha: 0.0)]).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    final fillPaint = Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [effectiveStroke.withValues(alpha: 0.35), effectiveStroke.withValues(alpha: 0.0)]).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
     canvas.drawPath(fillPath, fillPaint);
     canvas.drawPath(path, strokePaint);
     int peakIdx = 0;
@@ -41,8 +44,8 @@ class ProfileWaveChartPainter extends CustomPainter {
       if (scores[i] >= maxScore) { maxScore = scores[i]; peakIdx = i; }
     }
     final peak = points[peakIdx];
-    canvas.drawCircle(peak, 5.0, Paint()..color = strokeColor.withValues(alpha: 0.35));
-    canvas.drawCircle(peak, 2.5, Paint()..color = strokeColor);
+    canvas.drawCircle(peak, 5.0, Paint()..color = effectiveStroke.withValues(alpha: 0.35));
+    canvas.drawCircle(peak, 2.5, Paint()..color = effectiveStroke);
   }
 
   @override
@@ -55,7 +58,7 @@ class FinancialShieldPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.neoChartreuse
+      ..color = AppColors.isDark ? AppColors.neoChartreuse : AppColors.textAccent
       ..style = PaintingStyle.fill;
 
     final path = Path()

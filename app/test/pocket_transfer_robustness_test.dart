@@ -4,6 +4,7 @@ import 'package:fibonanci_app/bloc/finance/finance_event.dart';
 import 'package:fibonanci_app/bloc/finance/finance_state.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
 import 'package:fibonanci_app/data/repositories/finance_repository.dart';
+import 'package:fibonanci_app/presentation/widgets/common/app_dropdown_field.dart';
 import 'package:fibonanci_app/presentation/modals/pocket_detail_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -199,9 +200,9 @@ void main() {
       expect(find.text('Rekening Tujuan'), findsOneWidget);
 
       // Account dropdown contains both wallets with correct formatted balances
-      expect(find.byType(DropdownButton<String>), findsOneWidget);
-      final dropdown = tester.widget<DropdownButton<String>>(find.byType(DropdownButton<String>));
-      expect(dropdown.items?.length, wallets.length);
+      expect(find.byType(AppDropdownField<String>), findsOneWidget);
+      final dropdown = tester.widget<AppDropdownField<String>>(find.byType(AppDropdownField<String>));
+      expect(dropdown.options.length, wallets.length);
 
       // Tap Tarik Semua fills exact pocketA balance
       await tester.tap(find.textContaining('Tarik Semua'));
@@ -211,7 +212,7 @@ void main() {
       expect(controller?.text, '300.000');
 
       // Select wallet2 from dropdown
-      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.tap(find.byType(AppDropdownField<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.textContaining(wallet2.name).last);
       await tester.pumpAndSettle();

@@ -144,7 +144,7 @@ class _FibonanciSplashOverlayState extends State<FibonanciSplashOverlay> {
                           const TextSpan(text: 'fi'),
                           TextSpan(
                             text: 'BO',
-                            style: TextStyle(color: AppColors.neoChartreuse.withValues(alpha: textInT)),
+                            style: TextStyle(color: AppColors.textAccent.withValues(alpha: textInT)),
                           ),
                           const TextSpan(text: 'nanci'),
                         ],

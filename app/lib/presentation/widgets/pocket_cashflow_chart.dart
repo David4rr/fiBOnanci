@@ -137,7 +137,7 @@ class _PocketCashflowChartState extends State<PocketCashflowChart> with SingleTi
     final hasTx = widget.transactions.isNotEmpty;
     final points = _calculatePoints();
     final lineColor = widget.isDark ? widget.accentColor : const Color(0xFF0C0D11).withValues(alpha: 0.85);
-    final inColor = widget.isDark ? AppColors.neoMint : const Color(0xFF1B5E20);
+    final inColor = widget.isDark ? AppColors.neoMint : AppColors.textAccent;
     final outColor = widget.isDark ? AppColors.neoCoral : const Color(0xFFB71C1C);
 
     return Column(

@@ -28,16 +28,16 @@ class WalletFormInputs extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        AppTextField(
+          controller: nameController,
+          hintText: l10n.hintWalletName,
+        ),
+        const SizedBox(height: 12),
         CurrencyAmountField(
           controller: balanceController,
           labelText: l10n.hintInitialBalance(symbol.trim()),
           hintText: '0',
           prefixColor: AppColors.neoChartreuse,
-        ),
-        const SizedBox(height: 12),
-        AppTextField(
-          controller: nameController,
-          hintText: l10n.hintWalletName,
         ),
         const SizedBox(height: 12),
         AppTextField(

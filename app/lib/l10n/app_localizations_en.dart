@@ -2377,4 +2377,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catFlowUpdateBtn => 'Save Changes';
+
+  @override
+  String pocketBalanceLabel(String amount) {
+    return 'Balance: $amount';
+  }
+
+  @override
+  String get pocketAmountLabel => 'Amount';
+
+  @override
+  String get pocketConfirmBtn => 'Confirm';
+
+  @override
+  String pocketErrAmountZero(String zero) {
+    return 'Enter an amount greater than $zero';
+  }
+
+  @override
+  String get pocketErrSelectWallet => 'Select an account first';
+
+  @override
+  String get pocketErrInvalidWallet => 'Invalid account';
+
+  @override
+  String pocketErrWalletInsufficient(String wallet, String balance) {
+    return '$wallet balance is insufficient ($balance)';
+  }
+
+  @override
+  String pocketErrPocketInsufficient(String balance) {
+    return 'Pocket balance is insufficient ($balance)';
+  }
 }

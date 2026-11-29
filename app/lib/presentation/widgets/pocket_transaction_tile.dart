@@ -26,7 +26,9 @@ class PocketTransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = (transaction.notes ?? '').toLowerCase();
     final isDeposit = n.contains('setoran') || transaction.type == 'transfer';
-    final themeColor = isDeposit ? AppColors.textIncome : AppColors.neoCoral;
+    final themeColor = isDeposit
+        ? (AppColors.isDark ? AppColors.textIncome : AppColors.textAccent)
+        : (AppColors.isDark ? AppColors.neoCoral : AppColors.statusDeficit);
     final sign = isDeposit ? '+' : '-';
 
     final l10n = AppL10n.of(context);

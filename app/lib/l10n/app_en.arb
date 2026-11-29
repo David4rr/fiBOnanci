@@ -898,5 +898,17 @@
   "catFlowIconSearch": "Search icons...",
   "catFlowNextBtn": "Next",
   "catFlowSaveBtn": "Save Category",
-  "catFlowUpdateBtn": "Save Changes"
+  "catFlowUpdateBtn": "Save Changes",
+  "pocketBalanceLabel": "Balance: {amount}",
+  "@pocketBalanceLabel": { "placeholders": { "amount": { "type": "String" } } },
+  "pocketAmountLabel": "Amount",
+  "pocketConfirmBtn": "Confirm",
+  "pocketErrAmountZero": "Enter an amount greater than {zero}",
+  "@pocketErrAmountZero": { "placeholders": { "zero": { "type": "String" } } },
+  "pocketErrSelectWallet": "Select an account first",
+  "pocketErrInvalidWallet": "Invalid account",
+  "pocketErrWalletInsufficient": "{wallet} balance is insufficient ({balance})",
+  "@pocketErrWalletInsufficient": { "placeholders": { "wallet": { "type": "String" }, "balance": { "type": "String" } } },
+  "pocketErrPocketInsufficient": "Pocket balance is insufficient ({balance})",
+  "@pocketErrPocketInsufficient": { "placeholders": { "balance": { "type": "String" } } }
 }
