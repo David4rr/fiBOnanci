@@ -41,22 +41,14 @@ class WalletPresetChips extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const Icon(Icons.flash_on_rounded, size: 14, color: AppColors.neoChartreuse),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                'PILIH CEPAT BANK & E-WALLET',
-                style: AppTypography.badgeLabel.copyWith(
-                  color: AppColors.textMuted,
-                  letterSpacing: 0.6,
-                  fontWeight: FontWeight.w700,
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+        Text(
+          'PILIH CEPAT BANK & E-WALLET',
+          style: AppTypography.badgeLabel.copyWith(
+            color: AppColors.textMuted,
+            letterSpacing: 0.8,
+            fontWeight: FontWeight.w700,
+          ),
+          overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 8),
         SizedBox(
@@ -80,12 +72,8 @@ class WalletPresetChips extends StatelessWidget {
                       duration: const Duration(milliseconds: 200),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: isSelected ? color.withValues(alpha: 0.22) : AppColors.canvasInputSearch,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: isSelected ? color : AppColors.canvasBorder,
-                          width: isSelected ? 1.6 : 0.8,
-                        ),
+                        color: isSelected ? color.withValues(alpha: 0.18) : AppColors.canvasInputSearch,
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

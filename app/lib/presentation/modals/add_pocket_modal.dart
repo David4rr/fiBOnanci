@@ -89,21 +89,18 @@ class AddPocketModal {
                           const SizedBox(height: 12),
                           Text(AppL10n.of(context).addPocketSourceAccount, style: AppTypography.listSubtitle),
                           const SizedBox(height: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            decoration: BoxDecoration(color: AppColors.canvasInputSearch, borderRadius: BorderRadius.circular(16)),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<String>(
-                                value: selectedWalletId,
-                                isExpanded: true,
-                                dropdownColor: AppColors.canvasCardSurface,
-                                icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textMuted),
-                                items: activeWallets.map((w) => DropdownMenuItem(value: w.id, child: Text('${w.name} (${currencyFormatter.format(w.balance)})', style: AppTypography.listSubtitle.copyWith(color: AppColors.textWhite), overflow: TextOverflow.ellipsis))).toList(),
-                                onChanged: (val) {
-                                  if (val != null) setModalState(() => selectedWalletId = val);
-                                },
-                              ),
-                            ),
+                          AppDropdownField<String>(
+                            value: selectedWalletId,
+                            hintText: AppL10n.of(context).addPocketSourceAccount,
+                            onChanged: (val) => setModalState(() => selectedWalletId = val),
+                            options: activeWallets
+                                .map((w) => AppDropdownOption<String>(
+                                      value: w.id,
+                                      label: '${w.name} (${currencyFormatter.format(w.balance)})',
+                                      accentColor: AppColors.neoMint,
+                                      leading: const Icon(Icons.account_balance_wallet_outlined, size: 18, color: AppColors.neoMint),
+                                    ))
+                                .toList(),
                           ),
                         ],
                         const SizedBox(height: 24),

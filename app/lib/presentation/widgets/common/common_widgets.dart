@@ -2,6 +2,7 @@ export 'animated_counting_text.dart';
 export 'cardless_empty_view.dart';
 export 'app_choice_chip.dart';
 export 'app_confirmation_dialog.dart';
+export 'app_dropdown_field.dart';
 export 'app_text_field.dart';
 export 'currency_amount_field.dart';
 export 'expandable_modal_sheet.dart';

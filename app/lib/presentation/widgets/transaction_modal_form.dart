@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../data/database/app_database.dart';
-import '../../core/l10n/category_localizer.dart';
 import '../../core/l10n/locale_notifier.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import 'common/common_widgets.dart';
+import 'transaction_category_dropdown.dart';
 import 'transaction_cross_profile_selector.dart';
 import 'transaction_modal_selectors.dart';
 
@@ -31,41 +31,6 @@ class TransactionModalHeaderView extends StatelessWidget {
           onClose: onClose,
         ),
       ],
-    );
-  }
-}
-
-class TransactionCategoryDropdown extends StatelessWidget {
-  final String? selectedCategoryId;
-  final List<CategoryEntry> categories;
-  final ValueChanged<String?> onChanged;
-
-  const TransactionCategoryDropdown({
-    super.key, required this.selectedCategoryId, required this.categories, required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return TransactionDropdownContainer(
-      child: DropdownButton<String>(
-        value: selectedCategoryId,
-        isExpanded: true,
-        dropdownColor: AppColors.canvasCardSurface,
-        hint: Text(AppL10n.of(context).txSelectCategory, style: AppTypography.listSubtitle),
-        items: categories
-            .map((c) => DropdownMenuItem(
-                  value: c.id,
-                  child: Row(
-                    children: [
-                      const Icon(Icons.category_outlined, size: 18, color: AppColors.neoCyan),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(CategoryLocalizer.entry(context, c), style: AppTypography.listTitle, overflow: TextOverflow.ellipsis)),
-                    ],
-                  ),
-                ))
-            .toList(),
-        onChanged: onChanged,
-      ),
     );
   }
 }
@@ -123,26 +88,18 @@ class TransactionFormInputs extends StatelessWidget {
         const SizedBox(height: 16),
         CurrencyAmountField(controller: amountController),
         const SizedBox(height: 12),
-        TransactionDropdownContainer(
-          child: DropdownButton<String>(
-            value: selectedWalletId,
-            isExpanded: true,
-            dropdownColor: AppColors.canvasCardSurface,
-            hint: Text(type == 'transfer' ? AppL10n.of(context).txSelectSourceAccount : AppL10n.of(context).txSelectAccount, style: AppTypography.listSubtitle),
-            items: wallets
-                .map((w) => DropdownMenuItem(
-                      value: w.id,
-                      child: Row(
-                        children: [
-                          const Icon(Icons.account_balance_wallet_outlined, size: 18, color: AppColors.neoCoral),
-                          const SizedBox(width: 10),
-                          Expanded(child: Text(w.name, style: AppTypography.listTitle, overflow: TextOverflow.ellipsis)),
-                        ],
-                      ),
-                    ))
-                .toList(),
-            onChanged: onWalletChanged,
-          ),
+        AppDropdownField<String>(
+          value: selectedWalletId,
+          hintText: type == 'transfer' ? AppL10n.of(context).txSelectSourceAccount : AppL10n.of(context).txSelectAccount,
+          onChanged: onWalletChanged,
+          options: wallets
+              .map((w) => AppDropdownOption<String>(
+                    value: w.id,
+                    label: w.name,
+                    accentColor: AppColors.neoCoral,
+                    leading: const Icon(Icons.account_balance_wallet_outlined, size: 18, color: AppColors.neoCoral),
+                  ))
+              .toList(),
         ),
         const SizedBox(height: 12),
         if (type == 'transfer')

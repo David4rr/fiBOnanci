@@ -31,23 +31,18 @@ class SubscriptionWalletDropdown extends StatelessWidget {
       children: [
         Text(AppL10n.of(context).subModalPaymentSource, style: AppTypography.badgeLabel.copyWith(color: AppColors.textMuted)),
         const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: AppColors.canvasInputSearch,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.canvasBorder),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: selectedWalletId,
-              isExpanded: true,
-              dropdownColor: AppColors.canvasCardSurface,
-              style: AppTypography.listTitle,
-              items: wallets.map((w) => DropdownMenuItem<String>(value: w.id, child: Text(w.name))).toList(),
-              onChanged: onWalletChanged,
-            ),
-          ),
+        AppDropdownField<String>(
+          value: selectedWalletId,
+          hintText: AppL10n.of(context).txSelectAccount,
+          onChanged: onWalletChanged,
+          options: wallets
+              .map((w) => AppDropdownOption<String>(
+                    value: w.id,
+                    label: w.name,
+                    accentColor: AppColors.neoCoral,
+                    leading: const Icon(Icons.account_balance_wallet_outlined, size: 18, color: AppColors.neoCoral),
+                  ))
+              .toList(),
         ),
       ],
     );

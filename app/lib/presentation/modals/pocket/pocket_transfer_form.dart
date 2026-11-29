@@ -69,24 +69,19 @@ class _PocketTransferFormState extends State<PocketTransferForm> {
             if (activeWallets.isNotEmpty) ...[
               Text(widget.isDeposit ? AppL10n.of(context).pocketSourceAccount : AppL10n.of(context).pocketDestAccount, style: AppTypography.listSubtitle),
               const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                decoration: BoxDecoration(color: AppColors.canvasInputSearch, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.canvasBorder)),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedWalletId,
-                    isExpanded: true,
-                    dropdownColor: AppColors.canvasCardSurface,
-                    icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textMuted),
-                    items: activeWallets.map((w) => DropdownMenuItem<String>(
-                      value: w.id,
-                      child: Text('${w.name} (${_currencyFormatter.format(w.balance)})', style: AppTypography.listSubtitle.copyWith(color: AppColors.textWhite, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-                    )).toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() { _selectedWalletId = val; _errorMessage = null; });
-                    },
-                  ),
-                ),
+              AppDropdownField<String>(
+                value: _selectedWalletId,
+                hintText: widget.isDeposit ? AppL10n.of(context).pocketSourceAccount : AppL10n.of(context).pocketDestAccount,
+                borderRadius: 14,
+                onChanged: (val) => setState(() { _selectedWalletId = val; _errorMessage = null; }),
+                options: activeWallets
+                    .map((w) => AppDropdownOption<String>(
+                          value: w.id,
+                          label: '${w.name} (${_currencyFormatter.format(w.balance)})',
+                          accentColor: actionColor,
+                          leading: Icon(Icons.account_balance_wallet_outlined, size: 18, color: actionColor),
+                        ))
+                    .toList(),
               ),
               const SizedBox(height: 16),
             ] else ...[

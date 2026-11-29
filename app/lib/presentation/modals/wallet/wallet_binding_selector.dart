@@ -4,6 +4,7 @@ import '../../../core/l10n/locale_notifier.dart';
 import '../../../core/notification_parser/bank_presets.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/common/common_widgets.dart';
 import 'installed_app_picker_modal.dart';
 
 class WalletBindingSelector extends StatelessWidget {
@@ -80,67 +81,31 @@ class WalletBindingSelector extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-          decoration: BoxDecoration(
-            color: AppColors.canvasInputSearch,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String?>(
-              value: dropdownValue,
-              isExpanded: true,
-              dropdownColor: AppColors.canvasCardSurface,
-              icon: Icon(Icons.keyboard_arrow_down, color: AppColors.textMuted),
-              style: AppTypography.listTitle,
-              hint: Text(AppL10n.of(context).walletBindManual, style: AppTypography.listSubtitle),
-              items: [
-                DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text(AppL10n.of(context).walletBindManual, style: AppTypography.listSubtitle),
-                ),
-                ...kPopularBankAppPresets.map((p) => DropdownMenuItem<String?>(
+        AppDropdownField<String?>(
+          value: dropdownValue,
+          hintText: AppL10n.of(context).walletBindManual,
+          onChanged: (val) {
+            if (val == '__custom__') {
+              onPackageChanged(null, true);
+            } else {
+              onPackageChanged(val, false);
+            }
+          },
+          options: [
+            AppDropdownOption<String?>(value: null, label: AppL10n.of(context).walletBindManual),
+            ...kPopularBankAppPresets.map((p) => AppDropdownOption<String?>(
                   value: p.packageName,
-                  child: Row(
-                    children: [
-                      const Icon(Icons.notifications_active_outlined, size: 18, color: AppColors.neoChartreuse),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '${p.name} (${p.packageName})',
-                          style: AppTypography.listTitle,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
+                  label: '${p.name} (${p.packageName})',
+                  accentColor: AppColors.neoChartreuse,
+                  leading: const Icon(Icons.notifications_active_outlined, size: 18, color: AppColors.neoChartreuse),
                 )),
-                DropdownMenuItem<String?>(
-                  value: '__custom__',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.edit_note, size: 18, color: AppColors.neoCyan),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          AppL10n.of(context).walletBindOther,
-                          style: const TextStyle(color: AppColors.neoCyan),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              onChanged: (val) {
-                if (val == '__custom__') {
-                  onPackageChanged(null, true);
-                } else {
-                  onPackageChanged(val, false);
-                }
-              },
+            AppDropdownOption<String?>(
+              value: '__custom__',
+              label: AppL10n.of(context).walletBindOther,
+              accentColor: AppColors.neoCyan,
+              leading: const Icon(Icons.edit_note, size: 18, color: AppColors.neoCyan),
             ),
-          ),
+          ],
         ),
         if (selectedPackage != null && selectedPackage!.isNotEmpty) ...[
           const SizedBox(height: 6),

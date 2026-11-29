@@ -144,7 +144,7 @@ class _TransactionModalState extends State<TransactionModal> {
     if (_selectedDestinationWalletId == null || !destWallets.any((w) => w.id == _selectedDestinationWalletId)) {
       _selectedDestinationWalletId = destWallets.isNotEmpty ? destWallets.first.id : null;
     }
-    final matchingCats = state.categories.where((c) => c.type == _type).toList();
+    final matchingCats = state.categories.where((c) => !c.isDeleted && c.type == _type).toList();
     if (_type != 'transfer' && (_selectedCategoryId == null || !matchingCats.any((c) => c.id == _selectedCategoryId))) {
       _selectedCategoryId = matchingCats.isNotEmpty ? matchingCats.first.id : null;
     }
@@ -169,7 +169,7 @@ class _TransactionModalState extends State<TransactionModal> {
                 type: _type,
                 onTypeChanged: (t) => setState(() {
                   _type = t;
-                  final cats = state.categories.where((c) => c.type == t).toList();
+                  final cats = state.categories.where((c) => !c.isDeleted && c.type == t).toList();
                   _selectedCategoryId = cats.isNotEmpty ? cats.first.id : null;
                 }),
                 amountController: _amountController,

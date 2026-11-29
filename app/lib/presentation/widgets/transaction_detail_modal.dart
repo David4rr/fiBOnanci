@@ -4,7 +4,7 @@ import '../../core/formatters/app_currency.dart';
 import '../../bloc/finance/finance_bloc.dart';
 import '../../bloc/finance/finance_event.dart';
 import '../../data/database/app_database.dart';
-import '../../core/l10n/category_localizer.dart';
+import 'transaction_category_dropdown.dart';
 import '../../core/l10n/locale_notifier.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
@@ -165,14 +165,10 @@ class _TransactionDetailModalState extends State<TransactionDetailModal> {
               const SizedBox(height: 12),
               Text(AppL10n.of(context).txCategoryLabel, style: AppTypography.badgeLabel.copyWith(color: AppColors.textMuted)),
               const SizedBox(height: 6),
-              TransactionDropdownContainer(
-                child: DropdownButton<String>(
-                  value: _categoryId.isNotEmpty ? _categoryId : null,
-                  isExpanded: true,
-                  dropdownColor: AppColors.canvasCardSurface,
-                  items: matchingCats.map((c) => DropdownMenuItem(value: c.id, child: Text(CategoryLocalizer.entry(context, c), style: AppTypography.listTitle))).toList(),
-                  onChanged: (v) => setState(() => _categoryId = v!),
-                ),
+              TransactionCategoryDropdown(
+                selectedCategoryId: _categoryId.isNotEmpty ? _categoryId : null,
+                categories: matchingCats,
+                onChanged: (v) { if (v != null) setState(() => _categoryId = v); },
               ),
             ],
             const SizedBox(height: 12),

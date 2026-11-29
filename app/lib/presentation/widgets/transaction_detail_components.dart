@@ -16,46 +16,21 @@ class TransactionDetailComponents {
     required String? selectedId,
     required ValueChanged<String?> onChanged,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: AppColors.canvasInputSearch,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.neoChartreuse.withValues(alpha: 0.6), width: 1.5),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: selectedId,
-          isExpanded: true,
-          dropdownColor: AppColors.canvasCardSurface,
-          style: AppTypography.listTitle,
-          items: wallets.map((w) {
-            return DropdownMenuItem<String>(
-              value: w.id,
-              child: Row(
-                children: [
-                  Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: Color(int.parse(w.colorHex.replaceFirst('#', '0xFF'))),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(w.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  const Spacer(),
-                  Text(
-                    NumberFormat.compactSimpleCurrency(locale: 'id_ID').format(w.balance),
-                    style: AppTypography.listSubtitle,
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
-          onChanged: onChanged,
-        ),
-      ),
+    final fmt = NumberFormat.compactSimpleCurrency(locale: 'id_ID');
+    return AppDropdownField<String>(
+      value: selectedId,
+      hintText: '',
+      borderColor: AppColors.neoChartreuse.withValues(alpha: 0.6),
+      onChanged: onChanged,
+      options: wallets.map((w) {
+        final dotColor = Color(int.parse(w.colorHex.replaceFirst('#', '0xFF')));
+        return AppDropdownOption<String>(
+          value: w.id,
+          label: '${w.name} • ${fmt.format(w.balance)}',
+          accentColor: dotColor,
+          leading: Container(width: 12, height: 12, decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle)),
+        );
+      }).toList(),
     );
   }
 

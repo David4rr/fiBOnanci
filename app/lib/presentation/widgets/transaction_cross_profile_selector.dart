@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../data/database/app_database.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
-import 'transaction_modal_selectors.dart';
+import 'common/common_widgets.dart';
 
 class TransactionTransferDestinationSelector extends StatelessWidget {
   final List<ProfileEntry> profiles;
@@ -37,81 +37,33 @@ class TransactionTransferDestinationSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showProfilePicker) ...[
-          TransactionDropdownContainer(
-            child: DropdownButton<String>(
-              value: selectedTargetProfileId,
-              isExpanded: true,
-              dropdownColor: AppColors.canvasCardSurface,
-              items: profiles.map((p) {
-                final isCurrent = p.id == currentProfile.id;
-                return DropdownMenuItem(
-                  value: p.id,
-                  child: Row(
-                    children: [
-                      Icon(
-                        isCurrent ? Icons.person_rounded : Icons.swap_horiz_rounded,
-                        size: 18,
-                        color: isCurrent ? AppColors.textIncome : AppColors.textAccent,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          isCurrent
-                              ? 'Profil: ${p.username} (Profil Ini)'
-                              : 'Profil: ${p.username} (Lintas Profil)',
-                          style: AppTypography.listTitle,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-              onChanged: (id) {
-                if (id != null) onTargetProfileChanged(id);
-              },
-            ),
+          AppDropdownField<String>(
+            value: selectedTargetProfileId,
+            hintText: 'Pilih Profil',
+            onChanged: onTargetProfileChanged,
+            options: profiles.map((p) {
+              final isCurrent = p.id == currentProfile.id;
+              return AppDropdownOption<String>(
+                value: p.id,
+                label: isCurrent ? 'Profil: ${p.username} (Profil Ini)' : 'Profil: ${p.username} (Lintas Profil)',
+                accentColor: isCurrent ? AppColors.textIncome : AppColors.textAccent,
+                leading: Icon(isCurrent ? Icons.person_rounded : Icons.swap_horiz_rounded, size: 18, color: isCurrent ? AppColors.textIncome : AppColors.textAccent),
+              );
+            }).toList(),
           ),
           const SizedBox(height: 12),
         ],
-        TransactionDropdownContainer(
-          child: DropdownButton<String>(
-            value: selectedDestinationWalletId,
-            isExpanded: true,
-            dropdownColor: AppColors.canvasCardSurface,
-            hint: Text(
-              isCrossProfile ? 'Pilih Rekening di ${targetProfile.username}' : 'Pilih Rekening Tujuan',
-              style: AppTypography.listSubtitle,
-            ),
-            items: destinationWallets
-                .map((w) => DropdownMenuItem(
-                      value: w.id,
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.account_balance_wallet_outlined,
-                            size: 18,
-                            color: isCrossProfile ? AppColors.textAccent : AppColors.neoCyan,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              w.name,
-                              style: AppTypography.listTitle,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (isCrossProfile)
-                            Text(
-                              '• Masuk Kas',
-                              style: AppTypography.listSubtitle.copyWith(fontSize: 11, color: AppColors.textIncome),
-                            ),
-                        ],
-                      ),
-                    ))
-                .toList(),
-            onChanged: onDestinationWalletChanged,
-          ),
+        AppDropdownField<String>(
+          value: selectedDestinationWalletId,
+          hintText: isCrossProfile ? 'Pilih Rekening di ${targetProfile.username}' : 'Pilih Rekening Tujuan',
+          onChanged: onDestinationWalletChanged,
+          options: destinationWallets.map((w) => AppDropdownOption<String>(
+            value: w.id,
+            label: w.name,
+            accentColor: isCrossProfile ? AppColors.textAccent : AppColors.neoCyan,
+            leading: Icon(Icons.account_balance_wallet_outlined, size: 18, color: isCrossProfile ? AppColors.textAccent : AppColors.neoCyan),
+            trailing: isCrossProfile ? Text('• Masuk Kas', style: AppTypography.listSubtitle.copyWith(fontSize: 11, color: AppColors.textIncome)) : null,
+          )).toList(),
         ),
       ],
     );

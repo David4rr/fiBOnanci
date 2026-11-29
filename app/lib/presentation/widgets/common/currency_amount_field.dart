@@ -17,6 +17,7 @@ class CurrencyAmountField extends StatelessWidget {
   final Color? fillColor;
   final String? labelText;
   final String? hintText;
+  final TextStyle? hintStyle;
   final TextStyle? labelStyle;
   final String? errorText;
 
@@ -33,6 +34,7 @@ class CurrencyAmountField extends StatelessWidget {
     this.fillColor,
     this.labelText,
     this.hintText,
+    this.hintStyle,
     this.labelStyle,
     this.errorText,
   });
@@ -56,6 +58,7 @@ class CurrencyAmountField extends StatelessWidget {
         labelText: labelText,
         labelStyle: labelStyle ?? (labelText != null ? AppTypography.listSubtitle : null),
         hintText: hintText,
+        hintStyle: hintStyle ?? effectiveStyle.copyWith(color: AppColors.textMuted),
         errorText: errorText,
         prefixText: AppCurrency.symbolOf(context),
         prefixStyle: effectivePrefixStyle,
