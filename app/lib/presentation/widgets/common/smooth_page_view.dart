@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 /// Shared page-to-page transition container that wraps [PageView] with
@@ -31,14 +32,42 @@ class SmoothPageView extends StatefulWidget {
     );
   }
 
+  static Widget headerTitleMorph(Widget child, Animation<double> anim, Key activeKey) {
+    final isIncoming = child.key == activeKey;
+    final curved = CurvedAnimation(parent: anim, curve: defaultCurve, reverseCurve: Curves.easeInCubic);
+    final fade = CurvedAnimation(
+      parent: anim,
+      curve: isIncoming ? const Interval(0.15, 1.0, curve: Curves.easeOut) : const Interval(0.35, 1.0, curve: Curves.easeIn),
+    );
+    final scale = Tween<double>(begin: isIncoming ? 1.03 : 0.97, end: 1.0).animate(curved);
+    return AnimatedBuilder(
+      animation: curved,
+      builder: (context, inner) {
+        final sigma = (1.0 - curved.value) * 6.0;
+        final content = ScaleTransition(scale: scale, alignment: Alignment.centerLeft, child: inner);
+        final blurred = sigma <= 0.05
+            ? content
+            : ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: content);
+        return FadeTransition(opacity: fade, child: blurred);
+      },
+      child: child,
+    );
+  }
+
   static Widget headerTitleTransition(Widget child, Animation<double> animation) {
-    final slide = Tween<Offset>(
-      begin: const Offset(0.035, 0.0),
-      end: Offset.zero,
-    ).animate(animation);
+    final fade = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.25, 1.0, curve: Curves.easeOutCubic),
+      reverseCurve: const Interval(0.0, 0.45, curve: Curves.easeInCubic),
+    );
+    final scale = Tween<double>(begin: 0.96, end: 1.0).animate(animation);
     return FadeTransition(
-      opacity: animation,
-      child: SlideTransition(position: slide, child: child),
+      opacity: fade,
+      child: ScaleTransition(
+        scale: scale,
+        alignment: Alignment.centerLeft,
+        child: child,
+      ),
     );
   }
 

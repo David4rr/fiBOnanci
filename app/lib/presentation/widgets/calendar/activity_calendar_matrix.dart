@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/formatters/app_currency.dart';
 import '../../../data/database/app_database.dart';
@@ -33,40 +32,44 @@ class ActivityCalendarMatrix extends StatefulWidget {
 }
 
 class _ActivityCalendarMatrixState extends State<ActivityCalendarMatrix> {
+  static const int _centerIndex = 120;
+  static const int _totalMonths = 241;
+
+  late final DateTime _anchorMonth;
+  late final PageController _monthPageController;
+  late int _selectedMonthIndex;
   late int _selectedYear;
   late int _selectedMonth;
   late int _selectedDay;
+  int _slideDirection = 1;
 
   @override
   void initState() {
     super.initState();
     final now = DateTime.now();
+    _anchorMonth = DateTime(now.year, now.month);
+    _selectedMonthIndex = _centerIndex;
     _selectedYear = now.year;
     _selectedMonth = now.month;
     _selectedDay = now.day;
+    _monthPageController = PageController(initialPage: _centerIndex, viewportFraction: 0.42);
   }
 
-  void _prevMonth() {
-    setState(() {
-      if (_selectedMonth == 1) {
-        _selectedMonth = 12;
-        _selectedYear--;
-      } else {
-        _selectedMonth--;
-      }
-      _selectedDay = 1;
-    });
+  @override
+  void dispose() {
+    _monthPageController.dispose();
+    super.dispose();
   }
 
-  void _nextMonth() {
+  void _onCarouselPageChanged(int index) {
+    final now = DateTime.now();
+    final target = DateTime(_anchorMonth.year, _anchorMonth.month + (index - _centerIndex));
     setState(() {
-      if (_selectedMonth == 12) {
-        _selectedMonth = 1;
-        _selectedYear++;
-      } else {
-        _selectedMonth++;
-      }
-      _selectedDay = 1;
+      _slideDirection = index >= _selectedMonthIndex ? 1 : -1;
+      _selectedMonthIndex = index;
+      _selectedYear = target.year;
+      _selectedMonth = target.month;
+      _selectedDay = (target.year == now.year && target.month == now.month) ? now.day : 1;
     });
   }
 
@@ -87,7 +90,6 @@ class _ActivityCalendarMatrixState extends State<ActivityCalendarMatrix> {
     final totalCells = emptyOffset + daysInMonth;
 
     final now = DateTime.now();
-    final monthLabel = DateFormat('MMMM yyyy', 'id_ID').format(DateTime(_selectedYear, _selectedMonth));
     final activeSummary = report.dailySummaries[_selectedDay];
 
     return SingleChildScrollView(
@@ -95,40 +97,66 @@ class _ActivityCalendarMatrixState extends State<ActivityCalendarMatrix> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ActivityCalendarMonthNavigator(monthLabel: monthLabel, onPrev: _prevMonth, onNext: _nextMonth),
+          ActivityCalendarMonthNavigator(
+            controller: _monthPageController,
+            anchorMonth: _anchorMonth,
+            centerIndex: _centerIndex,
+            totalMonths: _totalMonths,
+            selectedIndex: _selectedMonthIndex,
+            onPageChanged: _onCarouselPageChanged,
+          ),
           ActivityCalendarStreakSummaryBar(report: report),
           const SizedBox(height: 8),
           const ActivityCalendarWeekdayHeader(),
           const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 7,
-                crossAxisSpacing: 5,
-                mainAxisSpacing: 5,
-                childAspectRatio: 0.95,
-              ),
-              itemCount: totalCells,
-              itemBuilder: (context, idx) {
-                if (idx < emptyOffset) {
-                  return const SizedBox.shrink();
-                }
-                final dayNumber = idx - emptyOffset + 1;
-                final summary = report.dailySummaries[dayNumber];
-                final isToday = now.year == _selectedYear && now.month == _selectedMonth && now.day == dayNumber;
-                final isSelected = _selectedDay == dayNumber;
-
-                return ActivityCalendarDayCell(
-                  dayNumber: dayNumber,
-                  summary: summary,
-                  isSelected: isSelected,
-                  isToday: isToday,
-                  onTap: () => setState(() => _selectedDay = dayNumber),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) {
+                final isIncoming = child.key == ValueKey('$_selectedYear-$_selectedMonth');
+                final offset = isIncoming
+                    ? Offset(0.08 * _slideDirection, 0)
+                    : Offset(-0.08 * _slideDirection, 0);
+                return FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(begin: offset, end: Offset.zero).animate(animation),
+                    child: child,
+                  ),
                 );
               },
+              child: GridView.builder(
+                key: ValueKey('$_selectedYear-$_selectedMonth'),
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  crossAxisSpacing: 5,
+                  mainAxisSpacing: 5,
+                  childAspectRatio: 0.95,
+                ),
+                itemCount: totalCells,
+                itemBuilder: (context, idx) {
+                  if (idx < emptyOffset) {
+                    return const SizedBox.shrink();
+                  }
+                  final dayNumber = idx - emptyOffset + 1;
+                  final summary = report.dailySummaries[dayNumber];
+                  final isToday = now.year == _selectedYear && now.month == _selectedMonth && now.day == dayNumber;
+                  final isSelected = _selectedDay == dayNumber;
+
+                  return ActivityCalendarDayCell(
+                    dayNumber: dayNumber,
+                    summary: summary,
+                    isSelected: isSelected,
+                    isToday: isToday,
+                    onTap: () => setState(() => _selectedDay = dayNumber),
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(height: 12),

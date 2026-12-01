@@ -99,12 +99,13 @@ class _ProfileCardCarouselState extends State<ProfileCardCarousel> {
     if (widget.profiles.isEmpty) return const SizedBox.shrink();
     if (widget.profiles.length == 1) return _buildCard(widget.profiles.first);
 
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.25);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: 310,
+          height: 304.0 * textScale,
           child: NotificationListener<ScrollNotification>(
             onNotification: (notification) {
               if (notification is ScrollStartNotification && notification.dragDetails != null) {
@@ -137,7 +138,10 @@ class _ProfileCardCarouselState extends State<ProfileCardCarousel> {
                       child: Opacity(opacity: opacity, child: child),
                     );
                   },
-                  child: RepaintBoundary(child: _buildCard(p)),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: RepaintBoundary(child: _buildCard(p)),
+                  ),
                 );
               },
             ),

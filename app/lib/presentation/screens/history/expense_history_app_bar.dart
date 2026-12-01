@@ -58,18 +58,18 @@ class ExpenseHistoryAppBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 260),
-                    switchInCurve: SmoothPageView.defaultCurve,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: SmoothPageView.headerTitleTransition,
-                    layoutBuilder: (currentChild, previousChildren) => Stack(
-                      alignment: Alignment.topLeft,
-                      children: [...previousChildren, ?currentChild],
-                    ),
-                    child: Column(
-                      key: ValueKey('$isEditing|$isCalendarView|$customTitle|$customSubtitle'),
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Builder(builder: (_) {
+                    final activeKey = ValueKey('$isEditing|$isCalendarView|$customTitle|$customSubtitle');
+                    return AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 360),
+                      transitionBuilder: (child, anim) => SmoothPageView.headerTitleMorph(child, anim, activeKey),
+                      layoutBuilder: (currentChild, previousChildren) => Stack(
+                        alignment: Alignment.topLeft,
+                        children: [...previousChildren, ?currentChild],
+                      ),
+                      child: Column(
+                        key: activeKey,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           isEditing
@@ -92,7 +92,8 @@ class ExpenseHistoryAppBar extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
+                    );
+                  }),
                 ),
                 Row(
                   mainAxisSize: MainAxisSize.min,

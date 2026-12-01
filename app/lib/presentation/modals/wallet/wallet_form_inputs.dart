@@ -11,6 +11,7 @@ class WalletFormInputs extends StatelessWidget {
   final String symbol;
   final String selectedType;
   final ValueChanged<String> onTypeChanged;
+  final String? nameError;
 
   const WalletFormInputs({
     super.key,
@@ -20,6 +21,7 @@ class WalletFormInputs extends StatelessWidget {
     required this.symbol,
     required this.selectedType,
     required this.onTypeChanged,
+    this.nameError,
   });
 
   @override
@@ -31,6 +33,7 @@ class WalletFormInputs extends StatelessWidget {
         AppTextField(
           controller: nameController,
           hintText: l10n.hintWalletName,
+          errorText: nameError,
         ),
         const SizedBox(height: 12),
         CurrencyAmountField(

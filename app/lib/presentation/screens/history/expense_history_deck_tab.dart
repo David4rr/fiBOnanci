@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../data/database/app_database.dart';
 import '../../widgets/common/common_widgets.dart';
@@ -28,6 +29,8 @@ class ExpenseHistoryDeckTab extends StatelessWidget {
   final void Function(String type, String? walletId) onFilterApplied;
   final VoidCallback onClearTypeFilter;
   final VoidCallback onClearWalletFilter;
+  final String? dateRangeLabel;
+  final VoidCallback? onClearDateRange;
   final ValueChanged<int> onDaySelected;
   final ValueChanged<TransactionEntry> onManageTransaction;
   final GlobalKey<ExpandableModalSheetState>? sheetKey;
@@ -55,10 +58,21 @@ class ExpenseHistoryDeckTab extends StatelessWidget {
     required this.onFilterApplied,
     required this.onClearTypeFilter,
     required this.onClearWalletFilter,
+    this.dateRangeLabel,
+    this.onClearDateRange,
     required this.onDaySelected,
     required this.onManageTransaction,
     this.sheetKey,
   });
+
+  static String? formatDateRange(DateTimeRange? r, String localeCode) {
+    if (r == null) return null;
+    final loc = localeCode == 'en' ? 'en_US' : 'id_ID';
+    final isFullMonth = r.start.day == 1 && r.start.year == r.end.year && r.start.month == r.end.month &&
+        r.end.day == DateTime(r.start.year, r.start.month + 1, 0).day;
+    if (isFullMonth) return DateFormat('MMMM yyyy', loc).format(r.start);
+    return '${DateFormat('d MMM', loc).format(r.start)} - ${DateFormat('d MMM yyyy', loc).format(r.end)}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +90,14 @@ class ExpenseHistoryDeckTab extends StatelessWidget {
           onClearTypeFilter: onClearTypeFilter,
           onClearWalletFilter: onClearWalletFilter,
         ),
+        if (dateRangeLabel != null && onClearDateRange != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 2),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SearchFilterChip(label: dateRangeLabel!, onClear: onClearDateRange!),
+            ),
+          ),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 260),
           switchInCurve: Curves.easeOutCubic,

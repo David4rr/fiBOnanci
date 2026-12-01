@@ -50,30 +50,33 @@ class WalletDetailAppBar extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        !isEditing
-            ? const Padding(
-                padding: EdgeInsets.only(top: 8, bottom: 4),
-                child: Center(child: ModalGrabHandle()),
-              )
-            : const SizedBox(height: 16),
+        SizedBox(
+          height: 28,
+          child: AnimatedOpacity(
+            opacity: !isEditing ? 1.0 : 0.0,
+            duration: SmoothPageView.defaultDuration,
+            curve: SmoothPageView.defaultCurve,
+            child: const Center(child: ModalGrabHandle(padding: EdgeInsets.zero)),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  switchInCurve: SmoothPageView.defaultCurve,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: SmoothPageView.headerTitleTransition,
-                  layoutBuilder: (currentChild, previousChildren) => Stack(
-                    alignment: Alignment.topLeft,
-                    children: [...previousChildren, ?currentChild],
-                  ),
-                  child: Column(
-                    key: ValueKey('$title|$subtitle'),
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                child: Builder(builder: (_) {
+                  final activeKey = ValueKey('$title|$subtitle');
+                  return AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 360),
+                    transitionBuilder: (child, anim) => SmoothPageView.headerTitleMorph(child, anim, activeKey),
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      alignment: Alignment.topLeft,
+                      children: [...previousChildren, ?currentChild],
+                    ),
+                    child: Column(
+                      key: activeKey,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title, style: AppTypography.modalTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
                     Row(
@@ -123,7 +126,8 @@ class WalletDetailAppBar extends StatelessWidget {
                     ),
                     ],
                   ),
-                ),
+                  );
+                }),
               ),
               IconButton(
                 key: const ValueKey('wallet_detail_dismiss_button'),

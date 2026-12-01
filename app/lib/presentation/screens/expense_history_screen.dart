@@ -19,15 +19,15 @@ class ExpenseHistoryScreen extends StatefulWidget {
   final List<TransactionEntry> allTransactions;
   final List<WalletEntry> wallets;
   final double initialChildSize;
+  final DateTimeRange? initialDateRange;
 
-  const ExpenseHistoryScreen({
-    super.key, required this.allTransactions, required this.wallets, this.initialChildSize = 1.0,
-  });
+  const ExpenseHistoryScreen({super.key, required this.allTransactions, required this.wallets, this.initialChildSize = 1.0, this.initialDateRange});
   static Future<void> show(
     BuildContext context, {
     required List<TransactionEntry> allTransactions,
     required List<WalletEntry> wallets,
     double initialChildSize = 1.0,
+    DateTimeRange? initialDateRange,
     Widget Function(BuildContext)? builder,
   }) {
     return Navigator.of(context).push<void>(
@@ -35,8 +35,7 @@ class ExpenseHistoryScreen extends StatefulWidget {
         opaque: false, barrierDismissible: true, barrierColor: Colors.black.withValues(alpha: 0.65),
         transitionDuration: const Duration(milliseconds: 320),
         reverseTransitionDuration: const Duration(milliseconds: 260),
-        pageBuilder: (ctx, a1, a2) => builder?.call(ctx) ??
-            ExpenseHistoryScreen(allTransactions: allTransactions, wallets: wallets, initialChildSize: initialChildSize),
+        pageBuilder: (ctx, a1, a2) => builder?.call(ctx) ?? ExpenseHistoryScreen(allTransactions: allTransactions, wallets: wallets, initialChildSize: initialChildSize, initialDateRange: initialDateRange),
         transitionsBuilder: (ctx, a1, a2, child) {
           final c = CurvedAnimation(parent: a1, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
           return SlideTransition(
@@ -60,6 +59,7 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
   String _searchQuery = '';
   String _typeFilter = 'all';
   String? _walletFilter;
+  DateTimeRange? _dateRange;
   int? _selectedDayIndex;
   int _currentTab = 0;
   bool _isCalendarView = false;
@@ -67,6 +67,7 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
   @override
   void initState() {
     super.initState();
+    _dateRange = widget.initialDateRange;
     _pageController = PageController(initialPage: 0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_dayScrollController.hasClients) _dayScrollController.jumpTo(_dayScrollController.position.maxScrollExtent);
@@ -74,7 +75,9 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
   }
 
   @override
-  void dispose() { _pageController.dispose(); _searchController.dispose(); _dayScrollController.dispose(); super.dispose(); }
+  void dispose() {
+    _pageController.dispose(); _searchController.dispose(); _dayScrollController.dispose(); super.dispose();
+  }
 
   void _goToEditTx(TransactionEntry tx) {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -93,8 +96,14 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
     final blocState = context.watch<FinanceBloc?>()?.state;
     final liveTxs = (blocState != null && blocState.transactions.isNotEmpty) ? blocState.transactions : widget.allTransactions;
     final liveWallets = (blocState != null && blocState.wallets.isNotEmpty) ? blocState.wallets : widget.wallets;
+    final scopedTxs = _dateRange == null
+        ? liveTxs
+        : liveTxs.where((t) {
+            final d = t.transactionDate.toLocal();
+            return !d.isBefore(_dateRange!.start) && !d.isAfter(_dateRange!.end);
+          }).toList();
     final filtered = CashflowAnalyticsService.filterTransactions(
-      transactions: liveTxs, wallets: liveWallets, query: _searchQuery, typeFilter: _typeFilter, walletFilter: _walletFilter,
+      transactions: scopedTxs, wallets: liveWallets, query: _searchQuery, typeFilter: _typeFilter, walletFilter: _walletFilter,
     );
     final dayGroups = DailyDateHelper.groupByDay(filtered);
     final sortedDays = DailyDateHelper.getAllDateKeys(dayGroups);
@@ -104,7 +113,7 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
     final currentDayKey = sortedDays.isNotEmpty ? sortedDays[safeIndex] : '';
     final currentDayTxs = sortedDays.isNotEmpty ? (dayGroups[currentDayKey] ?? const []) : <TransactionEntry>[];
     final isIncome = _typeFilter == 'income';
-    final isFiltering = _searchQuery.isNotEmpty || _typeFilter != 'all' || _walletFilter != null;
+    final isFiltering = _searchQuery.isNotEmpty || _typeFilter != 'all' || _walletFilter != null || _dateRange != null;
     final totalFiltered = filtered.where((t) => isIncome ? t.type == 'income' : (t.type == 'expense' || t.type == 'transfer')).fold(0.0, (s, t) => s + t.amount);
 
     return ExpandableModalSheet(
@@ -166,6 +175,8 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                           onFilterApplied: (t, w) => setState(() { _typeFilter = t; _walletFilter = w; _selectedDayIndex = null; }),
                           onClearTypeFilter: () => setState(() => _typeFilter = 'all'),
                           onClearWalletFilter: () => setState(() => _walletFilter = null),
+                          dateRangeLabel: ExpenseHistoryDeckTab.formatDateRange(_dateRange, Localizations.localeOf(context).languageCode),
+                          onClearDateRange: () => setState(() => _dateRange = null),
                           onDaySelected: (idx) => setState(() => _selectedDayIndex = idx),
                           onManageTransaction: _goToEditTx,
                           sheetKey: _sheetKey,

@@ -147,15 +147,18 @@ class _ProfileModalState extends State<ProfileModal> {
                       onVerticalDragUpdate: _onHeaderDragUpdate,
                       onVerticalDragEnd: _onHeaderDragEnd,
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        _currentTab == 0
-                            ? const Padding(padding: EdgeInsets.only(top: 8, bottom: 4), child: Center(child: ModalGrabHandle()))
-                            : const SizedBox(height: 16),
+                        SizedBox(
+                          height: 28,
+                          child: AnimatedOpacity(
+                            opacity: _currentTab == 0 ? 1.0 : 0.0, duration: SmoothPageView.defaultDuration, curve: SmoothPageView.defaultCurve,
+                            child: const Center(child: ModalGrabHandle(padding: EdgeInsets.zero)),
+                          ),
+                        ),
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+                          padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
                           child: ModalHeader(
                             title: _headerTitle(l10n), subtitle: _headerSubtitle(l10n), padding: EdgeInsets.zero,
-                            closeIcon: _currentTab == 0 ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_left_rounded,
-                            onClose: _handleBack,
+                            closeIcon: _currentTab == 0 ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_left_rounded, onClose: _handleBack,
                           ),
                         ),
                       ]),

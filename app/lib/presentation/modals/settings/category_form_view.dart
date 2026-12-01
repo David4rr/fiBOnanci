@@ -19,7 +19,7 @@ class CategoryFormView extends StatefulWidget {
   final String initialType;
   final CategoryEntry? editingCategory;
   final VoidCallback onCancel;
-  final void Function({required Rect? fromRect, required Color color, required String iconId, required String? createdName}) onCommitted;
+  final void Function({required Rect? fromRect, required Color color, required String iconId, required String committedType, required String? createdName}) onCommitted;
 
   const CategoryFormView({super.key, required this.initialType, this.editingCategory, required this.onCancel, required this.onCommitted});
 
@@ -90,7 +90,7 @@ class _CategoryFormViewState extends State<CategoryFormView> with SingleTickerPr
     } else {
       bloc.add(AddCategoryEvent(name: name, type: _selectedType, colorHex: _selectedColor, iconName: _selectedIcon));
     }
-    widget.onCommitted(fromRect: fromRect, color: _parseColor(_selectedColor), iconId: _selectedIcon, createdName: _isEditing ? null : name);
+    widget.onCommitted(fromRect: fromRect, color: _parseColor(_selectedColor), iconId: _selectedIcon, committedType: _selectedType, createdName: _isEditing ? null : name);
   }
 
   Widget _navIconBtn(Key? key, IconData icon, Color iconColor, VoidCallback? onTap) => GestureDetector(

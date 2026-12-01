@@ -6,6 +6,7 @@ import '../../theme/app_typography.dart';
 class WalletPresetChips extends StatelessWidget {
   final String? selectedPackage;
   final String? selectedType;
+  final Set<String> installedPackages;
   final ValueChanged<BankAppPreset> onPresetSelected;
   final VoidCallback onCashSelected;
 
@@ -13,6 +14,7 @@ class WalletPresetChips extends StatelessWidget {
     super.key,
     required this.selectedPackage,
     required this.selectedType,
+    this.installedPackages = const {},
     required this.onPresetSelected,
     required this.onCashSelected,
   });
@@ -38,6 +40,13 @@ class WalletPresetChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final orderedPackages = installedPackages.isEmpty
+        ? _kTopPackages
+        : [
+            ..._kTopPackages.where((pkg) => expandPackageAliases(pkg).any((a) => installedPackages.contains(a.toLowerCase()))),
+            ..._kTopPackages.where((pkg) => !expandPackageAliases(pkg).any((a) => installedPackages.contains(a.toLowerCase()))),
+          ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -57,7 +66,7 @@ class WalletPresetChips extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             children: [
-              ..._kTopPackages.map((pkg) {
+              ...orderedPackages.map((pkg) {
                 final preset = kPopularBankAppPresets.firstWhere((p) => p.packageName == pkg);
                 final isSelected = selectedPackage != null &&
                     expandPackageAliases(preset.packageName).contains(selectedPackage);

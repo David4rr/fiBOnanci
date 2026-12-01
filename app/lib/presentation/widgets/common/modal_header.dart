@@ -37,6 +37,7 @@ class ModalHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveCloseColor = closeIconColor ?? AppColors.textPrimary;
+    final activeKey = ValueKey('$title|$subtitle');
     return Padding(
       padding: padding,
       child: Row(
@@ -45,22 +46,20 @@ class ModalHeader extends StatelessWidget {
           ?leading,
           Expanded(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              switchInCurve: SmoothPageView.defaultCurve,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: SmoothPageView.headerTitleTransition,
+              duration: const Duration(milliseconds: 360),
+              transitionBuilder: (child, anim) => SmoothPageView.headerTitleMorph(child, anim, activeKey),
               layoutBuilder: (currentChild, previousChildren) => Stack(
                 alignment: Alignment.topLeft,
                 children: [...previousChildren, ?currentChild],
               ),
               child: Column(
-                key: ValueKey('$title|$subtitle'),
+                key: activeKey,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: titleStyle ?? AppTypography.modalTitle),
+                  Text(title, style: titleStyle ?? AppTypography.modalTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
                   if (subtitle != null) ...[
                     const SizedBox(height: 4),
-                    Text(subtitle!, style: subtitleStyle ?? AppTypography.modalSubtitle),
+                    Text(subtitle!, style: subtitleStyle ?? AppTypography.modalSubtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ],
               ),

@@ -26,6 +26,7 @@ class DashboardBentoGrid extends StatelessWidget {
   final double todayExpense;
   final int streak;
   final DateTime? referenceDate;
+  final DateTime? trackingStartDate;
   final List<TransactionEntry>? transactions;
 
   const DashboardBentoGrid({
@@ -40,6 +41,7 @@ class DashboardBentoGrid extends StatelessWidget {
     this.todayExpense = 0.0,
     this.streak = 0,
     this.referenceDate,
+    this.trackingStartDate,
     this.transactions,
   });
 
@@ -63,6 +65,7 @@ class DashboardBentoGrid extends StatelessWidget {
       transactions: transactions!,
       dailySafePace: metrics.safeToSpendDaily,
       referenceDate: referenceDate,
+      trackingStartDate: trackingStartDate,
     );
   }
 

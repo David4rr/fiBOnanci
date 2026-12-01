@@ -95,7 +95,7 @@ class WalletBindingSelector extends StatelessWidget {
             AppDropdownOption<String?>(value: null, label: AppL10n.of(context).walletBindManual),
             ...kPopularBankAppPresets.map((p) => AppDropdownOption<String?>(
                   value: p.packageName,
-                  label: '${p.name} (${p.packageName})',
+                  label: p.name,
                   accentColor: AppColors.neoChartreuse,
                   leading: const Icon(Icons.notifications_active_outlined, size: 18, color: AppColors.neoChartreuse),
                 )),
@@ -115,7 +115,9 @@ class WalletBindingSelector extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  AppL10n.of(context).walletBindConnected(selectedPackage!),
+                  AppL10n.of(context).walletBindConnected(
+                    findBankPresetByPackage(selectedPackage!)?.name ?? selectedPackage!,
+                  ),
                   style: AppTypography.badgeLabel.copyWith(
                     color: AppColors.neoChartreuse,
                     fontWeight: FontWeight.w700,

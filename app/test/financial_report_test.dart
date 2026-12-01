@@ -8,6 +8,7 @@ import 'package:fibonanci_app/data/repositories/finance_repository.dart';
 import 'package:fibonanci_app/domain/services/financial_report_service.dart';
 import 'package:fibonanci_app/main.dart';
 import 'package:fibonanci_app/presentation/modals/profile_modal.dart';
+import 'package:fibonanci_app/presentation/screens/expense_history_screen.dart';
 import 'package:fibonanci_app/presentation/widgets/common/common_widgets.dart';
 
 void main() {
@@ -202,6 +203,44 @@ void main() {
       await tester.tap(find.byKey(const Key('report_category_row_0')));
       await tester.pumpAndSettle();
       expect(find.text('100.0% • 1x'), findsOneWidget);
+
+      // Add two transactions on different days of the previous month
+      final prevMonthDate1 = DateTime(DateTime.now().year, DateTime.now().month - 1, 5);
+      final prevMonthDate2 = DateTime(DateTime.now().year, DateTime.now().month - 1, 20);
+      await repo.addTransaction(
+        walletId: wallets.first.id,
+        categoryId: categories.first.id,
+        amount: 99000,
+        type: 'expense',
+        notes: 'Transaksi Bulan Lalu 1',
+        transactionDate: prevMonthDate1,
+      );
+      await repo.addTransaction(
+        walletId: wallets.first.id,
+        categoryId: categories.first.id,
+        amount: 45000,
+        type: 'expense',
+        notes: 'Transaksi Bulan Lalu 2',
+        transactionDate: prevMonthDate2,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView).first, const Offset(0, 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('report_granularity_month')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('report_period_prev')));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const Key('report_history_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('report_history_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.descendant(of: find.byType(ExpenseHistoryScreen), matching: find.byType(SearchFilterChip)), findsOneWidget);
+      expect(find.descendant(of: find.byType(ExpenseHistoryScreen), matching: find.text('Transaksi Bulan Lalu 1')), findsOneWidget);
+      expect(find.descendant(of: find.byType(ExpenseHistoryScreen), matching: find.text('Transaksi Bulan Lalu 2')), findsOneWidget);
+      expect(find.descendant(of: find.byType(ExpenseHistoryScreen), matching: find.text('Makan Siang Tim')), findsNothing);
       await db.close();
     });
 

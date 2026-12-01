@@ -129,9 +129,15 @@ class _PocketDetailSheetState extends State<PocketDetailSheet> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _currentTab == 0
-                            ? const ModalGrabHandle(padding: EdgeInsets.only(top: 10, bottom: 6))
-                            : const SizedBox(height: 20),
+                        SizedBox(
+                          height: 24,
+                          child: AnimatedSwitcher(
+                            duration: SmoothPageView.defaultDuration,
+                            child: _currentTab == 0
+                                ? const Center(key: ValueKey('pocket_grab'), child: ModalGrabHandle(padding: EdgeInsets.zero))
+                                : const SizedBox.shrink(key: ValueKey('pocket_no_grab')),
+                          ),
+                        ),
                         ModalHeader(
                           padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                           title: _getTitle(latestPocket),

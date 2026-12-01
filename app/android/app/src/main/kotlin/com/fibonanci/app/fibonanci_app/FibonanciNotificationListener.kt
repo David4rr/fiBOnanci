@@ -15,6 +15,7 @@ class FibonanciNotificationListener : NotificationListenerService() {
         private const val PREFS_NAME = "fibonanci_notification_prefs"
         private const val KEY_PENDING = "pending_notifications"
         private const val KEY_DYNAMIC_WHITELIST = "dynamic_whitelist"
+        private const val MAX_PENDING_SIZE = 50
 
         // Whitelist of supported Indonesian banking and e-wallet package names
         val WHITELIST = setOf(
@@ -97,28 +98,13 @@ class FibonanciNotificationListener : NotificationListenerService() {
         if (sbn == null) return
 
         val pkg = sbn.packageName ?: return
-        val lowPkg = pkg.lowercase()
-
-        val dynamicWhitelist = getDynamicWhitelist(applicationContext).map { it.lowercase() }.toSet()
-        val isAllowed = WHITELIST.any { it.equals(pkg, ignoreCase = true) } ||
-                dynamicWhitelist.contains(lowPkg) ||
-                lowPkg.contains("seabank") || lowPkg.contains("bke") || lowPkg.contains("digitalbank") || lowPkg.contains("sea.bank") ||
-                lowPkg.contains("bca") || lowPkg.contains("blu") ||
-                lowPkg.contains("mandiri") || lowPkg.contains("livin") ||
-                lowPkg.contains("jago") || lowPkg.contains("krom") ||
-                lowPkg.contains("brimo") || lowPkg.contains("bri") ||
-                lowPkg.contains("wondr") || lowPkg.contains("bni") ||
-                lowPkg.contains("bsi") || lowPkg.contains("byond") ||
-                lowPkg.contains("bnc") || lowPkg.contains("neobank") || lowPkg.contains("bankneo") ||
-                lowPkg.contains("btpn") || lowPkg.contains("jenius") ||
-                lowPkg.contains("allo") || lowPkg.contains("linebank") ||
-                lowPkg.contains("superbank") || lowPkg.contains("bankfama") ||
-                lowPkg.contains("cimb") || lowPkg.contains("octo") ||
-                lowPkg.contains("permata") || lowPkg.contains("danamon") || lowPkg.contains("dbank") ||
-                lowPkg.contains("banksaqu") || lowPkg.contains("flip") ||
-                lowPkg.contains("ovo") || lowPkg.contains("gojek") || lowPkg.contains("gopay") ||
-                lowPkg.contains("dana") || lowPkg.contains("shopee") ||
-                lowPkg.contains("mwallet") || lowPkg.contains("linkaja")
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val hasSyncedWhitelist = prefs.contains(KEY_DYNAMIC_WHITELIST)
+        val isAllowed = if (hasSyncedWhitelist) {
+            getDynamicWhitelist(applicationContext).any { it.equals(pkg, ignoreCase = true) }
+        } else {
+            WHITELIST.any { it.equals(pkg, ignoreCase = true) }
+        }
         if (!isAllowed) return
 
         val extras = sbn.notification.extras ?: return
@@ -145,6 +131,12 @@ class FibonanciNotificationListener : NotificationListenerService() {
             else -> ""
         }
         if (title.isEmpty() && text.isEmpty()) return
+        if (!title.any { it.isDigit() } && !text.any { it.isDigit() }) return
+        val combinedLow = "$title $text".lowercase()
+        if (combinedLow.contains("kode otp") || combinedLow.contains("otp ") || combinedLow.contains(" otp") ||
+            combinedLow.contains("kode verifikasi") || combinedLow.contains("rahasia")) {
+            return
+        }
         val isGroupSummary = (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0
         if (isGroupSummary && !text.any { it.isDigit() }) return
 
@@ -165,10 +157,12 @@ class FibonanciNotificationListener : NotificationListenerService() {
             } catch (_: Exception) {}
         }
 
-        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val rawExisting = prefs.getString(KEY_PENDING, "[]") ?: "[]"
         val existing = SecurityVaultHelper.decryptString(rawExisting)
         val jsonArray = try { JSONArray(existing) } catch (_: Exception) { JSONArray() }
+        while (jsonArray.length() >= MAX_PENDING_SIZE) {
+            jsonArray.remove(0)
+        }
         val obj = JSONObject()
         obj.put("package", pkg)
         obj.put("title", title)

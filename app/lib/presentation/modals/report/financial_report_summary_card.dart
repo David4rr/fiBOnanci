@@ -16,6 +16,7 @@ class FinancialReportSummaryCard extends StatefulWidget {
   final ReportFlowType flowType;
   final List<TransactionEntry> allTransactions;
   final List<WalletEntry> wallets;
+  final DateTimeRange? periodRange;
 
   const FinancialReportSummaryCard({
     super.key,
@@ -23,6 +24,7 @@ class FinancialReportSummaryCard extends StatefulWidget {
     required this.flowType,
     required this.allTransactions,
     required this.wallets,
+    this.periodRange,
   });
 
   @override
@@ -130,6 +132,7 @@ class _FinancialReportSummaryCardState extends State<FinancialReportSummaryCard>
               context,
               allTransactions: widget.allTransactions,
               wallets: widget.wallets,
+              initialDateRange: widget.periodRange,
             ),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.textWhite,

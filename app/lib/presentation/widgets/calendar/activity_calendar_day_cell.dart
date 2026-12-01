@@ -23,15 +23,17 @@ class ActivityCalendarDayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = summary?.status ?? DayActivityStatus.neutral;
+    final accent = AppColors.textAccent;
+    final expenseAccent = AppColors.isDark ? AppColors.neoCoral : AppColors.statusDeficit;
 
     final cellBg = isSelected
-        ? AppColors.neoChartreuse.withValues(alpha: 0.15)
+        ? accent.withValues(alpha: 0.14)
         : (isToday
             ? AppColors.textWhite.withValues(alpha: 0.06)
             : Colors.transparent);
 
     final border = isSelected
-        ? Border.all(color: AppColors.neoChartreuse, width: 1.2)
+        ? Border.all(color: accent, width: 1.2)
         : (isToday
             ? Border.all(color: AppColors.textWhite.withValues(alpha: 0.3), width: 1.0)
             : null);
@@ -42,10 +44,10 @@ class ActivityCalendarDayCell extends StatelessWidget {
     if (summary != null && status != DayActivityStatus.neutral) {
       if (summary!.totalExpense > 0) {
         expenseText = CashflowCalendarService.formatCompactAmount(summary!.totalExpense);
-        expenseColor = AppColors.neoCoral;
+        expenseColor = expenseAccent;
       } else if (summary!.isNoSpendDay) {
         expenseText = '0';
-        expenseColor = isSelected ? AppColors.neoChartreuse : AppColors.textSubtle;
+        expenseColor = isSelected ? accent : AppColors.textSubtle;
       }
     }
 
@@ -70,7 +72,7 @@ class ActivityCalendarDayCell extends StatelessWidget {
                 fontSize: 11.5,
                 fontWeight: isSelected || isToday ? FontWeight.w800 : FontWeight.w600,
                 color: isSelected
-                    ? AppColors.neoChartreuse
+                    ? accent
                     : (status == DayActivityStatus.neutral
                         ? AppColors.textSubtle.withValues(alpha: 0.4)
                         : AppColors.textWhite),

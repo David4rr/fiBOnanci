@@ -76,7 +76,7 @@ class ProfileHeaderCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.canvasCardSurface,
                     ),
-                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

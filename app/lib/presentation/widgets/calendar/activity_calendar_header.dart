@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../domain/services/cashflow_calendar_service.dart';
 import '../../theme/app_colors.dart';
@@ -7,39 +8,75 @@ import 'activity_calendar_streak_strip.dart';
 import 'duolingo_animated_flame.dart';
 
 class ActivityCalendarMonthNavigator extends StatelessWidget {
-  final String monthLabel;
-  final VoidCallback onPrev;
-  final VoidCallback onNext;
+  final PageController controller;
+  final DateTime anchorMonth;
+  final int centerIndex;
+  final int totalMonths;
+  final int selectedIndex;
+  final ValueChanged<int> onPageChanged;
 
   const ActivityCalendarMonthNavigator({
     super.key,
-    required this.monthLabel,
-    required this.onPrev,
-    required this.onNext,
+    required this.controller,
+    required this.anchorMonth,
+    required this.centerIndex,
+    required this.totalMonths,
+    required this.selectedIndex,
+    required this.onPageChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            onPressed: onPrev,
-            icon: Icon(Icons.chevron_left_rounded, color: AppColors.textWhite, size: 26),
-            splashRadius: 20,
-          ),
-          Text(
-            monthLabel,
-            style: TextStyle(color: AppColors.textWhite, fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          IconButton(
-            onPressed: onNext,
-            icon: Icon(Icons.chevron_right_rounded, color: AppColors.textWhite, size: 26),
-            splashRadius: 20,
-          ),
-        ],
+    final accent = AppColors.textAccent;
+    return SizedBox(
+      height: 40,
+      child: PageView.builder(
+        controller: controller,
+        itemCount: totalMonths,
+        onPageChanged: onPageChanged,
+        physics: const BouncingScrollPhysics(),
+        itemBuilder: (context, index) {
+          final isSelected = index == selectedIndex;
+          final date = DateTime(anchorMonth.year, anchorMonth.month + (index - centerIndex));
+          final label = DateFormat('MMM yyyy', 'id_ID').format(date);
+          return GestureDetector(
+            onTap: () {
+              if (!isSelected) {
+                controller.animateToPage(
+                  index,
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                );
+              }
+            },
+            behavior: HitTestBehavior.opaque,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isSelected ? accent.withValues(alpha: 0.14) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isSelected ? accent.withValues(alpha: 0.5) : Colors.transparent,
+                    width: 1.0,
+                  ),
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isSelected ? accent : AppColors.textMuted.withValues(alpha: 0.65),
+                    fontSize: isSelected ? 13.5 : 12.5,
+                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -53,6 +90,7 @@ class ActivityCalendarStreakSummaryBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasStreak = report.currentStreak > 0;
+    final accent = AppColors.textAccent;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -68,24 +106,33 @@ class ActivityCalendarStreakSummaryBar extends StatelessWidget {
                   isLit: hasStreak,
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  '${report.currentStreak} Streak',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.tabularFigures.copyWith(
-                    color: AppColors.textWhite,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: hasStreak ? accent.withValues(alpha: 0.14) : AppColors.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: hasStreak ? accent.withValues(alpha: 0.45) : AppColors.canvasBorderSubtle,
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Text(
+                    '${report.currentStreak} Streak',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.tabularFigures.copyWith(
+                      color: hasStreak ? accent : AppColors.textMuted,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   'Streak Hemat',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: hasStreak
-                        ? const Color(0xFFFF9600)
-                        : AppColors.textSubtle,
+                    color: hasStreak ? accent : AppColors.textSubtle,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.2,

@@ -1,8 +1,6 @@
-import 'package:drift/drift.dart' as drift;
-import 'package:uuid/uuid.dart';
 import '../../data/database/app_database.dart';
 
-/// Resolves or auto-provisions the appropriate wallet for an incoming notification.
+/// Resolves the appropriate existing wallet for an incoming notification.
 class NotificationWalletResolver {
   static Future<WalletEntry?> resolve({
     required AppDatabase db,
@@ -53,14 +51,14 @@ class NotificationWalletResolver {
       if (globalProviderMatch != null) return globalProviderMatch;
     }
 
-    // Special ShopeePay auto-provisioning
-    if (pkg.contains('shopee') || lowText.contains('shopee')) {
-      final shopeeWallets = wallets.where((w) => w.name.toLowerCase().contains('shopee')).toList();
-      if (shopeeWallets.isNotEmpty) return shopeeWallets.first;
-      return _autoProvisionShopeePay(db, effectiveProfileId);
+    // If the package belongs to a known provider (e.g. ShopeePay, BCA, GoPay)
+    // and the user has no matching wallet or rule for it, do NOT auto-create
+    // a wallet or fall back to an unrelated wallet (e.g. via counterparty text).
+    if (_isKnownProviderPackage(pkg)) {
+      return null;
     }
 
-    // 4. Check if notification text names a wallet
+    // 4. For unmapped custom packages, check if notification text names a wallet
     for (final w in searchPool) {
       if (lowText.contains(w.name.toLowerCase())) return w;
     }
@@ -68,7 +66,12 @@ class NotificationWalletResolver {
       if (lowText.contains(w.name.toLowerCase())) return w;
     }
 
-    return searchPool.firstOrNull ?? wallets.first;
+    return null;
+  }
+
+  static bool _isKnownProviderPackage(String pkg) {
+    final lowPkg = pkg.toLowerCase();
+    return _kProviders.any((entry) => entry.$1.any(lowPkg.contains));
   }
 
   static WalletEntry? _matchAccountNumber(List<WalletEntry> wallets, String lowText) {
@@ -135,24 +138,5 @@ class NotificationWalletResolver {
       }
     }
     return null;
-  }
-
-  static Future<WalletEntry> _autoProvisionShopeePay(AppDatabase db, String? activeProfileId) async {
-    final newId = const Uuid().v4();
-    final now = DateTime.now().toUtc();
-    await db.into(db.wallets).insert(
-      WalletsCompanion(
-        id: drift.Value(newId),
-        profileId: drift.Value(activeProfileId),
-        name: const drift.Value('ShopeePay'),
-        type: const drift.Value('ewallet'),
-        balance: const drift.Value(0.0),
-        colorHex: const drift.Value('#EE4D2D'),
-        iconName: const drift.Value('shopping_bag'),
-        createdAt: drift.Value(now),
-        updatedAt: drift.Value(now),
-      ),
-    );
-    return (db.select(db.wallets)..where((t) => t.id.equals(newId))).getSingle();
   }
 }

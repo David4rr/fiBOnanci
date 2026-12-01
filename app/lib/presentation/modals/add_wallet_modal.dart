@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../bloc/finance/finance_bloc.dart';
 import '../../bloc/finance/finance_event.dart';
 import '../../core/formatters/app_currency.dart';
+import '../../core/l10n/locale_notifier.dart';
 import '../../core/native_bridge/notification_bridge.dart';
 import '../../core/notification_parser/bank_presets.dart';
 import '../theme/app_colors.dart';
@@ -47,12 +48,22 @@ class _AddWalletModalState extends State<AddWalletModal> {
   bool _isCustomPackage = false;
   bool _isManualPackage = false;
   int _currentTab = 0;
+  String? _nameError;
+  Set<String> _installedPackages = _extractPackages(NotificationBridge.cachedInstalledBankApps);
+
+  static Set<String> _extractPackages(List<Map<String, String>>? apps) {
+    if (apps == null || apps.isEmpty) return const {};
+    return apps.map((a) => (a['packageName'] ?? '').toLowerCase()).where((p) => p.isNotEmpty).toSet();
+  }
 
   @override
   void initState() {
     super.initState();
     _nameController.addListener(_onNameChanged);
-    NotificationBridge.getInstalledBankApps();
+    NotificationBridge.getInstalledBankApps().then((apps) {
+      final pkgs = _extractPackages(apps);
+      if (mounted && pkgs.isNotEmpty) setState(() => _installedPackages = pkgs);
+    });
   }
 
   @override
@@ -66,9 +77,9 @@ class _AddWalletModalState extends State<AddWalletModal> {
   }
 
   void _onNameChanged() {
-    if (_isManualPackage) return;
     final text = _nameController.text.trim();
-    if (text.isEmpty) return;
+    if (_nameError != null && text.isNotEmpty) setState(() => _nameError = null);
+    if (_isManualPackage || text.isEmpty) return;
     final low = text.toLowerCase();
     if (low == 'kas' || low == 'kas tunai' || low == 'cash' || low == 'tunai') {
       if (_type != 'cash' || _selectedPackage != null) {
@@ -82,26 +93,14 @@ class _AddWalletModalState extends State<AddWalletModal> {
     }
   }
 
-  void _applyPreset(BankAppPreset preset) {
-    setState(() {
-      _nameController.text = preset.shortName;
-      _type = preset.type;
-      _selectedPackage = preset.packageName;
-      _isCustomPackage = false;
-      _colorHex = preset.colorHex;
-      _iconName = preset.iconName;
-      _isManualPackage = false;
-    });
-  }
+  void _applyPreset(BankAppPreset p) => setState(() {
+    _nameController.text = p.shortName; _nameError = null; _type = p.type;
+    _selectedPackage = p.packageName; _isCustomPackage = false; _colorHex = p.colorHex; _iconName = p.iconName; _isManualPackage = false;
+  });
 
   void _applyCash() => setState(() {
-    _nameController.text = 'Kas Tunai';
-    _type = 'cash';
-    _selectedPackage = null;
-    _isCustomPackage = false;
-    _colorHex = '#10B981';
-    _iconName = 'wallet';
-    _isManualPackage = false;
+    _nameController.text = 'Kas Tunai'; _nameError = null; _type = 'cash';
+    _selectedPackage = null; _isCustomPackage = false; _colorHex = '#10B981'; _iconName = 'wallet'; _isManualPackage = false;
   });
 
   void _switchTab(int tab) {
@@ -112,7 +111,10 @@ class _AddWalletModalState extends State<AddWalletModal> {
 
   void _saveWallet() {
     final name = _nameController.text.trim();
-    if (name.isEmpty) return;
+    if (name.isEmpty) {
+      setState(() => _nameError = AppL10n.of(context).hintWalletName);
+      return;
+    }
     final balance = AppCurrency.parseInputOf(context, _balanceController.text);
     final accNum = _accountNumberController.text.trim();
     final boundPkg = _isCustomPackage ? _customPackageController.text.trim() : _selectedPackage;
@@ -151,12 +153,14 @@ class _AddWalletModalState extends State<AddWalletModal> {
                     AddWalletFormBody(
                       presetChips: WalletPresetChips(
                         selectedPackage: _selectedPackage, selectedType: _type,
+                        installedPackages: _installedPackages,
                         onPresetSelected: _applyPreset, onCashSelected: _applyCash,
                       ),
                       formInputs: WalletFormInputs(
                         nameController: _nameController, balanceController: _balanceController,
                         accountNumberController: _accountNumberController, symbol: symbol,
                         selectedType: _type, onTypeChanged: (val) => setState(() => _type = val),
+                        nameError: _nameError,
                       ),
                       bindingSelector: WalletBindingSelector(
                         selectedPackage: _selectedPackage, isCustomPackage: _isCustomPackage,

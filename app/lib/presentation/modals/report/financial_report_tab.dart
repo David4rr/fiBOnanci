@@ -22,6 +22,8 @@ class _FinancialReportTabState extends State<FinancialReportTab> {
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final periodRange = FinancialReportService.resolveGranularityRange(_granularity, _periodOffset, now);
     final report = FinancialReportService.generate(
       wallets: widget.state.wallets,
       pockets: widget.state.pockets,
@@ -30,6 +32,7 @@ class _FinancialReportTabState extends State<FinancialReportTab> {
       subscriptions: widget.state.subscriptions,
       granularity: _granularity,
       periodOffset: _periodOffset,
+      referenceDate: now,
     );
 
     return ListView(
@@ -53,6 +56,7 @@ class _FinancialReportTabState extends State<FinancialReportTab> {
           flowType: _flowType,
           allTransactions: widget.state.transactions,
           wallets: widget.state.wallets,
+          periodRange: periodRange,
         ),
         const SizedBox(height: 22),
         FinancialReportBreakdownCards(data: report),

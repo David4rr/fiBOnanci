@@ -119,7 +119,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(TextField, 'BCA'), findsOneWidget);
-      expect(find.textContaining('Notifikasi transaksi otomatis terhubung (com.bca)'), findsOneWidget);
+      expect(find.textContaining('Notifikasi transaksi otomatis terhubung (BCA (BCA Mobile))'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).at(1), '5000000');
       await tester.pumpAndSettle();
@@ -173,7 +173,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Bank Mandiri');
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Notifikasi transaksi otomatis terhubung (com.bankmandiri.livin)'), findsOneWidget);
+      expect(find.textContaining('Notifikasi transaksi otomatis terhubung (Livin by Mandiri)'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Simpan Rekening'));
       await tester.tap(find.text('Simpan Rekening'));

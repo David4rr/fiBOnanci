@@ -411,5 +411,91 @@ void main() {
       expect(updated.firstWhere((w) => w.name == 'Tabungan Neo').balance, 375000.0);
       expect(updated.firstWhere((w) => w.name == 'Dompet GoPay').balance, 75000.0);
     });
+
+    test('ShopeePay or other unowned provider notification does NOT auto-create wallet or mutate SeaBank', () async {
+      // Simulate a fresh user who ONLY created SeaBank (no ShopeePay, no BCA)
+      await db.delete(db.notificationRules).go();
+      await db.delete(db.wallets).go();
+      NotificationBridge.clearPendingNotifications();
+
+      await repo.addWallet(
+        name: 'SeaBank',
+        type: 'bank',
+        initialBalance: 500000.0,
+        colorHex: '#FF5722',
+        iconName: 'landmark',
+        boundPackageName: 'com.seabank.id',
+      );
+
+      final now = DateTime.now().millisecondsSinceEpoch;
+
+      // 1. ShopeePay notification (even mentioning SeaBank) must be ignored
+      await NotificationBridge.handleRawNotification(
+        {
+          'package': 'com.shopee.id',
+          'title': 'ShopeePay',
+          'text': 'Pengisian saldo sebesar Rp50.000 dari SeaBank telah ditambahkan ke ShopeePay-mu.',
+          'timestamp': now,
+        },
+        db,
+      );
+
+      // 2. Unowned BCA notification must also be ignored
+      await NotificationBridge.handleRawNotification(
+        {
+          'package': 'com.bca',
+          'title': 'BCA mobile',
+          'text': 'Transfer keluar Rp 25.000 ke Budi berhasil.',
+          'timestamp': now + 1,
+        },
+        db,
+      );
+
+      var wallets = await repo.getWallets();
+      expect(wallets.length, 1);
+      expect(wallets.single.name, 'SeaBank');
+      expect(wallets.single.balance, 500000.0);
+      expect(wallets.any((w) => w.name.toLowerCase().contains('shopee')), isFalse);
+      expect(NotificationBridge.pendingCount, 0);
+
+      final txs = await (db.select(db.transactions)..where((t) => t.isDeleted.equals(false))).get();
+      expect(txs, isEmpty);
+
+      // 3. SeaBank's own notification mentioning ShopeePay still routes to SeaBank
+      await NotificationBridge.handleRawNotification(
+        {
+          'package': 'com.seabank.id',
+          'title': 'SeaBank',
+          'text': 'Kamu telah melakukan transfer virtual account sebesar Rp10.000 kepada ShopeePay pada 01 Des 2026 13:00 WIB',
+          'timestamp': now + 2,
+        },
+        db,
+      );
+
+      wallets = await repo.getWallets();
+      expect(wallets.length, 1);
+      expect(wallets.single.balance, 490000.0);
+      expect(NotificationBridge.pendingCount, 1);
+      NotificationBridge.clearPendingNotifications();
+    });
+
+    test('getActiveNotificationPackages returns only owned wallet packages (ruled or inferred)', () async {
+      await db.delete(db.notificationRules).go();
+      await db.delete(db.wallets).go();
+
+      // Wallet created WITHOUT boundPackageName, named "SeaBank"
+      await repo.addWallet(
+        name: 'SeaBank',
+        type: 'bank',
+        initialBalance: 100000.0,
+        colorHex: '#FF5722',
+        iconName: 'landmark',
+      );
+
+      final activePackages = await db.getActiveNotificationPackages();
+      expect(activePackages, containsAll(['com.seabank.id', 'id.co.bankbkemobile.digitalbank', 'com.sea.bank']));
+      expect(activePackages, isNot(contains('com.shopee.id')));
+      expect(activePackages, isNot(contains('com.bca')));
+    });
   });
 }

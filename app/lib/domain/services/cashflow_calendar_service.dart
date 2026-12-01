@@ -34,18 +34,21 @@ class CashflowCalendarService {
   }) {
     final now = referenceDate ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    DateTime? start = trackingStartDate != null
-        ? DateTime(trackingStartDate.year, trackingStartDate.month, trackingStartDate.day)
-        : null;
+    DateTime? start;
+    if (trackingStartDate != null) {
+      final localStart = trackingStartDate.toLocal();
+      start = DateTime(localStart.year, localStart.month, localStart.day);
+    }
 
     final allDailyExpenses = <DateTime, double>{};
     for (final t in transactions) {
       if (t.isDeleted) continue;
-      final txDay = DateTime(t.transactionDate.year, t.transactionDate.month, t.transactionDate.day);
-      if (trackingStartDate == null && (start == null || txDay.isBefore(start))) {
+      final local = t.transactionDate.toLocal();
+      final txDay = DateTime(local.year, local.month, local.day);
+      if (start == null || txDay.isBefore(start)) {
         start = txDay;
       }
-      if (t.type == 'expense') {
+      if (t.type == 'expense' || t.type == 'transfer') {
         allDailyExpenses[txDay] = (allDailyExpenses[txDay] ?? 0.0) + t.amount;
       }
     }

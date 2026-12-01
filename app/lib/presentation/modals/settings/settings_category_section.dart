@@ -30,7 +30,7 @@ class _SettingsCategorySectionState extends State<SettingsCategorySection> {
   final _timelineKey = GlobalKey();
   final Map<String, GlobalKey> _capsuleKeys = {};
   String _selectedType = 'expense';
-  String? _selectedCategoryId, _pendingSelectName, _hiddenCategoryId;
+  String? _selectedCategoryId, _pendingSelectName, _hiddenCategoryId, _pendingArrivalSelectId;
   ValueNotifier<Rect?>? _pendingTargetNotifier;
   VoidCallback? _activeFlightCancel;
   Timer? _flightFallbackTimer;
@@ -49,9 +49,9 @@ class _SettingsCategorySectionState extends State<SettingsCategorySection> {
   void didUpdateWidget(covariant SettingsCategorySection oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_pendingSelectName != null && widget.categories.length > oldWidget.categories.length) {
-      final match = widget.categories.where((c) => !c.isDeleted && c.name == _pendingSelectName).lastOrNull;
+      final match = widget.categories.where((c) => !c.isDeleted && c.type == _selectedType && c.name == _pendingSelectName).lastOrNull;
       if (match != null) {
-        _selectedCategoryId = match.id;
+        _pendingArrivalSelectId = match.id;
         _pendingSelectName = null;
         if (_pendingTargetNotifier != null) {
           _hiddenCategoryId = match.id;
@@ -59,6 +59,8 @@ class _SettingsCategorySectionState extends State<SettingsCategorySection> {
             if (!mounted) return;
             _resolveTargetNotifier(match.id);
           });
+        } else {
+          _selectedCategoryId = match.id;
         }
       }
     }
@@ -71,21 +73,25 @@ class _SettingsCategorySectionState extends State<SettingsCategorySection> {
     if (notifier == null || notifier.value != null) return;
     final capsuleRect = capsuleId != null ? _rectOf(_capsuleKeys[capsuleId]) : null;
     final timelineRect = _rectOf(_timelineKey);
-    final resolved = capsuleRect ??
-        (timelineRect != null ? Rect.fromCenter(center: timelineRect.center, width: 54, height: 66) : null);
+    final resolved = capsuleRect ?? (timelineRect != null ? Rect.fromCenter(center: timelineRect.center, width: 54, height: 66) : null);
     _pendingTargetNotifier = null;
-    if (resolved == null) {
-      _activeFlightCancel?.call();
-      _activeFlightCancel = null;
-      return;
-    }
+    if (resolved == null) { _activeFlightCancel?.call(); _activeFlightCancel = null; return; }
     notifier.value = resolved;
   }
 
   void _openAdd() => setState(() { _editingCategory = null; _isFormOpen = true; });
   void _openEdit(CategoryEntry cat) => setState(() { _editingCategory = cat; _isFormOpen = true; });
 
-  void _handleCommitted({required Rect? fromRect, required Color color, required String iconId, required String? createdName}) {
+  void _onFlightArrive() {
+    _activeFlightCancel = null;
+    if (!mounted) return;
+    setState(() {
+      _hiddenCategoryId = null;
+      if (_pendingArrivalSelectId != null) { _selectedCategoryId = _pendingArrivalSelectId; _pendingArrivalSelectId = null; }
+    });
+  }
+
+  void _handleCommitted({required Rect? fromRect, required Color color, required String iconId, required String committedType, required String? createdName}) {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     final editId = _editingCategory?.id;
     ValueNotifier<Rect?>? notifier;
@@ -94,28 +100,25 @@ class _SettingsCategorySectionState extends State<SettingsCategorySection> {
       notifier = ValueNotifier<Rect?>(null);
       _pendingTargetNotifier = notifier;
       _activeFlightCancel = CategoryCapsuleFlightOverlay.fly(
-        overlay: overlay, fromRect: fromRect, targetNotifier: notifier, color: color, iconId: iconId,
-        onArrive: () { _activeFlightCancel = null; if (mounted) setState(() => _hiddenCategoryId = null); },
+        overlay: overlay, fromRect: fromRect, targetNotifier: notifier, color: color, iconId: iconId, onArrive: _onFlightArrive,
       );
       if (editId == null) {
         _flightFallbackTimer?.cancel();
         _flightFallbackTimer = Timer(const Duration(milliseconds: 180), () {
-          if (mounted && _pendingTargetNotifier == notifier) _resolveTargetNotifier(_selectedCategoryId);
+          if (mounted && _pendingTargetNotifier == notifier) _resolveTargetNotifier(_pendingArrivalSelectId);
         });
       }
     }
 
     setState(() {
+      _selectedType = committedType;
       if (createdName != null) _pendingSelectName = createdName;
-      _hiddenCategoryId = editId;
-      _isFormOpen = false;
-      _editingCategory = null;
+      if (editId != null) _pendingArrivalSelectId = editId;
+      _selectedCategoryId = null; _hiddenCategoryId = editId; _isFormOpen = false; _editingCategory = null;
     });
 
     if (editId != null && notifier != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _resolveTargetNotifier(editId);
-      });
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _resolveTargetNotifier(editId); });
     }
   }
 

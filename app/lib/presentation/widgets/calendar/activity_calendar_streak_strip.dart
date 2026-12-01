@@ -20,6 +20,7 @@ class ActivityCalendarStreakStrip extends StatelessWidget {
         children: weekDays.map((d) {
           final isLit = d.isStreakDay;
           final isToday = d.isToday;
+          final accent = AppColors.textAccent;
 
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -28,10 +29,10 @@ class ActivityCalendarStreakStrip extends StatelessWidget {
                 d.dayLabel,
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
+                  fontWeight: (isToday || isLit) ? FontWeight.w800 : FontWeight.w600,
                   color: isToday
-                      ? const Color(0xFFFF9600)
-                      : AppColors.textSubtle.withValues(alpha: 0.6),
+                      ? accent
+                      : (isLit ? accent.withValues(alpha: 0.85) : AppColors.textSubtle.withValues(alpha: 0.6)),
                 ),
               ),
               const SizedBox(height: 4),
@@ -46,8 +47,8 @@ class ActivityCalendarStreakStrip extends StatelessWidget {
                   fontSize: 9.5,
                   fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
                   color: isToday
-                      ? const Color(0xFFFF9600)
-                      : AppColors.textSubtle.withValues(alpha: 0.4),
+                      ? accent
+                      : (isLit ? accent.withValues(alpha: 0.8) : AppColors.textSubtle.withValues(alpha: 0.45)),
                 ),
               ),
             ],

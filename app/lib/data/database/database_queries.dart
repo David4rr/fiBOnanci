@@ -117,12 +117,29 @@ extension DatabaseQueries on AppDatabase {
   }
 
   Future<List<String>> getActiveNotificationPackages() async {
+    final activeWallets = await (select(wallets)..where((w) => w.isDeleted.equals(false))).get();
+    final activeWalletIds = activeWallets.map((w) => w.id).toSet();
     final rules = await (select(notificationRules)
           ..where((tbl) => tbl.isEnabled.equals(true) & tbl.isDeleted.equals(false)))
         .get();
+
     final expanded = <String>{};
+    final ruledWalletIds = <String>{};
     for (final r in rules) {
+      if (!activeWalletIds.contains(r.walletId)) continue;
+      ruledWalletIds.add(r.walletId);
       expanded.addAll(expandPackageAliases(r.packageName));
+    }
+
+    // Infer package aliases for active wallets created without an explicit NotificationRule
+    for (final w in activeWallets) {
+      if (ruledWalletIds.contains(w.id)) continue;
+      final lowName = w.name.toLowerCase();
+      for (final p in kPopularBankAppPresets) {
+        if (lowName.contains(p.shortName.toLowerCase()) || p.keywords.any((kw) => lowName.contains(kw.toLowerCase()))) {
+          expanded.addAll(expandPackageAliases(p.packageName));
+        }
+      }
     }
     return expanded.toList();
   }

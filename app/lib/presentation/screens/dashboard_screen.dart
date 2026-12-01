@@ -162,6 +162,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       isBalanceHidden: state.isBalanceHidden,
                       todayExpense: todayExpense,
                       referenceDate: now,
+                      trackingStartDate: state.profile.createdAt,
                       transactions: allTransactions,
                       onNavigateToWallets: _onNavigateToWallets,
                       onNavigateToSubscriptions: _onNavigateToSubscriptions,
