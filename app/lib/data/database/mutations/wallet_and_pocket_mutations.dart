@@ -60,11 +60,7 @@ extension WalletAndPocketMutations on AppDatabase {
     });
   }
 
-  Future<void> markSubscriptionAsPaid(
-    String subscriptionId, {
-    double? actualAmount,
-    DateTime? paymentDate,
-  }) {
+  Future<void> markSubscriptionAsPaid(String subscriptionId, {double? actualAmount, DateTime? paymentDate, String? existingTransactionId}) {
     return transaction(() async {
       final sub = await (select(subscriptions)..where((t) => t.id.equals(subscriptionId))).getSingleOrNull();
       if (sub == null || sub.isDeleted || sub.status == 'completed') return;
@@ -72,45 +68,33 @@ extension WalletAndPocketMutations on AppDatabase {
       final effectiveCost = rawCost > 0 ? rawCost : 0.0;
       if (effectiveCost <= 0) return;
       final now = (paymentDate ?? DateTime.now()).toUtc();
-      const uuid = Uuid();
       final isInstallment = sub.isInstallment;
       final newPaidCycles = sub.paidCycles + 1;
       final isComplete = isInstallment && sub.totalCycles != null && newPaidCycles >= sub.totalCycles!;
-      final newStatus = isComplete ? 'completed' : sub.status;
-      final advancedDueDate = SubscriptionScheduleService.advanceNextDueDate(
-        currentNextDueDate: sub.nextDueDate,
-        dueDay: sub.dueDay,
-        billingCycle: sub.billingCycle,
-      );
+      final advancedDueDate = SubscriptionScheduleService.advanceNextDueDate(currentNextDueDate: sub.nextDueDate, dueDay: sub.dueDay, billingCycle: sub.billingCycle);
 
-      await (update(subscriptions)..where((t) => t.id.equals(subscriptionId))).write(
-        SubscriptionsCompanion(
-          lastPaidDate: Value(now), nextDueDate: Value(advancedDueDate),
-          paidCycles: Value(newPaidCycles), status: Value(newStatus),
-          updatedAt: Value(now), isSynced: const Value(false),
-        ),
-      );
+      await (update(subscriptions)..where((t) => t.id.equals(subscriptionId))).write(SubscriptionsCompanion(
+        lastPaidDate: Value(now), nextDueDate: Value(advancedDueDate), paidCycles: Value(newPaidCycles),
+        status: Value(isComplete ? 'completed' : sub.status), updatedAt: Value(now), isSynced: const Value(false),
+      ));
 
-      final baseNote = isInstallment && sub.totalCycles != null
-          ? 'Pembayaran Cicilan ($newPaidCycles/${sub.totalCycles}): ${sub.title}'
-          : 'Pembayaran Tagihan: ${sub.title}';
-      final txNotes = (effectiveCost - sub.cost).abs() > 0.01
-          ? '$baseNote (Diskon/Penyesuaian dari ${sub.cost.toInt()})'
-          : baseNote;
+      final allTxs = await (select(transactions)..where((t) => t.walletId.equals(sub.walletId) & t.isDeleted.equals(false))).get();
+      final matchedTx = existingTransactionId != null
+          ? allTxs.where((t) => t.id == existingTransactionId).firstOrNull
+          : SubscriptionPaymentMatcher.findMatchingAutoTx(sub: sub, effectiveCost: effectiveCost, transactions: allTxs, now: now);
+      if (matchedTx != null) {
+        await (update(transactions)..where((t) => t.id.equals(matchedTx.id))).write(
+          TransactionsCompanion(externalRef: Value('sub_${sub.id}'), updatedAt: Value(now), isSynced: const Value(false)),
+        );
+        return;
+      }
 
+      final baseNote = isInstallment && sub.totalCycles != null ? 'Pembayaran Cicilan ($newPaidCycles/${sub.totalCycles}): ${sub.title}' : 'Pembayaran Tagihan: ${sub.title}';
+      final txNotes = (effectiveCost - sub.cost).abs() > 0.01 ? '$baseNote (Diskon/Penyesuaian dari ${sub.cost.toInt()})' : baseNote;
       await logTransactionWithBalanceMutation(tx: TransactionsCompanion(
-        id: Value(uuid.v4()),
-        profileId: Value(sub.profileId),
-        walletId: Value(sub.walletId),
-        categoryId: Value(sub.categoryId),
-        amount: Value(effectiveCost),
-        type: const Value('expense'),
-        notes: Value(txNotes),
-        externalRef: Value('sub_${sub.id}'),
-        transactionDate: Value(now),
-        source: const Value('subscription_recurring'),
-        createdAt: Value(now),
-        updatedAt: Value(now),
+        id: Value(const Uuid().v4()), profileId: Value(sub.profileId), walletId: Value(sub.walletId), categoryId: Value(sub.categoryId),
+        amount: Value(effectiveCost), type: const Value('expense'), notes: Value(txNotes), externalRef: Value('sub_${sub.id}'),
+        transactionDate: Value(now), source: const Value('subscription_recurring'), createdAt: Value(now), updatedAt: Value(now),
       ));
     });
   }

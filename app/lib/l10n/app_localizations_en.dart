@@ -1808,7 +1808,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String historySubFiltered(String amount) {
-    return 'Filtered Total: $amount';
+    return 'Total Expense: $amount';
   }
 
   @override

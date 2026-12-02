@@ -93,7 +93,7 @@ mixin DriftSubscriptionRepository on DriftRepoBase {
     return db.deleteSubscription(subscriptionId);
   }
 
-  Future<void> markSubscriptionAsPaid(String subscriptionId, {double? actualAmount, DateTime? paymentDate}) {
-    return db.markSubscriptionAsPaid(subscriptionId, actualAmount: actualAmount, paymentDate: paymentDate);
+  Future<void> markSubscriptionAsPaid(String subscriptionId, {double? actualAmount, DateTime? paymentDate, String? existingTransactionId}) {
+    return db.markSubscriptionAsPaid(subscriptionId, actualAmount: actualAmount, paymentDate: paymentDate, existingTransactionId: existingTransactionId);
   }
 }

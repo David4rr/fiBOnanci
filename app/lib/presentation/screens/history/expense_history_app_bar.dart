@@ -15,6 +15,7 @@ class ExpenseHistoryAppBar extends StatelessWidget {
   final VoidCallback? onDismiss;
   final bool isEditing;
   final bool isCalendarView;
+  final bool isIncomeFilter;
   final VoidCallback? onReturnToHistory;
   final VoidCallback? onToggleView;
   final String? customTitle;
@@ -30,6 +31,7 @@ class ExpenseHistoryAppBar extends StatelessWidget {
     this.onDismiss,
     this.isEditing = false,
     this.isCalendarView = false,
+    this.isIncomeFilter = false,
     this.onReturnToHistory,
     this.onToggleView,
     this.customTitle,
@@ -85,7 +87,9 @@ class ExpenseHistoryAppBar extends StatelessWidget {
                               ? (customSubtitle ?? AppL10n.of(context).txEditSubDefault)
                               : (isCalendarView
                                   ? AppL10n.of(context).historySubCalendar
-                                  : AppL10n.of(context).historySubFiltered(currencyFormatter.format(totalFiltered))),
+                                  : (isIncomeFilter
+                                      ? '${AppL10n.of(context).reportIncome}: ${currencyFormatter.format(totalFiltered)}'
+                                      : AppL10n.of(context).historySubFiltered(currencyFormatter.format(totalFiltered)))),
                           style: AppTypography.modalSubtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

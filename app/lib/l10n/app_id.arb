@@ -703,7 +703,7 @@
   "historyTitleCalendar": "Aktivitas\nKeuangan",
   "historyTitleDefault": "Riwayat\nTransaksi",
   "historySubCalendar": "Kalender Aktivitas & Arus Kas",
-  "historySubFiltered": "Total Terfilter: {amount}",
+  "historySubFiltered": "Total Pengeluaran: {amount}",
   "@historySubFiltered": { "placeholders": { "amount": { "type": "String" } } },
   "historyTooltipCard": "Tampilan Kartu",
   "historyTooltipCalendar": "Kalender Aktivitas",

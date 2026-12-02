@@ -56,7 +56,7 @@ extension SubscriptionBlocHandlers on FinanceBloc {
 
   Future<void> handleMarkSubscriptionPaid(MarkSubscriptionPaidEvent event, Emitter<FinanceState> emit) async {
     try {
-      await repository.markSubscriptionAsPaid(event.subscriptionId, actualAmount: event.actualAmount);
+      await repository.markSubscriptionAsPaid(event.subscriptionId, actualAmount: event.actualAmount, existingTransactionId: event.existingTransactionId);
     } catch (e) {
       emit(state.copyWith(errorMessage: 'Gagal menandai lunas: $e'));
     }

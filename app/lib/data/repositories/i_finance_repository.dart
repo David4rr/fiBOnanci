@@ -78,7 +78,7 @@ abstract class FinanceRepository {
 
   Future<void> deleteSubscription(String subscriptionId);
 
-  Future<void> markSubscriptionAsPaid(String subscriptionId, {double? actualAmount, DateTime? paymentDate});
+  Future<void> markSubscriptionAsPaid(String subscriptionId, {double? actualAmount, DateTime? paymentDate, String? existingTransactionId});
 
   Future<void> updateWalletBalance(String walletId, double newBalance, {String? accountNumber});
 

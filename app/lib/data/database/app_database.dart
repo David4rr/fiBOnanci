@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../../core/notification_parser/bank_presets.dart';
+import '../../domain/services/subscription_payment_matcher.dart';
 import '../../domain/services/subscription_schedule_service.dart';
 import 'seed/default_categories.dart';
 import 'seed/default_wallets.dart';

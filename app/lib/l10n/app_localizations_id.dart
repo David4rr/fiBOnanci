@@ -1809,7 +1809,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String historySubFiltered(String amount) {
-    return 'Total Terfilter: $amount';
+    return 'Total Pengeluaran: $amount';
   }
 
   @override

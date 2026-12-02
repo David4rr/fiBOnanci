@@ -8,6 +8,7 @@ import '../../../bloc/finance/finance_event.dart';
 import '../../../core/formatters/app_currency.dart';
 import '../../../core/l10n/locale_notifier.dart';
 import '../../../data/database/app_database.dart';
+import '../../../domain/services/subscription_payment_matcher.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
 import 'subscription_promo_card.dart';
@@ -27,6 +28,7 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
   late final TextEditingController _customAmountCtrl;
   bool _isMorphed = false;
   bool _useCustomAmount = false;
+  bool? _linkNotifTx;
   int? _selectedPresetPct;
 
   @override
@@ -57,13 +59,8 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
 
   void _applyPreset(int? pct) {
     HapticFeedback.selectionClick();
-    final target = pct == null
-        ? widget.subscription.cost
-        : (widget.subscription.cost * (100 - pct) / 100).roundToDouble();
-    setState(() {
-      _selectedPresetPct = pct;
-      _customAmountCtrl.text = AppCurrency.formatInputOf(context, target);
-    });
+    final target = pct == null ? widget.subscription.cost : (widget.subscription.cost * (100 - pct) / 100).roundToDouble();
+    setState(() { _selectedPresetPct = pct; _customAmountCtrl.text = AppCurrency.formatInputOf(context, target); });
   }
 
   void _toggleDiscount() {
@@ -77,7 +74,7 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
     });
   }
 
-  void _handlePay() {
+  void _handlePay(String? existingTxId) {
     if (_isMorphed) return;
     final parsed = _useCustomAmount ? AppCurrency.parseInputOf(context, _customAmountCtrl.text) : 0.0;
     setState(() => _isMorphed = true);
@@ -85,6 +82,7 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
     context.read<FinanceBloc>().add(MarkSubscriptionPaidEvent(
           widget.subscription.id,
           actualAmount: parsed > 0 ? parsed : null,
+          existingTransactionId: existingTxId,
         ));
     _morphController.forward();
   }
@@ -144,6 +142,11 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
             ? l10n.subPayCustomBtn(fmt.format(effectiveCost))
             : baseLabel;
 
+        final allTxs = context.watch<FinanceBloc>().state.transactions;
+        final titleMatchedTx = SubscriptionPaymentMatcher.findMatchingAutoTx(sub: sub, effectiveCost: effectiveCost, transactions: allTxs, now: now);
+        final candidateTx = titleMatchedTx ?? SubscriptionPaymentMatcher.findMatchingAutoTx(sub: sub, effectiveCost: effectiveCost, transactions: allTxs, now: now, requireTitleMatch: false);
+        final shouldLink = candidateTx != null && (_linkNotifTx ?? (titleMatchedTx != null));
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -155,11 +158,33 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
               selectedPresetPct: _selectedPresetPct,
               onSelectPreset: _applyPreset,
             ),
+            if (candidateTx != null)
+              GestureDetector(
+                key: const Key('sub_link_notif_tx_toggle'),
+                onTap: () { HapticFeedback.selectionClick(); setState(() => _linkNotifTx = !shouldLink); },
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: shouldLink ? AppColors.neoChartreuse.withValues(alpha: 0.12) : AppColors.canvasInputSearch,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: shouldLink ? AppColors.neoChartreuse.withValues(alpha: 0.5) : AppColors.borderSubtle),
+                  ),
+                  child: Row(children: [
+                    Icon(shouldLink ? Icons.check_circle_rounded : Icons.notifications_active_outlined, size: 17, color: shouldLink ? AppColors.textAccent : AppColors.textMuted),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(
+                      'Terdeteksi notif "${candidateTx.notes?.isNotEmpty == true ? candidateTx.notes : widget.wallet.name}" • Jangan catat ganda',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textWhite), maxLines: 2, overflow: TextOverflow.ellipsis,
+                    )),
+                  ]),
+                ),
+              ),
             PrimaryActionButton(
               text: _isMorphed ? l10n.subPaySuccessBtn : buttonText,
               icon: _isMorphed ? Icons.check_circle_rounded : Icons.check_circle_outline,
               backgroundColor: _isMorphed ? AppColors.neoMint : AppColors.neoChartreuse,
-              onPressed: _handlePay,
+              onPressed: () => _handlePay(shouldLink ? candidateTx.id : null),
             ),
           ],
         );

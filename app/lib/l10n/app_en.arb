@@ -703,7 +703,7 @@
   "historyTitleCalendar": "Financial\nActivity",
   "historyTitleDefault": "Transaction\nHistory",
   "historySubCalendar": "Activity & Cashflow Calendar",
-  "historySubFiltered": "Filtered Total: {amount}",
+  "historySubFiltered": "Total Expense: {amount}",
   "@historySubFiltered": { "placeholders": { "amount": { "type": "String" } } },
   "historyTooltipCard": "Card View",
   "historyTooltipCalendar": "Activity Calendar",

@@ -114,7 +114,7 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
     final currentDayTxs = sortedDays.isNotEmpty ? (dayGroups[currentDayKey] ?? const []) : <TransactionEntry>[];
     final isIncome = _typeFilter == 'income';
     final isFiltering = _searchQuery.isNotEmpty || _typeFilter != 'all' || _walletFilter != null || _dateRange != null;
-    final totalFiltered = filtered.where((t) => isIncome ? t.type == 'income' : (t.type == 'expense' || t.type == 'transfer')).fold(0.0, (s, t) => s + t.amount);
+    final totalFiltered = filtered.where((t) => isIncome ? t.type == 'income' : t.type == 'expense').fold(0.0, (s, t) => s + t.amount);
 
     return ExpandableModalSheet(
       key: _sheetKey,
@@ -129,6 +129,7 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
               totalFiltered: totalFiltered, currencyFormatter: currencyFormatter,
               isEditing: _currentTab != 0,
               isCalendarView: _isCalendarView,
+              isIncomeFilter: isIncome,
               onToggleView: () => setState(() => _isCalendarView = !_isCalendarView),
               onReturnToHistory: _goToHistory,
               customTitle: _currentTab != 0 ? AppL10n.of(ctx).txEditTitle : null,

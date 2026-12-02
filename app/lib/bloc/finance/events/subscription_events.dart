@@ -71,6 +71,7 @@ class DeleteSubscriptionEvent extends FinanceEvent {
 class MarkSubscriptionPaidEvent extends FinanceEvent {
   final String subscriptionId;
   final double? actualAmount;
+  final String? existingTransactionId;
 
-  const MarkSubscriptionPaidEvent(this.subscriptionId, {this.actualAmount});
+  const MarkSubscriptionPaidEvent(this.subscriptionId, {this.actualAmount, this.existingTransactionId});
 }
