@@ -34,13 +34,13 @@ class CashflowAnalyticsService {
     double expense = 0.0;
 
     for (final tx in transactions) {
+      if (tx.isDeleted || tx.externalRef?.startsWith('pocket_') == true) continue;
       final localTx = tx.transactionDate.toLocal();
       if (localTx.year == now.year && localTx.month == now.month) {
         if (tx.type == 'income') {
           income += tx.amount;
-        } else if (tx.type == 'expense' || tx.type == 'transfer') {
+        } else if (tx.type == 'expense') {
           expense += tx.amount;
-          if (tx.type == 'transfer' && tx.destinationWalletId != null) income += tx.amount;
         }
       }
     }
@@ -67,8 +67,9 @@ class CashflowAnalyticsService {
         if (type == 'income' && !(tx.type == 'income' && tx.walletId == walletId) && !isInTransfer) continue;
         if (type != 'expense' && type != 'income' && tx.type != type) continue;
       } else {
-        if (type == 'expense' && tx.type != 'expense' && tx.type != 'transfer') continue;
-        if (type == 'income' && tx.type != 'income' && !(tx.type == 'transfer' && tx.destinationWalletId != null)) continue;
+        if (tx.externalRef?.startsWith('pocket_') == true) continue;
+        if (type == 'expense' && tx.type != 'expense') continue;
+        if (type == 'income' && tx.type != 'income') continue;
         if (type != 'expense' && type != 'income' && tx.type != type) continue;
       }
       final localTx = tx.transactionDate.toLocal();

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -92,6 +94,8 @@ class WalletPocketsView extends StatelessWidget {
                       iconBgColor: config.iconBgColor,
                       height: 148,
                       iconData: getPocketIcon(pocket.type),
+                      icon: _buildPocketAvatar(pocket),
+                      trailingIcon: _buildAutoSweepBadge(context, pocket, config),
                       title: currencyFormatter.format(current),
                       subtitleWidget: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,6 +135,51 @@ class WalletPocketsView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget? _buildPocketAvatar(PocketEntry pocket) {
+    final hasWishImg = pocket.type == 'goal' &&
+        pocket.imagePath != null &&
+        File(pocket.imagePath!).existsSync();
+    if (!hasWishImg) return null;
+    return ClipOval(
+      child: Image.file(
+        File(pocket.imagePath!),
+        width: 34,
+        height: 34,
+        fit: BoxFit.cover,
+      ),
+    );
+  }
+
+  Widget? _buildAutoSweepBadge(
+    BuildContext context,
+    PocketEntry pocket,
+    PocketCardThemeConfig config,
+  ) {
+    if (!pocket.autoSweepSurplus) return null;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: config.iconBgColor,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.auto_awesome_rounded, size: 10, color: config.primaryTextColor),
+          const SizedBox(width: 3),
+          Text(
+            AppL10n.of(context).pocketAutoSweepBadge,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              color: config.primaryTextColor,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -10,6 +10,7 @@ import 'settings_category_section.dart';
 import 'settings_export_sub_page.dart';
 import 'settings_financial_section.dart';
 import 'settings_misc_sub_pages.dart';
+import 'settings_voice_ai_sub_page.dart';
 
 export 'settings_about_app_sub_page.dart';
 export 'settings_automation_data_section.dart';
@@ -30,6 +31,7 @@ enum SettingsSubRoute {
   exportData('Ekspor Data Transaksi', 'Simpan laporan transaksi ke file CSV atau Excel (.xls)'),
   clearTransactions('Bersihkan Riwayat Transaksi', 'Hapus seluruh mutasi & reset saldo profil aktif'),
   deleteProfile('Hapus Profil', 'Hapus atau reset akun profil aktif dari perangkat'),
+  voiceAi('AI Smart Voice', 'Atur Gemini API Key untuk parsing suara bebas'),
   aboutApp('Tentang Aplikasi', 'Informasi versi, lisensi, & status rilis');
   final String title;
   final String subtitle;
@@ -45,6 +47,7 @@ enum SettingsSubRoute {
     SettingsSubRoute.exportData => l10n.settingsRouteExportDataTitle,
     SettingsSubRoute.clearTransactions => l10n.settingsRouteClearTxTitle,
     SettingsSubRoute.deleteProfile => l10n.settingsRouteDeleteProfileTitle,
+    SettingsSubRoute.voiceAi => l10n.settingsRouteVoiceAiTitle,
     SettingsSubRoute.aboutApp => l10n.settingsRouteAboutAppTitle,
   };
 
@@ -58,6 +61,7 @@ enum SettingsSubRoute {
     SettingsSubRoute.exportData => l10n.settingsRouteExportDataSub,
     SettingsSubRoute.clearTransactions => l10n.settingsRouteClearTxSub,
     SettingsSubRoute.deleteProfile => l10n.settingsRouteDeleteProfileSub,
+    SettingsSubRoute.voiceAi => l10n.settingsRouteVoiceAiSub,
     SettingsSubRoute.aboutApp => l10n.settingsRouteAboutAppSub,
   };
 }
@@ -150,6 +154,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
             SettingsSubRoute.exportData => SettingsExportSubPage(key: const ValueKey('sub_export'), state: state),
             SettingsSubRoute.clearTransactions => SettingsClearTxSubPage(key: const ValueKey('sub_clear'), state: state, onCleared: () => _navigate(null)),
             SettingsSubRoute.deleteProfile => SettingsDeleteProfileSubPage(key: const ValueKey('sub_delete_profile'), state: state, onDeleted: () => _navigate(null)),
+            SettingsSubRoute.voiceAi => const SettingsVoiceAiSubPage(key: ValueKey('sub_voice_ai')),
             SettingsSubRoute.aboutApp => const SettingsAboutAppSubPage(key: ValueKey('sub_about_app')),
             null => const SizedBox.shrink(),
         },

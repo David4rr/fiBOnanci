@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../bloc/finance/finance_bloc.dart';
 import '../../bloc/finance/finance_state.dart';
 import '../../core/l10n/locale_notifier.dart';
+import '../../domain/services/subscription_deck_sorter.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../widgets/subscription_stacked_deck.dart';
@@ -66,6 +67,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               }
               return true;
             }).toList();
+            final deckData = SubscriptionDeckSorter.sortForDeck(filtered, referenceDate: now);
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,7 +137,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                             ),
                           )
                         : SubscriptionStackedDeck(
-                            subscriptions: filtered,
+                            subscriptions: deckData.items,
+                            initialFocusIndex: deckData.focusIndex,
                             wallets: wallets,
                             onTapCard: (sub, wallet, index) => SubscriptionCardDetailSheet.show(context, sub, wallet, indexOverride: index),
                           ),

@@ -152,13 +152,51 @@ class SmartInputHelper(private val activity: Activity) {
             val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             recognizer.process(image)
                 .addOnSuccessListener { visionText ->
-                    result.success(visionText.text)
+                    result.success(reconstructSpatialLines(visionText))
                 }
                 .addOnFailureListener {
                     result.success(null)
                 }
+                .addOnCompleteListener {
+                    recognizer.close()
+                }
         } catch (_: Exception) {
             result.success(null)
         }
+    }
+
+    private fun reconstructSpatialLines(visionText: com.google.mlkit.vision.text.Text): String? {
+        val items = visionText.textBlocks
+            .flatMap { it.lines }
+            .mapNotNull { line ->
+                val box = line.boundingBox ?: return@mapNotNull null
+                val text = line.text.trim()
+                if (text.isEmpty()) null else Triple(box, box.centerY().toFloat(), text)
+            }
+            .sortedBy { it.second }
+
+        if (items.isEmpty()) return null
+
+        val rows = mutableListOf<MutableList<Triple<android.graphics.Rect, Float, String>>>()
+        for (item in items) {
+            val lastRow = rows.lastOrNull()
+            if (lastRow == null) {
+                rows.add(mutableListOf(item))
+            } else {
+                val avgY = lastRow.map { it.second }.average().toFloat()
+                val avgH = lastRow.map { maxOf(1, it.first.height()) }.average().toFloat()
+                val tolerance = maxOf(8f, avgH * 0.55f)
+                if (kotlin.math.abs(item.second - avgY) <= tolerance) {
+                    lastRow.add(item)
+                } else {
+                    rows.add(mutableListOf(item))
+                }
+            }
+        }
+
+        val reconstructed = rows.joinToString("\n") { row ->
+            row.sortedBy { it.first.left }.joinToString("   ") { it.third }
+        }.trim()
+        return reconstructed.ifEmpty { null }
     }
 }

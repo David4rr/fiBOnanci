@@ -225,6 +225,8 @@ void main() {
         isDeleted: false,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
+        autoSweepSurplus: false,
+        reminderEnabled: true,
       );
       await tester.pumpWidget(
         MaterialApp(

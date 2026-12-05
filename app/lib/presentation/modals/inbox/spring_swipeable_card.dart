@@ -10,6 +10,8 @@ class SpringSwipeableCard extends StatefulWidget {
   final VoidCallback onConfirmed;
   final VoidCallback onRejected;
   final ValueChanged<double>? onDragOffsetChanged;
+  final bool allowRightSwipe;
+  final String? rejectLabel;
 
   const SpringSwipeableCard({
     super.key,
@@ -18,6 +20,8 @@ class SpringSwipeableCard extends StatefulWidget {
     required this.onConfirmed,
     required this.onRejected,
     this.onDragOffsetChanged,
+    this.allowRightSwipe = true,
+    this.rejectLabel,
   });
 
   @override
@@ -48,6 +52,7 @@ class _SpringSwipeableCardState extends State<SpringSwipeableCard> with SingleTi
     if (_controller.isAnimating) _controller.stop();
     setState(() {
       _dragOffset += details.primaryDelta ?? 0.0;
+      if (!widget.allowRightSwipe && _dragOffset > 0.0) _dragOffset = 0.0;
       _controller.value = _dragOffset;
     });
     widget.onDragOffsetChanged?.call(_dragOffset);
@@ -58,7 +63,7 @@ class _SpringSwipeableCardState extends State<SpringSwipeableCard> with SingleTi
     final screenWidth = MediaQuery.sizeOf(context).width;
     final threshold = screenWidth * 0.50;
 
-    if (_dragOffset >= threshold) {
+    if (widget.allowRightSwipe && _dragOffset >= threshold) {
       _dismissRight();
     } else if (_dragOffset <= -threshold) {
       _dismissLeft();
@@ -96,7 +101,7 @@ class _SpringSwipeableCardState extends State<SpringSwipeableCard> with SingleTi
     final bg = isRight ? const Color(0xFF10231C) : const Color(0xFF261317);
     final icon = isRight ? Icons.check_rounded : Icons.delete_outline_rounded;
     final l10n = AppL10n.of(context);
-    final text = isRight ? l10n.swipeConfirmCorrect : l10n.swipeRejectWrong;
+    final text = isRight ? l10n.swipeConfirmCorrect : (widget.rejectLabel ?? l10n.swipeRejectWrong);
 
     final badge = Container(
       width: 36,

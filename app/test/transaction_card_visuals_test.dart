@@ -39,6 +39,8 @@ void main() {
             updatedAt: now,
             isSynced: false,
             isDeleted: false,
+            autoSweepSurplus: false,
+            reminderEnabled: true,
           ),
         ],
       );

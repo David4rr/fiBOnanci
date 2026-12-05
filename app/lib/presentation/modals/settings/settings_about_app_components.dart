@@ -6,6 +6,7 @@ import '../../../core/update/app_update_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
 import '../kofi_webview_modal.dart';
+import 'bug_report_modal.dart';
 import 'settings_style.dart';
 
 class AboutHeroCard extends StatelessWidget {
@@ -65,7 +66,7 @@ class AboutHeroCard extends StatelessWidget {
                 border: Border.all(color: AppColors.canvasBorder, width: 0.8),
               ),
               child: Text(
-                'v${AppUpdateService.currentVersion} • Build 6',
+                'v${AppUpdateService.currentVersion} • Build 7',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -116,6 +117,13 @@ class AboutSpecsSection extends StatelessWidget {
           valueText: l10n.aboutOpenBrowser,
           valueColor: AppColors.textAccent,
           onTap: () => KofiWebViewModal.showUrl(context, url: 'https://github.com/David4rr/fiBOnanci/releases'),
+        ),
+        SettingsStyle.menuRow(
+          key: const Key('about_bug_report_email_row'),
+          title: l10n.aboutReportBugTitle,
+          valueText: 'davidarrozaqi@proton.me',
+          valueColor: AppColors.textAccent,
+          onTap: () => BugReportModal.show(context),
         ),
         const SizedBox(height: 12),
         KofiSupportButton(

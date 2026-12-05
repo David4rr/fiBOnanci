@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 class ProfilePreferencesStorage {
   static final Map<String, Set<String>?> _stsWallets = {};
   static final Map<String, int> _cycleDays = {};
+  static final Map<String, String> _lastPocketSweepDates = {};
   static bool? _onboardingCompleted;
   static String _themeMode = 'system';
   static String _localeCode = 'id';
@@ -23,6 +24,7 @@ class ProfilePreferencesStorage {
     _isLoaded = false;
     _stsWallets.clear();
     _cycleDays.clear();
+    _lastPocketSweepDates.clear();
     _onboardingCompleted = null;
     _themeMode = 'system';
     _localeCode = 'id';
@@ -36,6 +38,7 @@ class ProfilePreferencesStorage {
     _isLoaded = false;
     _stsWallets.clear();
     _cycleDays.clear();
+    _lastPocketSweepDates.clear();
     _onboardingCompleted = null;
     _themeMode = 'system';
     _localeCode = 'id';
@@ -66,6 +69,12 @@ class ProfilePreferencesStorage {
             _cycleDays.clear();
             (data['cycle_days'] as Map).forEach((k, v) {
               if (v is int) _cycleDays[k.toString()] = v;
+            });
+          }
+          if (data['last_pocket_sweep_dates'] is Map) {
+            _lastPocketSweepDates.clear();
+            (data['last_pocket_sweep_dates'] as Map).forEach((k, v) {
+              if (v is String) _lastPocketSweepDates[k.toString()] = v;
             });
           }
           if (data['safe_to_spend_wallets'] is Map) {
@@ -105,6 +114,7 @@ class ProfilePreferencesStorage {
       if (file == null) return;
       final Map<String, dynamic> data = {
         'cycle_days': _cycleDays,
+        'last_pocket_sweep_dates': _lastPocketSweepDates,
         'safe_to_spend_wallets': _stsWallets.map((k, v) => MapEntry(k, v?.toList())),
         'onboarding_completed': _onboardingCompleted ?? (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')),
         'theme_mode': _themeMode,
@@ -163,19 +173,21 @@ class ProfilePreferencesStorage {
     _stsWallets[profileId] = wallets;
     await _saveToDisk();
   }
-
-  static int getBudgetCycleDay(String profileId) {
-    return _cycleDays[profileId] ?? 1;
-  }
-
+  static int getBudgetCycleDay(String profileId) => _cycleDays[profileId] ?? 1;
   static Future<void> setBudgetCycleDay(String profileId, int day) async {
     _cycleDays[profileId] = day;
+    await _saveToDisk();
+  }
+  static String? getLastPocketSweepDate(String profileId) => _lastPocketSweepDates[profileId];
+  static Future<void> setLastPocketSweepDate(String profileId, String dateStr) async {
+    _lastPocketSweepDates[profileId] = dateStr;
     await _saveToDisk();
   }
 
   static Future<void> removeProfile(String profileId) async {
     _stsWallets.remove(profileId);
     _cycleDays.remove(profileId);
+    _lastPocketSweepDates.remove(profileId);
     await _saveToDisk();
   }
 

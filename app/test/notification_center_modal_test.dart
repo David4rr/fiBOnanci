@@ -94,7 +94,7 @@ void main() {
       expect(find.text('Tagihan Indihome Besok'), findsOneWidget);
       expect(find.text('Mendekati Batas Belanja'), findsOneWidget);
 
-      await tester.tap(find.text('Tagihan (1)'));
+      await tester.tap(find.text('Tagihan'));
       await tester.pumpAndSettle();
 
       expect(find.text('Tagihan Indihome Besok'), findsOneWidget);
@@ -156,7 +156,7 @@ void main() {
       expect(find.text('Tagihan Spotify'), findsOneWidget);
 
       // Drag left to delete
-      await tester.drag(find.text('Tagihan Spotify'), const Offset(-300, 0));
+      await tester.drag(find.text('Tagihan Spotify'), const Offset(-500, 0));
       await tester.pumpAndSettle();
 
       expect(find.text('Tagihan Spotify'), findsNothing);

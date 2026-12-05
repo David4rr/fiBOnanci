@@ -6,21 +6,31 @@ import '../../bloc/finance/finance_event.dart';
 import '../../bloc/finance/finance_state.dart';
 import '../../core/formatters/app_currency.dart';
 import '../../core/l10n/locale_notifier.dart';
+import '../../data/database/app_database.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../widgets/common/common_widgets.dart';
+import 'pocket/pocket_celengan_options.dart';
 import 'pocket/pocket_type_selector.dart';
 
 export 'pocket/pocket_type_selector.dart';
 
 class AddPocketModal {
-  static void show(BuildContext context) {
-    final nameController = TextEditingController();
-    final targetController = TextEditingController();
+  static void show(BuildContext context, {PocketEntry? editingPocket}) {
+    final isEdit = editingPocket != null;
+    final nameController = TextEditingController(text: editingPocket?.name ?? '');
+    final targetController = TextEditingController(
+      text: editingPocket?.targetAmount != null && editingPocket!.targetAmount! > 0
+          ? AppCurrency.formatInputOf(context, editingPocket.targetAmount!)
+          : '',
+    );
     final initialController = TextEditingController();
     final currencyFormatter = AppCurrency.read(context);
-    String selectedType = 'savings';
-    String? selectedWalletId;
+    String selectedType = editingPocket?.type ?? 'savings';
+    String? selectedWalletId = editingPocket?.linkedWalletId;
+    String? imagePath = editingPocket?.imagePath;
+    bool autoSweepSurplus = editingPocket?.autoSweepSurplus ?? false;
+    bool reminderEnabled = editingPocket?.reminderEnabled ?? true;
     String? nameError;
     String? initialError;
 
@@ -59,31 +69,32 @@ class AddPocketModal {
                         PocketTypeSelector(selectedType: selectedType, onSelectType: (id) => setModalState(() => selectedType = id)),
                         const SizedBox(height: 16),
                         PocketTypeSelector.buildTextField(
-                          controller: nameController,
-                          label: AppL10n.of(context).addPocketNameLabel,
-                          hintText: AppL10n.of(context).hintPocketName,
-                          errorText: nameError,
-                          onChanged: (_) {
-                            if (nameError != null) setModalState(() => nameError = null);
-                          },
+                          controller: nameController, label: AppL10n.of(context).addPocketNameLabel,
+                          hintText: AppL10n.of(context).hintPocketName, errorText: nameError,
+                          onChanged: (_) { if (nameError != null) setModalState(() => nameError = null); },
                         ),
                         const SizedBox(height: 12),
                         CurrencyAmountField(
-                          controller: targetController,
-                          labelText: AppL10n.of(context).addPocketTargetLabel,
-                          hintText: '0',
-                          prefixColor: AppColors.textAccent,
+                          controller: targetController, labelText: AppL10n.of(context).addPocketTargetLabel,
+                          hintText: '0', prefixColor: AppColors.textAccent,
                         ),
                         const SizedBox(height: 12),
-                        CurrencyAmountField(
-                          controller: initialController,
-                          labelText: AppL10n.of(context).addPocketInitialLabel,
-                          hintText: '0',
-                          errorText: initialError,
-                          prefixColor: AppColors.textAccent,
-                          onChanged: (_) {
-                            if (initialError != null) setModalState(() => initialError = null);
-                          },
+                        if (!isEdit) ...[
+                          CurrencyAmountField(
+                            controller: initialController, labelText: AppL10n.of(context).addPocketInitialLabel,
+                            hintText: '0', errorText: initialError, prefixColor: AppColors.textAccent,
+                            onChanged: (_) { if (initialError != null) setModalState(() => initialError = null); },
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        if (selectedType == 'goal') ...[
+                          PocketWishImagePicker(imagePath: imagePath, onImageChanged: (val) => setModalState(() => imagePath = val)),
+                          const SizedBox(height: 12),
+                        ],
+                        PocketAutoSweepToggles(
+                          autoSweepSurplus: autoSweepSurplus, reminderEnabled: reminderEnabled,
+                          onAutoSweepChanged: (val) => setModalState(() => autoSweepSurplus = val),
+                          onReminderChanged: (val) => setModalState(() => reminderEnabled = val),
                         ),
                         if (activeWallets.isNotEmpty) ...[
                           const SizedBox(height: 12),
@@ -139,15 +150,28 @@ class AddPocketModal {
                                         return;
                                       }
                                     }
-                                    context.read<FinanceBloc>().add(AddPocketEvent(
-                                      name: name, type: selectedType,
-                                      targetAmount: target > 0 ? target : null, initialAmount: initial,
-                                      colorHex: currentType['color'] as String, iconName: 'flag',
-                                      linkedWalletId: selectedWalletId,
-                                    ));
+                                    final effectiveImagePath = selectedType == 'goal' ? imagePath : null;
+                                    if (isEdit) {
+                                      context.read<FinanceBloc>().add(UpdatePocketEvent(
+                                        pocketId: editingPocket.id,
+                                        name: name, type: selectedType,
+                                        targetAmount: target > 0 ? target : null,
+                                        colorHex: currentType['color'] as String, iconName: 'flag',
+                                        linkedWalletId: selectedWalletId, imagePath: effectiveImagePath,
+                                        autoSweepSurplus: autoSweepSurplus, reminderEnabled: reminderEnabled,
+                                      ));
+                                    } else {
+                                      context.read<FinanceBloc>().add(AddPocketEvent(
+                                        name: name, type: selectedType,
+                                        targetAmount: target > 0 ? target : null, initialAmount: initial,
+                                        colorHex: currentType['color'] as String, iconName: 'flag',
+                                        linkedWalletId: selectedWalletId, imagePath: effectiveImagePath,
+                                        autoSweepSurplus: autoSweepSurplus, reminderEnabled: reminderEnabled,
+                                      ));
+                                    }
                                     Navigator.pop(ctx);
                                   },
-                                  child: Text(AppL10n.of(ctx).pocketCreateNow, style: GoogleFonts.plusJakartaSans(color: AppColors.canvasBg, fontWeight: FontWeight.w800, fontSize: 15)),
+                                  child: Text(isEdit ? AppL10n.of(ctx).pocketSaveChangesBtn : AppL10n.of(ctx).pocketCreateNow, style: GoogleFonts.plusJakartaSans(color: AppColors.canvasBg, fontWeight: FontWeight.w800, fontSize: 15)),
                                 ),
                               ),
                             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/smart_input/hybrid_smart_transaction_parser.dart';
 import '../../core/smart_input/smart_input_bridge.dart';
 import '../../core/smart_input/smart_transaction_parser.dart';
 import '../../data/database/app_database.dart';
@@ -34,7 +35,7 @@ Future<SmartTransactionDraft?> executeSmartTransactionCapture(
   }
   if (rawText == null || rawText.trim().isEmpty) return null;
 
-  return SmartTransactionParser.parse(
+  return HybridSmartTransactionParser.parseAsync(
     rawText: rawText,
     source: source,
     wallets: wallets,

@@ -60,13 +60,13 @@ class PocketDetailHeader extends StatelessWidget {
     final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.4);
     final cardHeight = (172.0 * textScale).clamp(172.0, 216.0);
 
-    final topTrailingWidget = hasTarget
-        ? Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: config.iconBgColor, borderRadius: BorderRadius.circular(12)),
-            child: Text(
-              '${(latestProgress! * 100).toStringAsFixed(0)}%',
-              style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w800, color: config.primaryTextColor),
+    final percentageLabel = hasTarget
+        ? Text(
+            '${(latestProgress! * 100).toStringAsFixed(0)}%',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: config.secondaryTextColor,
             ),
           )
         : null;
@@ -102,7 +102,7 @@ class PocketDetailHeader extends StatelessWidget {
         height: cardHeight,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         iconData: getPocketIcon(pocket.type),
-        topTrailing: topTrailingWidget,
+        trailingIcon: percentageLabel,
         title: currencyFormatter.format(latestCurrent),
         subtitleWidget: subtitleWidget,
         progress: latestProgress,

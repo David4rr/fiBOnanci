@@ -16,8 +16,14 @@ import 'subscription_promo_card.dart';
 class SubscriptionDetailPayButton extends StatefulWidget {
   final SubscriptionEntry subscription;
   final WalletEntry wallet;
+  final Widget? trailingButton;
 
-  const SubscriptionDetailPayButton({super.key, required this.subscription, required this.wallet});
+  const SubscriptionDetailPayButton({
+    super.key,
+    required this.subscription,
+    required this.wallet,
+    this.trailingButton,
+  });
 
   @override
   State<SubscriptionDetailPayButton> createState() => _SubscriptionDetailPayButtonState();
@@ -99,8 +105,7 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
         (sub.isInstallment && totalCycles > 0 && sub.paidCycles >= totalCycles);
 
     if ((isPaidThisMonth || isCompleted) && !_isMorphed) {
-      return Container(
-        width: double.infinity,
+      final paidBanner = Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: AppColors.canvasCardSurface,
@@ -109,23 +114,21 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
         ),
         child: Row(children: [
           Container(
-            width: 28,
-            height: 28,
+            width: 28, height: 28,
             decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.neoChartreuse),
             child: const Icon(Icons.check_rounded, color: AppColors.textDarkPrimary, size: 17),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              isCompleted
-                  ? AppL10n.of(context).subPayCompletedMsg
-                  : AppL10n.of(context).subPayPeriodDoneMsg,
-              style: GoogleFonts.plusJakartaSans(
-                  color: AppColors.textWhite, fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.35),
+              isCompleted ? AppL10n.of(context).subPayCompletedMsg : AppL10n.of(context).subPayPeriodDoneMsg,
+              style: GoogleFonts.plusJakartaSans(color: AppColors.textWhite, fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.35),
             ),
           ),
         ]),
       );
+      if (widget.trailingButton == null) return SizedBox(width: double.infinity, child: paidBanner);
+      return Row(children: [Expanded(child: paidBanner), const SizedBox(width: 8), widget.trailingButton!]);
     }
 
     return ValueListenableBuilder<TextEditingValue>(
@@ -142,7 +145,8 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
             ? l10n.subPayCustomBtn(fmt.format(effectiveCost))
             : baseLabel;
 
-        final allTxs = context.watch<FinanceBloc>().state.transactions;
+        var allTxs = const <TransactionEntry>[];
+        try { allTxs = context.watch<FinanceBloc>().state.transactions; } catch (_) {}
         final titleMatchedTx = SubscriptionPaymentMatcher.findMatchingAutoTx(sub: sub, effectiveCost: effectiveCost, transactions: allTxs, now: now);
         final candidateTx = titleMatchedTx ?? SubscriptionPaymentMatcher.findMatchingAutoTx(sub: sub, effectiveCost: effectiveCost, transactions: allTxs, now: now, requireTitleMatch: false);
         final shouldLink = candidateTx != null && (_linkNotifTx ?? (titleMatchedTx != null));
@@ -151,12 +155,8 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SubscriptionPromoCard(
-              subscription: sub,
-              controller: _customAmountCtrl,
-              isExpanded: _useCustomAmount,
-              onToggle: _toggleDiscount,
-              selectedPresetPct: _selectedPresetPct,
-              onSelectPreset: _applyPreset,
+              subscription: sub, controller: _customAmountCtrl, isExpanded: _useCustomAmount,
+              onToggle: _toggleDiscount, selectedPresetPct: _selectedPresetPct, onSelectPreset: _applyPreset,
             ),
             if (candidateTx != null)
               GestureDetector(
@@ -180,12 +180,17 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
                   ]),
                 ),
               ),
-            PrimaryActionButton(
-              text: _isMorphed ? l10n.subPaySuccessBtn : buttonText,
-              icon: _isMorphed ? Icons.check_circle_rounded : Icons.check_circle_outline,
-              backgroundColor: _isMorphed ? AppColors.neoMint : AppColors.neoChartreuse,
-              onPressed: () => _handlePay(shouldLink ? candidateTx.id : null),
-            ),
+            Row(children: [
+              Expanded(
+                child: PrimaryActionButton(
+                  text: _isMorphed ? l10n.subPaySuccessBtn : buttonText,
+                  icon: _isMorphed ? Icons.check_circle_rounded : Icons.check_circle_outline,
+                  backgroundColor: _isMorphed ? AppColors.neoMint : AppColors.neoChartreuse,
+                  onPressed: () => _handlePay(shouldLink ? candidateTx.id : null),
+                ),
+              ),
+              if (widget.trailingButton != null) ...[const SizedBox(width: 8), widget.trailingButton!],
+            ]),
           ],
         );
       },

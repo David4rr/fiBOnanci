@@ -27,43 +27,35 @@ class SubscriptionDetailContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 8),
-                SubscriptionDetailHeroCard(
-                  subscription: subscription,
-                  wallet: wallet,
-                  indexOverride: indexOverride,
-                ),
-                const SizedBox(height: 18),
-                SubscriptionDetailSpecsCard(
-                  subscription: subscription,
-                  wallet: wallet,
-                  currencyFormatter: currencyFormatter,
-                ),
-                const SizedBox(height: 16),
-              ],
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 8),
+            SubscriptionDetailHeroCard(
+              subscription: subscription,
+              wallet: wallet,
+              indexOverride: indexOverride,
             ),
-          ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 12),
-            child: SubscriptionDetailActions(
+            const SizedBox(height: 18),
+            SubscriptionDetailSpecsCard(
+              subscription: subscription,
+              wallet: wallet,
+              currencyFormatter: currencyFormatter,
+            ),
+            const SizedBox(height: 18),
+            SubscriptionDetailActions(
               subscription: subscription,
               wallet: wallet,
               onEdit: onEdit,
             ),
-          ),
+            const SizedBox(height: 16),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

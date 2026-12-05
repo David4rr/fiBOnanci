@@ -3203,7 +3203,7 @@ abstract class AppLocalizations {
   /// No description provided for @historySubFiltered.
   ///
   /// In id, this message translates to:
-  /// **'Total Terfilter: {amount}'**
+  /// **'Total Pengeluaran: {amount}'**
   String historySubFiltered(String amount);
 
   /// No description provided for @historyTooltipCard.
@@ -4261,6 +4261,360 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Saldo kantong tidak cukup ({balance})'**
   String pocketErrPocketInsufficient(String balance);
+
+  /// No description provided for @settingsRouteVoiceAiTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'AI Smart Voice'**
+  String get settingsRouteVoiceAiTitle;
+
+  /// No description provided for @settingsRouteVoiceAiSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih Local LLM offline atau Gemini API Key'**
+  String get settingsRouteVoiceAiSub;
+
+  /// No description provided for @settingsVoiceAiActiveLocal.
+  ///
+  /// In id, this message translates to:
+  /// **'Aktif (Local)'**
+  String get settingsVoiceAiActiveLocal;
+
+  /// No description provided for @settingsVoiceAiActiveGemini.
+  ///
+  /// In id, this message translates to:
+  /// **'Aktif (Gemini)'**
+  String get settingsVoiceAiActiveGemini;
+
+  /// No description provided for @settingsVoiceAiOffline.
+  ///
+  /// In id, this message translates to:
+  /// **'Offline'**
+  String get settingsVoiceAiOffline;
+
+  /// No description provided for @settingsVoiceAiEnable.
+  ///
+  /// In id, this message translates to:
+  /// **'Aktifkan AI Fallback'**
+  String get settingsVoiceAiEnable;
+
+  /// No description provided for @settingsVoiceAiModeLocal.
+  ///
+  /// In id, this message translates to:
+  /// **'Local LLM (Offline)'**
+  String get settingsVoiceAiModeLocal;
+
+  /// No description provided for @settingsVoiceAiModeApi.
+  ///
+  /// In id, this message translates to:
+  /// **'API Key (Gemini)'**
+  String get settingsVoiceAiModeApi;
+
+  /// No description provided for @settingsVoiceAiApiKeyLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Gemini API Key'**
+  String get settingsVoiceAiApiKeyLabel;
+
+  /// No description provided for @settingsVoiceAiSaveBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan Konfigurasi'**
+  String get settingsVoiceAiSaveBtn;
+
+  /// No description provided for @settingsVoiceAiSaving.
+  ///
+  /// In id, this message translates to:
+  /// **'Menyimpan...'**
+  String get settingsVoiceAiSaving;
+
+  /// No description provided for @settingsVoiceAiErrKeyTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'API Key Kosong'**
+  String get settingsVoiceAiErrKeyTitle;
+
+  /// No description provided for @settingsVoiceAiErrKeyMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan Gemini API Key terlebih dahulu.'**
+  String get settingsVoiceAiErrKeyMsg;
+
+  /// No description provided for @settingsVoiceAiErrModelTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Model Belum Ada'**
+  String get settingsVoiceAiErrModelTitle;
+
+  /// No description provided for @settingsVoiceAiErrModelMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Unduh atau pilih file model Local LLM terlebih dahulu.'**
+  String get settingsVoiceAiErrModelMsg;
+
+  /// No description provided for @settingsVoiceAiSavedActive.
+  ///
+  /// In id, this message translates to:
+  /// **'AI Smart Voice Aktif'**
+  String get settingsVoiceAiSavedActive;
+
+  /// No description provided for @settingsVoiceAiSavedOff.
+  ///
+  /// In id, this message translates to:
+  /// **'AI Smart Voice Nonaktif'**
+  String get settingsVoiceAiSavedOff;
+
+  /// No description provided for @settingsVoiceAiSavedLocalMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Menggunakan Local LLM offline.'**
+  String get settingsVoiceAiSavedLocalMsg;
+
+  /// No description provided for @settingsVoiceAiSavedApiMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Menggunakan Gemini Flash API.'**
+  String get settingsVoiceAiSavedApiMsg;
+
+  /// No description provided for @settingsVoiceAiSavedOffMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Hanya parser offline Tier 1 yang digunakan.'**
+  String get settingsVoiceAiSavedOffMsg;
+
+  /// No description provided for @settingsVoiceAiHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Tier 1 (Fuzzy & Fonetik) selalu berjalan 100% offline. Tier 2 hanya dipanggil saat tingkat keyakinan parser offline rendah (< 75%).'**
+  String get settingsVoiceAiHint;
+
+  /// No description provided for @settingsVoiceAiNoModel.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada model terpasang'**
+  String get settingsVoiceAiNoModel;
+
+  /// No description provided for @settingsVoiceAiModelReadySub.
+  ///
+  /// In id, this message translates to:
+  /// **'Terpasang ({sizeMb} MB) • 100% Offline'**
+  String settingsVoiceAiModelReadySub(String sizeMb);
+
+  /// No description provided for @settingsVoiceAiModelEmptySub.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih preset untuk unduh atau impor file .task/.bin'**
+  String get settingsVoiceAiModelEmptySub;
+
+  /// No description provided for @settingsVoiceAiPresetHeader.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih Model Ringan (MediaPipe .task)'**
+  String get settingsVoiceAiPresetHeader;
+
+  /// No description provided for @settingsVoiceAiUrlLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'URL Download Model (.task / .bin)'**
+  String get settingsVoiceAiUrlLabel;
+
+  /// No description provided for @settingsVoiceAiConnecting.
+  ///
+  /// In id, this message translates to:
+  /// **'Menghubungkan...'**
+  String get settingsVoiceAiConnecting;
+
+  /// No description provided for @settingsVoiceAiDownloadBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Unduh Model'**
+  String get settingsVoiceAiDownloadBtn;
+
+  /// No description provided for @settingsVoiceAiPickFileBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih File'**
+  String get settingsVoiceAiPickFileBtn;
+
+  /// No description provided for @settingsVoiceAiCancelBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Batal'**
+  String get settingsVoiceAiCancelBtn;
+
+  /// No description provided for @settingsVoiceAiDownloadDoneTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Model Siap'**
+  String get settingsVoiceAiDownloadDoneTitle;
+
+  /// No description provided for @settingsVoiceAiDownloadDoneMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'{name} berhasil diunduh.'**
+  String settingsVoiceAiDownloadDoneMsg(String name);
+
+  /// No description provided for @settingsVoiceAiDownloadErrTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal Mengunduh'**
+  String get settingsVoiceAiDownloadErrTitle;
+
+  /// No description provided for @settingsVoiceAiDownloadErrMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Periksa koneksi atau URL model (.task / .bin), atau impor file langsung dari HP.'**
+  String get settingsVoiceAiDownloadErrMsg;
+
+  /// No description provided for @settingsVoiceAiImportedTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Model Diimpor'**
+  String get settingsVoiceAiImportedTitle;
+
+  /// No description provided for @pocketWishAddPhoto.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah Foto Impian (Opsional)'**
+  String get pocketWishAddPhoto;
+
+  /// No description provided for @pocketWishChangePhoto.
+  ///
+  /// In id, this message translates to:
+  /// **'Ganti'**
+  String get pocketWishChangePhoto;
+
+  /// No description provided for @pocketWishRemovePhoto.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus'**
+  String get pocketWishRemovePhoto;
+
+  /// No description provided for @pocketAutoSweepTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Otomatis Masukkan Sisa Kuota Harian (Bagi Rata)'**
+  String get pocketAutoSweepTitle;
+
+  /// No description provided for @pocketAutoSweepSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa kuota Safe-to-Spend kemarin dialokasikan otomatis'**
+  String get pocketAutoSweepSub;
+
+  /// No description provided for @pocketReminderTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengingat Progres Tabungan'**
+  String get pocketReminderTitle;
+
+  /// No description provided for @pocketReminderSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim notifikasi saat celengan terisi otomatis'**
+  String get pocketReminderSub;
+
+  /// No description provided for @pocketAutoSweepBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Auto'**
+  String get pocketAutoSweepBadge;
+
+  /// No description provided for @pocketAutoSweepActiveBadge.
+  ///
+  /// In id, this message translates to:
+  /// **'Auto-Sweep Aktif'**
+  String get pocketAutoSweepActiveBadge;
+
+  /// No description provided for @pocketGoalReachedMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Target Tercapai! Impian \"{name}\" sudah 100% terkumpul.'**
+  String pocketGoalReachedMsg(String name);
+
+  /// No description provided for @pocketEditBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Edit Celengan & Auto-Sweep'**
+  String get pocketEditBtn;
+
+  /// No description provided for @pocketSaveChangesBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan Perubahan'**
+  String get pocketSaveChangesBtn;
+
+  /// No description provided for @pocketSweepNotifTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Celengan Impian Terisi Otomatis'**
+  String get pocketSweepNotifTitle;
+
+  /// No description provided for @pocketSweepNotifBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa kuota harian dialokasikan ke: {summary}.'**
+  String pocketSweepNotifBody(String summary);
+
+  /// No description provided for @aboutReportBugTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporkan Bug / Kontak'**
+  String get aboutReportBugTitle;
+
+  /// No description provided for @aboutReportBugCopied.
+  ///
+  /// In id, this message translates to:
+  /// **'Email disalin: {email}'**
+  String aboutReportBugCopied(String email);
+
+  /// No description provided for @bugReportModalTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Laporkan Bug'**
+  String get bugReportModalTitle;
+
+  /// No description provided for @bugReportSubjectLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Judul / Ringkasan'**
+  String get bugReportSubjectLabel;
+
+  /// No description provided for @bugReportSubjectHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Saldo tidak sinkron'**
+  String get bugReportSubjectHint;
+
+  /// No description provided for @bugReportDescLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Detail Masalah'**
+  String get bugReportDescLabel;
+
+  /// No description provided for @bugReportDescHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Jelaskan bug atau langkah kejadiannya...'**
+  String get bugReportDescHint;
+
+  /// No description provided for @bugReportDescRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'Tuliskan detail masalah terlebih dahulu'**
+  String get bugReportDescRequired;
+
+  /// No description provided for @bugReportDeviceInfoNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Versi aplikasi & info perangkat akan disertakan otomatis.'**
+  String get bugReportDeviceInfoNote;
+
+  /// No description provided for @bugReportSendBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim via Email'**
+  String get bugReportSendBtn;
 }
 
 class _AppLocalizationsDelegate

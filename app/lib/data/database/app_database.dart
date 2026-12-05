@@ -34,7 +34,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -64,6 +64,11 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 7) {
         await migrateSubscriptionsToV7(m);
+      }
+      if (from < 8) {
+        await m.addColumn(pockets, pockets.imagePath);
+        await m.addColumn(pockets, pockets.autoSweepSurplus);
+        await m.addColumn(pockets, pockets.reminderEnabled);
       }
     },
     beforeOpen: (details) async {
@@ -117,6 +122,13 @@ class AppDatabase extends _$AppDatabase {
       final v7SubCols = await customSelect("PRAGMA table_info(subscriptions)").get();
       if (!v7SubCols.any((c) => c.data['name'] == 'next_due_date')) {
         await migrateSubscriptionsToV7(createMigrator());
+      }
+      final pocketCols = await customSelect("PRAGMA table_info(pockets)").get();
+      if (!pocketCols.any((c) => c.data['name'] == 'auto_sweep_surplus')) {
+        final m = createMigrator();
+        await m.addColumn(pockets, pockets.imagePath);
+        await m.addColumn(pockets, pockets.autoSweepSurplus);
+        await m.addColumn(pockets, pockets.reminderEnabled);
       }
       await repairAndMigrateProfiles();
     },

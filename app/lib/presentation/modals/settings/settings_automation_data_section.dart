@@ -7,6 +7,7 @@ import '../../../bloc/finance/finance_state.dart';
 import '../../../core/native_bridge/notification_bridge.dart';
 import '../../../core/native_bridge/security_bridge.dart';
 import '../../../core/notification_parser/bank_presets.dart';
+import '../../../core/storage/voice_ai_settings_storage.dart';
 import '../../../core/update/app_update_service.dart';
 import '../../../core/l10n/locale_notifier.dart';
 import '../../theme/app_colors.dart';
@@ -83,6 +84,15 @@ class _SettingsAutomationDataSectionState extends State<SettingsAutomationDataSe
           await _checkPermission();
         }),
         SettingsStyle.menuRow(key: const Key('settings_bank_apps_row'), title: l10n.settingsBankAppsLabel, valueText: l10n.settingsSupportedCount(kPopularBankAppPresets.length), onTap: () => widget.onNavigate(SettingsSubRoute.bankApps)),
+        SettingsStyle.menuRow(
+          key: const Key('settings_voice_ai_row'),
+          title: l10n.settingsRouteVoiceAiTitle,
+          valueText: VoiceAiSettingsStorage.isActive
+              ? (VoiceAiSettingsStorage.mode == 'local' ? l10n.settingsVoiceAiActiveLocal : l10n.settingsVoiceAiActiveGemini)
+              : l10n.settingsVoiceAiOffline,
+          valueColor: VoiceAiSettingsStorage.isActive ? AppColors.textIncome : null,
+          onTap: () => widget.onNavigate(SettingsSubRoute.voiceAi),
+        ),
         SettingsStyle.menuRow(
           key: const Key('settings_app_update_row'),
           title: l10n.settingsAboutAppLabel,

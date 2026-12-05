@@ -127,6 +127,8 @@ void main() {
         updatedAt: DateTime(2026, 8, 1),
         isSynced: false,
         isDeleted: false,
+        autoSweepSurplus: false,
+        reminderEnabled: true,
       );
 
       await tester.pumpWidget(

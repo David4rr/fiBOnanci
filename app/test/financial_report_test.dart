@@ -41,6 +41,7 @@ void main() {
         iconName: 'savings', targetDate: null, linkedWalletId: 'w-bca',
         notes: null, createdAt: refDate, updatedAt: refDate,
         isSynced: false, isDeleted: false,
+        autoSweepSurplus: false, reminderEnabled: true,
       ),
     ];
 

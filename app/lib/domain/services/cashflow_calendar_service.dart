@@ -48,7 +48,7 @@ class CashflowCalendarService {
       if (start == null || txDay.isBefore(start)) {
         start = txDay;
       }
-      if (t.type == 'expense' || t.type == 'transfer') {
+      if (t.type == 'expense') {
         allDailyExpenses[txDay] = (allDailyExpenses[txDay] ?? 0.0) + t.amount;
       }
     }
@@ -90,7 +90,7 @@ class CashflowCalendarService {
       if (effectiveTrackingStart == null || txDay.isBefore(effectiveTrackingStart)) {
         effectiveTrackingStart = txDay;
       }
-      if (t.type == 'expense' || t.type == 'transfer') {
+      if (t.type == 'expense') {
         allDailyExpenses[txDay] = (allDailyExpenses[txDay] ?? 0.0) + t.amount;
       }
       if (local.year == year && local.month == month) {
@@ -117,7 +117,7 @@ class CashflowCalendarService {
       for (final tx in dayTxs) {
         if (tx.type == 'income') {
           income += tx.amount;
-        } else if (tx.type == 'expense' || tx.type == 'transfer') {
+        } else if (tx.type == 'expense') {
           expense += tx.amount;
         }
       }

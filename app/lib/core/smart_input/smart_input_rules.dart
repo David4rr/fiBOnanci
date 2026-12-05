@@ -1,20 +1,26 @@
-import 'smart_transaction_draft.dart';
-
-/// Centralized Indonesian NLP vocabulary, regex classifiers, and note cleaners
+/// Centralized Indonesian NLP vocabulary and regex classifiers
 /// for Voice Speech-to-Text and smart text input.
 class SmartInputRules {
   static const Map<String, List<String>> walletAliases = {
-    'bca': ['bca', 'mybca', 'klikbca', 'tahapan'],
-    'blu': ['blu', 'bca digital'],
-    'mandiri': ['mandiri', 'livin'],
-    'bri': ['bri', 'brimo'],
-    'bni': ['bni', 'wondr'],
-    'jago': ['jago', 'bank jago'],
-    'seabank': ['seabank', 'sea bank'],
-    'gopay': ['gopay', 'go pay', 'gojek'],
+    'kas': ['kas tunai', 'gas tunai', 'khas tunai', 'kas', 'uang tunai', 'tunai', 'cash', 'uang cash', 'dompet tunai'],
+    'tunai': ['kas tunai', 'gas tunai', 'khas tunai', 'uang tunai', 'tunai', 'kas', 'cash', 'uang cash', 'dompet tunai'],
+    'cash': ['uang cash', 'cash', 'kas tunai', 'uang tunai', 'tunai', 'kas', 'dompet tunai'],
+    'dompet': ['dompet tunai', 'kas tunai', 'uang tunai', 'tunai', 'cash'],
+    'bca': ['mybca', 'klikbca', 'bca', 'tahapan'],
+    'blu': ['bca digital', 'blu'],
+    'mandiri': ['livin', 'mandiri'],
+    'bri': ['brimo', 'bri'],
+    'bni': ['wondr', 'bni'],
+    'jago': ['bank jago', 'jago'],
+    'seabank': ['sea bank', 'seabank'],
+    'gopay': ['go pay', 'gopay', 'gojek'],
     'ovo': ['ovo'],
     'dana': ['dana'],
-    'shopeepay': ['shopeepay', 'shopee pay'],
+    'shopeepay': ['shopee pay', 'shopeepay'],
+    'linkaja': ['link aja', 'linkaja'],
+    'jenius': ['jenius', 'btpn'],
+    'allo': ['allo bank', 'allo'],
+    'bsi': ['byond', 'bsi'],
   };
 
   static const Map<String, List<String>> categoryRules = {
@@ -44,13 +50,15 @@ class SmartInputRules {
             low.contains('pindah saldo') ||
             RegExp(r'\b(transfer|pindah|kirim|tarik|isi\s*saldo|top\s*up|topup)\b.*\bdari\b.*\bke\b').hasMatch(low) ||
             RegExp(r'\b(transfer|pindah|kirim|tarik|isi\s*saldo|top\s*up|topup)\b.*\bke\b.*\bdari\b').hasMatch(low) ||
+            RegExp(r'\b(?:transfer|pindah(?:\s+saldo|\s+dana)?|kirim)\s+(?!ke\b|dari\b)[a-z0-9\s]+?\s+ke\s+[a-z0-9\s]+').hasMatch(low) ||
             RegExp(r'\b(?:top\s*up|topup|isi\s*(?:saldo)?)\b\s+[a-z0-9]+\s+(?:dari|pakai|lewat|via)\s+[a-z0-9]+').hasMatch(low));
     if (isTransfer) return 'transfer';
 
     const expenseActions = [
+      'pengeluaran', 'keluar', 'uang keluar', 'dana keluar', 'biaya',
       'beli', 'membeli', 'bayar', 'membayar', 'belanja', 'habis', 'ongkir',
       'jajan', 'makan', 'minum', 'langganan', 'cicilan', 'sewa', 'checkout',
-      'tarik tunai', 'sedekah', 'donasi', 'zakat'
+      'tarik tunai', 'sedekah', 'donasi', 'zakat',
     ];
     final hasExpenseVerb = expenseActions.any((k) => RegExp(r'\b' + k + r'\b').hasMatch(low));
 
@@ -90,66 +98,20 @@ class SmartInputRules {
   }
 
   static (String?, String?) matchTransferWallets(String low) {
-    final m1 = RegExp(r'\bdari\s+([a-z0-9\s]+?)\s+ke\s+([a-z0-9\s]+)').firstMatch(low);
+    final cleaned = low
+        .replaceAll(RegExp(r'(?:rp\.?|idr)\s*[0-9.,]+', caseSensitive: false), ' ')
+        .replaceAll(RegExp(r'\b\d+(?:[.,]\d+)?\s*(?:rb|ribu|rebu|k|jt|juta|miliar|milyar|rupiah|perak)?\b', caseSensitive: false), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+
+    final m1 = RegExp(r'\bdari\s+([a-z0-9\s]+?)\s+ke\s+([a-z0-9\s]+)').firstMatch(cleaned);
     if (m1 != null) return (m1.group(1)!, m1.group(2)!);
-    final m2 = RegExp(r'\bke\s+([a-z0-9\s]+?)\s+dari\s+([a-z0-9\s]+)').firstMatch(low);
+    final m2 = RegExp(r'\bke\s+([a-z0-9\s]+?)\s+dari\s+([a-z0-9\s]+)').firstMatch(cleaned);
     if (m2 != null) return (m2.group(2)!, m2.group(1)!);
-    final m3 = RegExp(r'\b(?:top\s*up|topup|isi\s*(?:saldo)?)\s+([a-z0-9\s]+?)\s+(?:dari|pakai|lewat|via)\s+([a-z0-9\s]+)').firstMatch(low);
+    final m3 = RegExp(r'\b(?:top\s*up|topup|isi\s*(?:saldo)?)\s+([a-z0-9\s]+?)\s+(?:dari|pakai|lewat|via)\s+([a-z0-9\s]+)').firstMatch(cleaned);
     if (m3 != null) return (m3.group(2)!, m3.group(1)!);
+    final m4 = RegExp(r'\b(?:transfer|pindah(?:\s+saldo|\s+dana)?|kirim)\s+(?!ke\b|dari\b)([a-z0-9\s]+?)\s+ke\s+([a-z0-9\s]+)').firstMatch(cleaned);
+    if (m4 != null) return (m4.group(1)!, m4.group(2)!);
     return (null, null);
-  }
-
-  static String? extractCleanNotes(
-    String text,
-    SmartInputSource source,
-    String type,
-    String? matchedWalletName,
-  ) {
-    if (source == SmartInputSource.voice) {
-      var note = text
-          .replaceAll(RegExp(r'(?:Rp\.?|IDR)\s*[0-9.,]+', caseSensitive: false), '')
-          .replaceAll(RegExp(r'\b\d+(?:[.,]\d+)?\s*(?:rb|ribu|rebu|k|jt|juta|miliar|milyar|rupiah|perak)?\b', caseSensitive: false), '')
-          .replaceAll(RegExp(r'\b(?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|belas|puluh|seratus|ratus|seribu|ribu|sejuta|juta|miliar|milyar|setengah|rupiah|perak|seceng|goceng|ceban|goban|cepek)\b', caseSensitive: false), '')
-          .replaceAll(RegExp(r'\b(?:pakai|via|dari|ke|di|pada|masuk\s+(?:ke|di)|menggunakan|lewat|dengan)\s+(?:rekening(?:\s+[a-zA-Z0-9]+)?|dompet(?:\s+[a-zA-Z0-9]+)?|bank(?:\s+[a-zA-Z0-9]+)?|bca|mybca|klikbca|mandiri|livin|bri|brimo|bni|wondr|jago|seabank|gopay|ovo|dana|shopeepay|blu)\b', caseSensitive: false), '')
-          .replaceAll(RegExp(r'\b(?:sebesar|senilai)\b.*$', caseSensitive: false), '')
-          .replaceAll(RegExp(r'^\s*(?:tolong\s+)?(?:catat|masukkan|input)\s+', caseSensitive: false), '')
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim();
-
-      const fillerWords = {
-        'saya', 'aku', 'mendapat', 'mendapatkan', 'dapat', 'dapet', 'terima',
-        'menerima', 'uang', 'dana', 'saldo', 'masuk', 'keluar', 'pengeluaran',
-        'pemasukan', 'catat', 'ada', 'di', 'ke', 'dari', 'pada'
-      };
-      final words = RegExp(r'[a-zA-Z]+').allMatches(note).map((m) => m.group(0)!.toLowerCase()).toList();
-      final isPureFiller = words.isEmpty || words.every((w) => fillerWords.contains(w));
-
-      if (isPureFiller) {
-        if (type == 'income') {
-          return matchedWalletName != null ? 'Pemasukan $matchedWalletName' : 'Pemasukan';
-        } else if (type == 'transfer') {
-          return 'Transfer';
-        } else {
-          return 'Pengeluaran';
-        }
-      }
-      return note[0].toUpperCase() + note.substring(1);
-    }
-
-    final lines = text.split(RegExp(r'[\r\n]+')).map((l) => l.trim()).where((l) => l.length >= 3).toList();
-    for (final l in lines) {
-      final m = RegExp(r'^(?:merchant|penerima|tujuan|toko|outlet)\s*[:\-]\s*(.+)$', caseSensitive: false).firstMatch(l);
-      if (m != null && m.group(1)!.trim().isNotEmpty) return m.group(1)!.trim();
-    }
-    final skipHeader = RegExp(
-      r'^(struk|bukti|transaksi|berhasil|sukses|tanggal|waktu|no\.|npwp|jl\.|jalan|telp|welcome|terima\s*kasih|kasir|copy|receipt|\d+)',
-      caseSensitive: false,
-    );
-    for (final l in lines) {
-      if (!skipHeader.hasMatch(l) && !l.contains('Rp') && !RegExp(r'\d{3}[.,]\d{3}').hasMatch(l)) {
-        return l.length > 42 ? l.substring(0, 42).trim() : l;
-      }
-    }
-    return lines.isNotEmpty ? (lines.first.length > 42 ? lines.first.substring(0, 42) : lines.first) : null;
   }
 }

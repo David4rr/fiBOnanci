@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../bloc/finance/finance_bloc.dart';
+import '../../bloc/finance/finance_event.dart';
 import '../../bloc/finance/finance_state.dart';
 import '../../core/native_bridge/notification_bridge.dart';
 import '../../core/notifications/local_notification_service.dart';
@@ -75,6 +76,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     await KofiPromptStorage.recordAppOpen();
     await Future.delayed(const Duration(milliseconds: 1200));
     if (!mounted || _isOnboarding) return;
+    context.read<FinanceBloc>().add(const TriggerDailySurplusSweepEvent());
     var showedBlockingModal = false;
     await LocalNotificationService.instance.requestPermissions();
     if (Platform.isAndroid && !await NotificationBridge.isPermissionGranted() && mounted) {
@@ -102,6 +104,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _bridge.onAppResumed(widget.db, onAutoLogged: _showAutoLoggedSnackBar);
       SubscriptionAutoDeductRunner.runAutoDeduct(db: widget.db);
+      if (mounted && !_isOnboarding) {
+        context.read<FinanceBloc>().add(const TriggerDailySurplusSweepEvent());
+      }
       setState(() {});
     }
   }
@@ -177,10 +182,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 ),
               );
             },
-            child: KeyedSubtree(
-              key: ValueKey<int>(_currentIndex),
-              child: screens[_currentIndex < screens.length ? _currentIndex : 0],
-            ),
+            child: KeyedSubtree(key: ValueKey<int>(_currentIndex), child: screens[_currentIndex < screens.length ? _currentIndex : 0]),
           ),
           bottomNavigationBar: BottomNavDock(
             currentIndex: _currentIndex,

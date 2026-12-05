@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -8,6 +10,8 @@ import '../../theme/app_typography.dart';
 import '../../widgets/common/common_widgets.dart';
 import '../../widgets/pocket_card_theme.dart';
 import '../../widgets/pocket_transaction_tile.dart';
+import '../add_pocket_modal.dart';
+import 'pocket_celengan_banners.dart';
 import 'pocket_detail_views.dart';
 
 class PocketDetailTab extends StatelessWidget {
@@ -36,6 +40,13 @@ class PocketDetailTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasWishImage = pocket.type == 'goal' &&
+        pocket.imagePath != null &&
+        File(pocket.imagePath!).existsSync();
+    final isGoalReached = pocket.targetAmount != null &&
+        pocket.targetAmount! > 0 &&
+        pocket.currentAmount >= pocket.targetAmount!;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
       padding: EdgeInsets.fromLTRB(20, 4, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
@@ -51,6 +62,14 @@ class PocketDetailTab extends StatelessWidget {
               transactions: transactions,
             ),
           ),
+          if (hasWishImage) ...[
+            const SizedBox(height: 14),
+            PocketWishCoverBanner(pocket: pocket),
+          ],
+          if (isGoalReached) ...[
+            const SizedBox(height: 14),
+            PocketGoalReachedBanner(pocketName: pocket.name),
+          ],
           const SizedBox(height: 20),
           PocketDetailActions(
             pocket: pocket,
@@ -114,7 +133,18 @@ class PocketDetailTab extends StatelessWidget {
                     : null,
               ),
             ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: () => AddPocketModal.show(context, editingPocket: pocket),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 46),
+              side: BorderSide(color: AppColors.canvasBorder),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            icon: Icon(Icons.edit_outlined, size: 16, color: AppColors.textWhite),
+            label: Text(AppL10n.of(context).pocketEditBtn, style: AppTypography.listTitle.copyWith(fontSize: 13.5)),
+          ),
+          const SizedBox(height: 14),
           SlideToDeleteButton(
             label: AppL10n.of(context).pocketDeleteLabel,
             onSlideComplete: () => showPocketDeleteDialog(context, pocket),

@@ -103,4 +103,7 @@ class Pockets extends Table with SyncableTable {
   DateTimeColumn get targetDate => dateTime().nullable()();
   TextColumn get linkedWalletId => text().nullable().references(Wallets, #id)();
   TextColumn get notes => text().nullable()();
+  TextColumn get imagePath => text().nullable()();
+  BoolColumn get autoSweepSurplus => boolean().withDefault(const Constant(false))();
+  BoolColumn get reminderEnabled => boolean().withDefault(const Constant(true))();
 }

@@ -31,6 +31,8 @@ void main() {
         updatedAt: now,
         isSynced: false,
         isDeleted: false,
+        autoSweepSurplus: false,
+        reminderEnabled: true,
       );
 
       final config = PocketCardThemeConfig.resolve(pocket, 0);
@@ -60,6 +62,8 @@ void main() {
           updatedAt: now,
           isSynced: false,
           isDeleted: false,
+          autoSweepSurplus: false,
+          reminderEnabled: true,
         ),
       ];
 

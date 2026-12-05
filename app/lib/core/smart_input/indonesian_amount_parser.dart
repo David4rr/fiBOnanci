@@ -89,8 +89,16 @@ class IndonesianAmountParser {
     return _parseSpokenIndonesianWords(normalized);
   }
 
+  static String _repairOcrNumericTokens(String line) {
+    return line.replaceAllMapped(RegExp(r'\b[0-9OoIl]{1,3}(?:[.,][0-9OoIl]{3})+\b'), (m) {
+      final token = m.group(0)!;
+      if (!RegExp(r'\d').hasMatch(token)) return token;
+      return token.replaceAll('O', '0').replaceAll('o', '0').replaceAll('I', '1').replaceAll('l', '1');
+    });
+  }
+
   static double? _extractNumericAmountFromLine(String line) {
-    final sanitized = line
+    final sanitized = _repairOcrNumericTokens(line)
         .replaceAll(RegExp(r'\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b'), '')
         .replaceAll(RegExp(r'\b\d{1,2}[:.]\d{2}(?:[:.]\d{2})?\b'), '');
 

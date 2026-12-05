@@ -118,7 +118,7 @@ void main() {
 
     expect(find.byKey(const Key('test_offline_reminder_button')), findsNothing);
     expect(find.text('Uji Notifikasi Offline (5 Detik)'), findsNothing);
-    expect(find.text('Edit Tagihan'), findsOneWidget);
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
     expect(find.text('Hapus'), findsOneWidget);
   });
 }

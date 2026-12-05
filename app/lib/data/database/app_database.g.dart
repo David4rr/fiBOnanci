@@ -5096,6 +5096,47 @@ class $PocketsTable extends Pockets with TableInfo<$PocketsTable, PocketEntry> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _imagePathMeta = const VerificationMeta(
+    'imagePath',
+  );
+  @override
+  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
+    'image_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _autoSweepSurplusMeta = const VerificationMeta(
+    'autoSweepSurplus',
+  );
+  @override
+  late final GeneratedColumn<bool> autoSweepSurplus = GeneratedColumn<bool>(
+    'auto_sweep_surplus',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_sweep_surplus" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _reminderEnabledMeta = const VerificationMeta(
+    'reminderEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> reminderEnabled = GeneratedColumn<bool>(
+    'reminder_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reminder_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5113,6 +5154,9 @@ class $PocketsTable extends Pockets with TableInfo<$PocketsTable, PocketEntry> {
     targetDate,
     linkedWalletId,
     notes,
+    imagePath,
+    autoSweepSurplus,
+    reminderEnabled,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5230,6 +5274,30 @@ class $PocketsTable extends Pockets with TableInfo<$PocketsTable, PocketEntry> {
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('image_path')) {
+      context.handle(
+        _imagePathMeta,
+        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
+      );
+    }
+    if (data.containsKey('auto_sweep_surplus')) {
+      context.handle(
+        _autoSweepSurplusMeta,
+        autoSweepSurplus.isAcceptableOrUnknown(
+          data['auto_sweep_surplus']!,
+          _autoSweepSurplusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_enabled')) {
+      context.handle(
+        _reminderEnabledMeta,
+        reminderEnabled.isAcceptableOrUnknown(
+          data['reminder_enabled']!,
+          _reminderEnabledMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5299,6 +5367,18 @@ class $PocketsTable extends Pockets with TableInfo<$PocketsTable, PocketEntry> {
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      imagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_path'],
+      ),
+      autoSweepSurplus: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_sweep_surplus'],
+      )!,
+      reminderEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reminder_enabled'],
+      )!,
     );
   }
 
@@ -5324,6 +5404,9 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
   final DateTime? targetDate;
   final String? linkedWalletId;
   final String? notes;
+  final String? imagePath;
+  final bool autoSweepSurplus;
+  final bool reminderEnabled;
   const PocketEntry({
     required this.id,
     required this.createdAt,
@@ -5340,6 +5423,9 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
     this.targetDate,
     this.linkedWalletId,
     this.notes,
+    this.imagePath,
+    required this.autoSweepSurplus,
+    required this.reminderEnabled,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5369,6 +5455,11 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
+    if (!nullToAbsent || imagePath != null) {
+      map['image_path'] = Variable<String>(imagePath);
+    }
+    map['auto_sweep_surplus'] = Variable<bool>(autoSweepSurplus);
+    map['reminder_enabled'] = Variable<bool>(reminderEnabled);
     return map;
   }
 
@@ -5399,6 +5490,11 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      imagePath: imagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imagePath),
+      autoSweepSurplus: Value(autoSweepSurplus),
+      reminderEnabled: Value(reminderEnabled),
     );
   }
 
@@ -5423,6 +5519,9 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
       targetDate: serializer.fromJson<DateTime?>(json['targetDate']),
       linkedWalletId: serializer.fromJson<String?>(json['linkedWalletId']),
       notes: serializer.fromJson<String?>(json['notes']),
+      imagePath: serializer.fromJson<String?>(json['imagePath']),
+      autoSweepSurplus: serializer.fromJson<bool>(json['autoSweepSurplus']),
+      reminderEnabled: serializer.fromJson<bool>(json['reminderEnabled']),
     );
   }
   @override
@@ -5444,6 +5543,9 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
       'targetDate': serializer.toJson<DateTime?>(targetDate),
       'linkedWalletId': serializer.toJson<String?>(linkedWalletId),
       'notes': serializer.toJson<String?>(notes),
+      'imagePath': serializer.toJson<String?>(imagePath),
+      'autoSweepSurplus': serializer.toJson<bool>(autoSweepSurplus),
+      'reminderEnabled': serializer.toJson<bool>(reminderEnabled),
     };
   }
 
@@ -5463,6 +5565,9 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
     Value<DateTime?> targetDate = const Value.absent(),
     Value<String?> linkedWalletId = const Value.absent(),
     Value<String?> notes = const Value.absent(),
+    Value<String?> imagePath = const Value.absent(),
+    bool? autoSweepSurplus,
+    bool? reminderEnabled,
   }) => PocketEntry(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -5481,6 +5586,9 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
         ? linkedWalletId.value
         : this.linkedWalletId,
     notes: notes.present ? notes.value : this.notes,
+    imagePath: imagePath.present ? imagePath.value : this.imagePath,
+    autoSweepSurplus: autoSweepSurplus ?? this.autoSweepSurplus,
+    reminderEnabled: reminderEnabled ?? this.reminderEnabled,
   );
   PocketEntry copyWithCompanion(PocketsCompanion data) {
     return PocketEntry(
@@ -5507,6 +5615,13 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
           ? data.linkedWalletId.value
           : this.linkedWalletId,
       notes: data.notes.present ? data.notes.value : this.notes,
+      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      autoSweepSurplus: data.autoSweepSurplus.present
+          ? data.autoSweepSurplus.value
+          : this.autoSweepSurplus,
+      reminderEnabled: data.reminderEnabled.present
+          ? data.reminderEnabled.value
+          : this.reminderEnabled,
     );
   }
 
@@ -5527,7 +5642,10 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
           ..write('iconName: $iconName, ')
           ..write('targetDate: $targetDate, ')
           ..write('linkedWalletId: $linkedWalletId, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('autoSweepSurplus: $autoSweepSurplus, ')
+          ..write('reminderEnabled: $reminderEnabled')
           ..write(')'))
         .toString();
   }
@@ -5549,6 +5667,9 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
     targetDate,
     linkedWalletId,
     notes,
+    imagePath,
+    autoSweepSurplus,
+    reminderEnabled,
   );
   @override
   bool operator ==(Object other) =>
@@ -5568,7 +5689,10 @@ class PocketEntry extends DataClass implements Insertable<PocketEntry> {
           other.iconName == this.iconName &&
           other.targetDate == this.targetDate &&
           other.linkedWalletId == this.linkedWalletId &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.imagePath == this.imagePath &&
+          other.autoSweepSurplus == this.autoSweepSurplus &&
+          other.reminderEnabled == this.reminderEnabled);
 }
 
 class PocketsCompanion extends UpdateCompanion<PocketEntry> {
@@ -5587,6 +5711,9 @@ class PocketsCompanion extends UpdateCompanion<PocketEntry> {
   final Value<DateTime?> targetDate;
   final Value<String?> linkedWalletId;
   final Value<String?> notes;
+  final Value<String?> imagePath;
+  final Value<bool> autoSweepSurplus;
+  final Value<bool> reminderEnabled;
   final Value<int> rowid;
   const PocketsCompanion({
     this.id = const Value.absent(),
@@ -5604,6 +5731,9 @@ class PocketsCompanion extends UpdateCompanion<PocketEntry> {
     this.targetDate = const Value.absent(),
     this.linkedWalletId = const Value.absent(),
     this.notes = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.autoSweepSurplus = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PocketsCompanion.insert({
@@ -5622,6 +5752,9 @@ class PocketsCompanion extends UpdateCompanion<PocketEntry> {
     this.targetDate = const Value.absent(),
     this.linkedWalletId = const Value.absent(),
     this.notes = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.autoSweepSurplus = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -5643,6 +5776,9 @@ class PocketsCompanion extends UpdateCompanion<PocketEntry> {
     Expression<DateTime>? targetDate,
     Expression<String>? linkedWalletId,
     Expression<String>? notes,
+    Expression<String>? imagePath,
+    Expression<bool>? autoSweepSurplus,
+    Expression<bool>? reminderEnabled,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5661,6 +5797,9 @@ class PocketsCompanion extends UpdateCompanion<PocketEntry> {
       if (targetDate != null) 'target_date': targetDate,
       if (linkedWalletId != null) 'linked_wallet_id': linkedWalletId,
       if (notes != null) 'notes': notes,
+      if (imagePath != null) 'image_path': imagePath,
+      if (autoSweepSurplus != null) 'auto_sweep_surplus': autoSweepSurplus,
+      if (reminderEnabled != null) 'reminder_enabled': reminderEnabled,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5681,6 +5820,9 @@ class PocketsCompanion extends UpdateCompanion<PocketEntry> {
     Value<DateTime?>? targetDate,
     Value<String?>? linkedWalletId,
     Value<String?>? notes,
+    Value<String?>? imagePath,
+    Value<bool>? autoSweepSurplus,
+    Value<bool>? reminderEnabled,
     Value<int>? rowid,
   }) {
     return PocketsCompanion(
@@ -5699,6 +5841,9 @@ class PocketsCompanion extends UpdateCompanion<PocketEntry> {
       targetDate: targetDate ?? this.targetDate,
       linkedWalletId: linkedWalletId ?? this.linkedWalletId,
       notes: notes ?? this.notes,
+      imagePath: imagePath ?? this.imagePath,
+      autoSweepSurplus: autoSweepSurplus ?? this.autoSweepSurplus,
+      reminderEnabled: reminderEnabled ?? this.reminderEnabled,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5751,6 +5896,15 @@ class PocketsCompanion extends UpdateCompanion<PocketEntry> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (imagePath.present) {
+      map['image_path'] = Variable<String>(imagePath.value);
+    }
+    if (autoSweepSurplus.present) {
+      map['auto_sweep_surplus'] = Variable<bool>(autoSweepSurplus.value);
+    }
+    if (reminderEnabled.present) {
+      map['reminder_enabled'] = Variable<bool>(reminderEnabled.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5775,6 +5929,9 @@ class PocketsCompanion extends UpdateCompanion<PocketEntry> {
           ..write('targetDate: $targetDate, ')
           ..write('linkedWalletId: $linkedWalletId, ')
           ..write('notes: $notes, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('autoSweepSurplus: $autoSweepSurplus, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10489,6 +10646,9 @@ typedef $$PocketsTableCreateCompanionBuilder =
       Value<DateTime?> targetDate,
       Value<String?> linkedWalletId,
       Value<String?> notes,
+      Value<String?> imagePath,
+      Value<bool> autoSweepSurplus,
+      Value<bool> reminderEnabled,
       Value<int> rowid,
     });
 typedef $$PocketsTableUpdateCompanionBuilder =
@@ -10508,6 +10668,9 @@ typedef $$PocketsTableUpdateCompanionBuilder =
       Value<DateTime?> targetDate,
       Value<String?> linkedWalletId,
       Value<String?> notes,
+      Value<String?> imagePath,
+      Value<bool> autoSweepSurplus,
+      Value<bool> reminderEnabled,
       Value<int> rowid,
     });
 
@@ -10621,6 +10784,21 @@ class $$PocketsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoSweepSurplus => $composableBuilder(
+    column: $table.autoSweepSurplus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10745,6 +10923,21 @@ class $$PocketsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get autoSweepSurplus => $composableBuilder(
+    column: $table.autoSweepSurplus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProfilesTableOrderingComposer get profileId {
     final $$ProfilesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -10846,6 +11039,19 @@ class $$PocketsTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
+
+  GeneratedColumn<bool> get autoSweepSurplus => $composableBuilder(
+    column: $table.autoSweepSurplus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => column,
+  );
+
   $$ProfilesTableAnnotationComposer get profileId {
     final $$ProfilesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -10936,6 +11142,9 @@ class $$PocketsTableTableManager
                 Value<DateTime?> targetDate = const Value.absent(),
                 Value<String?> linkedWalletId = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
+                Value<bool> autoSweepSurplus = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PocketsCompanion(
                 id: id,
@@ -10953,6 +11162,9 @@ class $$PocketsTableTableManager
                 targetDate: targetDate,
                 linkedWalletId: linkedWalletId,
                 notes: notes,
+                imagePath: imagePath,
+                autoSweepSurplus: autoSweepSurplus,
+                reminderEnabled: reminderEnabled,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10972,6 +11184,9 @@ class $$PocketsTableTableManager
                 Value<DateTime?> targetDate = const Value.absent(),
                 Value<String?> linkedWalletId = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
+                Value<bool> autoSweepSurplus = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PocketsCompanion.insert(
                 id: id,
@@ -10989,6 +11204,9 @@ class $$PocketsTableTableManager
                 targetDate: targetDate,
                 linkedWalletId: linkedWalletId,
                 notes: notes,
+                imagePath: imagePath,
+                autoSweepSurplus: autoSweepSurplus,
+                reminderEnabled: reminderEnabled,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

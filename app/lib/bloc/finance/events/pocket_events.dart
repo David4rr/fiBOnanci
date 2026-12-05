@@ -10,6 +10,9 @@ class AddPocketEvent extends FinanceEvent {
   final DateTime? targetDate;
   final String? linkedWalletId;
   final String? notes;
+  final String? imagePath;
+  final bool autoSweepSurplus;
+  final bool reminderEnabled;
 
   const AddPocketEvent({
     required this.name,
@@ -21,6 +24,9 @@ class AddPocketEvent extends FinanceEvent {
     this.targetDate,
     this.linkedWalletId,
     this.notes,
+    this.imagePath,
+    this.autoSweepSurplus = false,
+    this.reminderEnabled = true,
   });
 }
 
@@ -34,6 +40,9 @@ class UpdatePocketEvent extends FinanceEvent {
   final DateTime? targetDate;
   final String? linkedWalletId;
   final String? notes;
+  final String? imagePath;
+  final bool autoSweepSurplus;
+  final bool reminderEnabled;
 
   const UpdatePocketEvent({
     required this.pocketId,
@@ -45,6 +54,9 @@ class UpdatePocketEvent extends FinanceEvent {
     this.targetDate,
     this.linkedWalletId,
     this.notes,
+    this.imagePath,
+    this.autoSweepSurplus = false,
+    this.reminderEnabled = true,
   });
 }
 
@@ -68,4 +80,10 @@ class TransferPocketFundsEvent extends FinanceEvent {
     required this.isDepositToPocket,
     this.notes,
   });
+}
+
+class TriggerDailySurplusSweepEvent extends FinanceEvent {
+  final DateTime? referenceDate;
+
+  const TriggerDailySurplusSweepEvent({this.referenceDate});
 }

@@ -7,6 +7,7 @@ import 'bloc/finance/finance_event.dart';
 import 'core/l10n/locale_notifier.dart';
 import 'core/notifications/in_app_notification_storage.dart';
 import 'core/storage/profile_preferences_storage.dart';
+import 'core/storage/voice_ai_settings_storage.dart';
 import 'data/database/app_database.dart';
 import 'data/repositories/finance_repository.dart';
 import 'l10n/app_localizations.dart';
@@ -21,6 +22,7 @@ void main() async {
   await initializeDateFormatting('id_ID', null);
   await initializeDateFormatting('en_US', null);
   await ProfilePreferencesStorage.load();
+  await VoiceAiSettingsStorage.load();
   await InAppNotificationStorage.init();
 
   final database = AppDatabase();

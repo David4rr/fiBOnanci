@@ -51,26 +51,20 @@ class ActivityCalendarMonthNavigator extends StatelessWidget {
             },
             behavior: HitTestBehavior.opaque,
             child: Center(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                  color: isSelected ? accent.withValues(alpha: 0.14) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: isSelected ? accent.withValues(alpha: 0.5) : Colors.transparent,
-                    width: 1.0,
-                  ),
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
                   style: TextStyle(
                     color: isSelected ? accent : AppColors.textMuted.withValues(alpha: 0.65),
-                    fontSize: isSelected ? 13.5 : 12.5,
+                    fontSize: isSelected ? 14 : 12.5,
                     fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
@@ -106,25 +100,14 @@ class ActivityCalendarStreakSummaryBar extends StatelessWidget {
                   isLit: hasStreak,
                 ),
                 const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: hasStreak ? accent.withValues(alpha: 0.14) : AppColors.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: hasStreak ? accent.withValues(alpha: 0.45) : AppColors.canvasBorderSubtle,
-                      width: 1.0,
-                    ),
-                  ),
-                  child: Text(
-                    '${report.currentStreak} Streak',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.tabularFigures.copyWith(
-                      color: hasStreak ? accent : AppColors.textMuted,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                    ),
+                Text(
+                  '${report.currentStreak} Streak',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.tabularFigures.copyWith(
+                    color: hasStreak ? accent : AppColors.textMuted,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
                   ),
                 ),
                 const SizedBox(height: 4),

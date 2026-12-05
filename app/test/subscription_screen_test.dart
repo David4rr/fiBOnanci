@@ -99,10 +99,12 @@ void main() {
       expect(find.text('Rekening Pembayaran'), findsOneWidget);
       expect(find.text('Metode Pembayaran'), findsOneWidget);
       expect(find.text('Tandai Sudah Lunas Bulan Ini'), findsOneWidget);
-      expect(find.text('Edit Tagihan'), findsOneWidget);
+      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
       expect(find.text('Hapus'), findsOneWidget);
 
       // Tap Tandai Sudah Lunas Bulan Ini
+      await tester.ensureVisible(find.text('Tandai Sudah Lunas Bulan Ini'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Tandai Sudah Lunas Bulan Ini'));
       await tester.pumpAndSettle();
 

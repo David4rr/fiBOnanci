@@ -40,6 +40,7 @@ class _TransactionModalState extends State<TransactionModal> {
   final _notesController = TextEditingController();
   String _type = 'expense';
   String? _selectedWalletId, _selectedDestinationWalletId, _selectedCategoryId, _selectedTargetProfileId;
+  bool _requireExplicitWallet = false;
   List<WalletEntry> _targetProfileWallets = const [];
 
   @override
@@ -62,16 +63,13 @@ class _TransactionModalState extends State<TransactionModal> {
   }
 
   @override
-  void dispose() {
-    _amountController.dispose();
-    _notesController.dispose();
-    super.dispose();
-  }
+  void dispose() { _amountController.dispose(); _notesController.dispose(); super.dispose(); }
 
   void _applyDraft(SmartTransactionDraft draft) {
     _type = draft.type;
     if (draft.amount != null && draft.amount! > 0) _amountController.text = NumberFormat.decimalPattern('id_ID').format(draft.amount!.round());
-    _selectedWalletId = draft.walletId ?? _selectedWalletId;
+    if (draft.walletId != null) { _selectedWalletId = draft.walletId; _requireExplicitWallet = false; }
+    else if (widget.initialWalletId == null) { _selectedWalletId = null; _requireExplicitWallet = true; }
     _selectedDestinationWalletId = draft.destinationWalletId ?? _selectedDestinationWalletId;
     _selectedCategoryId = draft.categoryId ?? _selectedCategoryId;
     if (draft.notes != null && draft.notes!.isNotEmpty) _notesController.text = draft.notes!;
@@ -104,9 +102,13 @@ class _TransactionModalState extends State<TransactionModal> {
   }
 
   void _onSave() {
-    final amount = AppCurrency.parseInputOf(context, _amountController.text);
-    if (amount <= 0 || _selectedWalletId == null || (_type != 'transfer' && _selectedCategoryId == null)) return;
     final l10n = AppL10n.of(context);
+    final amount = AppCurrency.parseInputOf(context, _amountController.text);
+    if (_selectedWalletId == null) {
+      AppSnackBar.showWarning(context, l10n.txSelectAccount);
+      return;
+    }
+    if (amount <= 0 || (_type != 'transfer' && _selectedCategoryId == null)) return;
     final state = context.read<FinanceBloc>().state;
     final isCross = _type == 'transfer' && _selectedTargetProfileId != null && _selectedTargetProfileId != state.profile.id;
     if (isCross && _selectedDestinationWalletId == null) {
@@ -136,9 +138,8 @@ class _TransactionModalState extends State<TransactionModal> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final state = context.watch<FinanceBloc>().state;
-    if (_selectedWalletId == null || !state.wallets.any((w) => w.id == _selectedWalletId)) {
-      _selectedWalletId = state.wallets.isNotEmpty ? state.wallets.first.id : null;
-    }
+    if (_selectedWalletId != null && !state.wallets.any((w) => w.id == _selectedWalletId)) _selectedWalletId = null;
+    if (!_requireExplicitWallet && _selectedWalletId == null && state.wallets.isNotEmpty) _selectedWalletId = state.wallets.first.id;
     final isCross = _type == 'transfer' && _selectedTargetProfileId != null && _selectedTargetProfileId != state.profile.id;
     final destWallets = isCross ? _targetProfileWallets : state.wallets.where((w) => w.id != _selectedWalletId).toList();
     if (_selectedDestinationWalletId == null || !destWallets.any((w) => w.id == _selectedDestinationWalletId)) {
@@ -163,8 +164,7 @@ class _TransactionModalState extends State<TransactionModal> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!widget.isInline)
-                TransactionModalHeaderView(type: _type, onClose: widget.onClose ?? () => Navigator.pop(context)),
+              if (!widget.isInline) TransactionModalHeaderView(type: _type, onClose: widget.onClose ?? () => Navigator.pop(context)),
               TransactionFormInputs(
                 type: _type,
                 onTypeChanged: (t) => setState(() {
@@ -173,22 +173,17 @@ class _TransactionModalState extends State<TransactionModal> {
                   _selectedCategoryId = cats.isNotEmpty ? cats.first.id : null;
                 }),
                 amountController: _amountController,
-                selectedWalletId: _selectedWalletId,
-                wallets: state.wallets,
-                onWalletChanged: (val) => setState(() => _selectedWalletId = val),
-                profiles: state.profiles,
-                currentProfile: state.profile,
+                selectedWalletId: _selectedWalletId, wallets: state.wallets,
+                onWalletChanged: (val) => setState(() { _selectedWalletId = val; _requireExplicitWallet = false; }),
+                profiles: state.profiles, currentProfile: state.profile,
                 selectedTargetProfileId: _selectedTargetProfileId ?? state.profile.id,
                 onTargetProfileChanged: (pId) => _handleTargetProfileChanged(pId, state.profile),
-                selectedDestinationWalletId: _selectedDestinationWalletId,
-                destWallets: destWallets,
+                selectedDestinationWalletId: _selectedDestinationWalletId, destWallets: destWallets,
                 onDestinationWalletChanged: (val) => setState(() => _selectedDestinationWalletId = val),
-                selectedCategoryId: _selectedCategoryId,
-                matchingCats: matchingCats,
+                selectedCategoryId: _selectedCategoryId, matchingCats: matchingCats,
                 onCategoryChanged: (val) => setState(() => _selectedCategoryId = val),
                 notesController: _notesController,
-                onCancel: widget.onClose ?? () => Navigator.pop(context),
-                onSave: _onSave,
+                onCancel: widget.onClose ?? () => Navigator.pop(context), onSave: _onSave,
               ),
             ],
           ),

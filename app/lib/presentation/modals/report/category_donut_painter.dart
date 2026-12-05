@@ -1,7 +1,32 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import 'category_donut_chart.dart';
+
+/// Smoothly interpolates between two slice lists by `categoryId`, growing new
+/// slices from 0, shrinking removed slices to 0, and morphing shared slices live.
+List<UnifiedDonutSlice> lerpDonutSlices(List<UnifiedDonutSlice> from, List<UnifiedDonutSlice> to, double t) {
+  if (t >= 1.0) return to;
+  if (t <= 0.0) return from;
+  final fromMap = {for (final s in from) s.categoryId: s};
+  final toMap = {for (final s in to) s.categoryId: s};
+  final ids = <String>[...to.map((s) => s.categoryId), for (final s in from) if (!toMap.containsKey(s.categoryId)) s.categoryId];
+  final result = <UnifiedDonutSlice>[];
+  for (final id in ids) {
+    final a = fromMap[id];
+    final b = toMap[id];
+    final amt = lerpDouble(a?.amount ?? 0.0, b?.amount ?? 0.0, t) ?? 0.0;
+    if (amt <= 0.01) continue;
+    final ref = b ?? a!;
+    final color = Color.lerp(a?.color ?? ref.color.withValues(alpha: 0.0), b?.color ?? ref.color.withValues(alpha: 0.0), t) ?? ref.color;
+    result.add(UnifiedDonutSlice(
+      categoryId: id, name: ref.name, amount: amt, percentage: b?.percentage ?? a?.percentage ?? 0.0,
+      txCount: ref.txCount, isIncome: ref.isIncome, color: color,
+    ));
+  }
+  return result;
+}
 
 class DonutRingPainter extends CustomPainter {
   final List<UnifiedDonutSlice> slices;
@@ -85,5 +110,5 @@ class DonutRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant DonutRingPainter old) =>
-      old.progress != progress || old.selectedIndex != selectedIndex || old.totalSliceSum != totalSliceSum;
+      old.progress != progress || old.selectedIndex != selectedIndex || old.totalSliceSum != totalSliceSum || old.slices != slices;
 }

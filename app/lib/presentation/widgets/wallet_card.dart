@@ -73,11 +73,11 @@ class WalletCard extends StatelessWidget {
         ),
         boxShadow: isLifted
             ? [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.55), blurRadius: 26, offset: const Offset(0, 14), spreadRadius: 2),
-                BoxShadow(color: config.backgroundColor.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6)),
+                BoxShadow(color: Colors.black.withValues(alpha: 0.24), blurRadius: 16, offset: const Offset(0, 8)),
+                BoxShadow(color: config.backgroundColor.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 3)),
               ]
             : [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 8), spreadRadius: 1),
+                BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 10, offset: const Offset(0, 4)),
               ],
       ),
       child: Stack(

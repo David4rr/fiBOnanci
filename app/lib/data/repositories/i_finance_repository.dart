@@ -120,6 +120,9 @@ abstract class FinanceRepository {
     String? linkedWalletId,
     String? notes,
     String? profileId,
+    String? imagePath,
+    bool autoSweepSurplus = false,
+    bool reminderEnabled = true,
   });
 
   Future<void> updatePocket({
@@ -132,6 +135,9 @@ abstract class FinanceRepository {
     DateTime? targetDate,
     String? linkedWalletId,
     String? notes,
+    String? imagePath,
+    bool autoSweepSurplus = false,
+    bool reminderEnabled = true,
   });
 
   Future<void> deletePocket(String pocketId);
@@ -176,19 +182,8 @@ abstract class FinanceRepository {
 
   Future<void> deleteProfile(String profileId);
   Future<void> setActiveProfile(String profileId);
-
-  Future<void> addCategory({
-    required String name,
-    required String type,
-    String iconName = 'category',
-    String colorHex = '#D4F442',
-  });
-  Future<void> updateCategory({
-    required String categoryId,
-    required String name,
-    required String iconName,
-    required String colorHex,
-  });
+  Future<void> addCategory({required String name, required String type, String iconName = 'category', String colorHex = '#D4F442'});
+  Future<void> updateCategory({required String categoryId, required String name, required String iconName, required String colorHex});
   Future<void> deleteCategory(String categoryId);
   Future<void> clearProfileTransactions(String profileId);
   Future<void> restoreJsonBackup(Map<String, dynamic> data);

@@ -75,6 +75,7 @@ class FinancialReportService {
 
     final filteredTxs = transactions.where((tx) {
       if (tx.isDeleted) return false;
+      if (tx.type == 'transfer') return false;
       if (tx.externalRef?.startsWith('pocket_') == true) return false;
       final d = tx.transactionDate.toLocal();
       if (customRange != null) {
@@ -109,15 +110,11 @@ class FinancialReportService {
         incCatSum[tx.categoryId] = (incCatSum[tx.categoryId] ?? 0.0) + tx.amount;
         incCatCount[tx.categoryId] = (incCatCount[tx.categoryId] ?? 0) + 1;
         walletInc[tx.walletId] = (walletInc[tx.walletId] ?? 0.0) + tx.amount;
-      } else if (tx.type == 'expense' || tx.type == 'transfer') {
+      } else if (tx.type == 'expense') {
         totalExpense += tx.amount;
         expCatSum[tx.categoryId] = (expCatSum[tx.categoryId] ?? 0.0) + tx.amount;
         expCatCount[tx.categoryId] = (expCatCount[tx.categoryId] ?? 0) + 1;
         walletExp[tx.walletId] = (walletExp[tx.walletId] ?? 0.0) + tx.amount;
-        if (tx.type == 'transfer' && tx.destinationWalletId != null) {
-          totalIncome += tx.amount;
-          walletInc[tx.destinationWalletId!] = (walletInc[tx.destinationWalletId!] ?? 0.0) + tx.amount;
-        }
       }
     }
 

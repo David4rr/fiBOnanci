@@ -34,7 +34,7 @@ class _InboxRemindersViewState extends State<InboxRemindersView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildFilterChips(allItems),
+            _buildFilterChips(),
             if (allItems.isNotEmpty) _buildActionsBar(context, unreadCount),
             Divider(height: 1, color: AppColors.canvasBorder),
             const SizedBox(height: 8),
@@ -60,13 +60,13 @@ class _InboxRemindersViewState extends State<InboxRemindersView> {
     );
   }
 
-  Widget _buildFilterChips(List<InAppNotificationItem> all) {
+  Widget _buildFilterChips() {
     final l10n = AppL10n.of(context);
     final categories = [
-      {'key': 'all', 'label': l10n.filterAll, 'count': all.length},
-      {'key': 'bill', 'label': l10n.navSubscriptions, 'count': all.where((i) => i.category == 'bill').length},
-      {'key': 'streak', 'label': l10n.inboxFilterWarning, 'count': all.where((i) => i.category == 'streak').length},
-      {'key': 'system', 'label': l10n.inboxFilterSystem, 'count': all.where((i) => i.category == 'system').length},
+      {'key': 'all', 'label': l10n.filterAll},
+      {'key': 'bill', 'label': l10n.navSubscriptions},
+      {'key': 'streak', 'label': l10n.inboxFilterWarning},
+      {'key': 'system', 'label': l10n.inboxFilterSystem},
     ];
 
     return SingleChildScrollView(
@@ -78,9 +78,9 @@ class _InboxRemindersViewState extends State<InboxRemindersView> {
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: AppChoiceChip(
-              label: '${cat['label']} (${cat['count']})',
+              label: cat['label']!,
               selected: isSelected,
-              onSelected: (_) => setState(() => _selectedCategory = cat['key'] as String),
+              onSelected: (_) => setState(() => _selectedCategory = cat['key']!),
             ),
           );
         }).toList(),

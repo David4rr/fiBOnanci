@@ -82,6 +82,8 @@ void main() {
           updatedAt: now,
           isSynced: false,
           isDeleted: false,
+          autoSweepSurplus: false,
+          reminderEnabled: true,
         ),
       );
 
@@ -273,6 +275,8 @@ void main() {
           updatedAt: now,
           isSynced: false,
           isDeleted: false,
+          autoSweepSurplus: false,
+          reminderEnabled: true,
         ),
       ];
 

@@ -14,6 +14,8 @@ class SmartTransactionDraft {
   final String? notes;
   final String rawText;
   final SmartInputSource source;
+  final double confidence;
+  final bool usedAiFallback;
 
   const SmartTransactionDraft({
     this.amount,
@@ -24,6 +26,8 @@ class SmartTransactionDraft {
     this.notes,
     required this.rawText,
     required this.source,
+    this.confidence = 1.0,
+    this.usedAiFallback = false,
   });
 
   bool get hasMeaningfulData =>

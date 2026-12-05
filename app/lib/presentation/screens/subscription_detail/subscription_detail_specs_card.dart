@@ -78,17 +78,6 @@ class SubscriptionDetailSpecsCard extends StatelessWidget {
               Divider(color: AppColors.canvasBorder, height: 20),
               _buildRow(l10n.subSpecCompletionDate, DateFormat('MMMM yyyy', l10n.localeName).format(subscription.deadlineDate!), Icons.event_available_rounded),
             ],
-            Divider(color: AppColors.canvasBorder, height: 20),
-            _buildRow(l10n.subSpecDueDate, DateFormat('d MMM yyyy', l10n.localeName).format(subscription.nextDueDate), Icons.calendar_today_rounded),
-          ] else ...[
-            Divider(color: AppColors.canvasBorder, height: 20),
-            _buildRow(l10n.subSpecBillingCycle, subscription.billingCycle == 'monthly' ? l10n.subSpecCycleMonthly : l10n.subSpecCycleYearly, Icons.repeat_rounded),
-            Divider(color: AppColors.canvasBorder, height: 20),
-            _buildRow(
-              l10n.subSpecDueDate,
-              '${DateFormat('d MMM yyyy', l10n.localeName).format(subscription.nextDueDate)} (${l10n.subSpecDueEveryDay(subscription.dueDay)})',
-              Icons.calendar_today_rounded,
-            ),
           ],
         ],
       ),

@@ -10,6 +10,7 @@ import android.os.Environment
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -20,7 +21,9 @@ class MainActivity : FlutterActivity() {
     private val METHOD_CHANNEL = "com.fibonanci.app/notification_service"
     private val EVENT_CHANNEL = "com.fibonanci.app/live_notifications"
     private val SMART_INPUT_CHANNEL = "com.fibonanci.app/smart_input"
+    private val LOCAL_LLM_CHANNEL = "com.fibonanci.app/local_llm"
     private lateinit var smartInputHelper: SmartInputHelper
+    private lateinit var localLlmHelper: LocalLlmHelper
     private var pendingAuthCallback: ((Boolean) -> Unit)? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -32,6 +35,17 @@ class MainActivity : FlutterActivity() {
         )
         ensureNotificationListenerBound()
         smartInputHelper = SmartInputHelper(this)
+        localLlmHelper = LocalLlmHelper(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LOCAL_LLM_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "generateResponse" -> {
+                    val modelPath = call.argument<String>("modelPath") ?: ""
+                    val prompt = call.argument<String>("prompt") ?: ""
+                    localLlmHelper.generateResponse(modelPath, prompt, result)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getDatabaseEncryptionKey" -> {
@@ -123,6 +137,53 @@ class MainActivity : FlutterActivity() {
                 "getDeviceAbi" -> {
                     val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
                     result.success(abi)
+                }
+                "sendReportEmail" -> {
+                    val toEmail = call.argument<String>("toEmail") ?: ""
+                    val subject = call.argument<String>("subject") ?: "Laporan Keuangan fiBOnanci"
+                    val body = call.argument<String>("body") ?: ""
+                    val filePath = call.argument<String>("filePath")
+                    try {
+                        if (filePath.isNullOrBlank()) {
+                            val mailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                                data = Uri.parse("mailto:${Uri.encode(toEmail)}")
+                                if (toEmail.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(toEmail))
+                                putExtra(Intent.EXTRA_SUBJECT, subject)
+                                putExtra(Intent.EXTRA_TEXT, body)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            if (mailIntent.resolveActivity(packageManager) != null) {
+                                startActivity(mailIntent)
+                                result.success(true)
+                            } else {
+                                result.success(false)
+                            }
+                        } else {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "message/rfc822"
+                                if (toEmail.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(toEmail))
+                                putExtra(Intent.EXTRA_SUBJECT, subject)
+                                putExtra(Intent.EXTRA_TEXT, body)
+                                val f = java.io.File(filePath)
+                                if (f.exists()) {
+                                    val uri = FileProvider.getUriForFile(
+                                        this@MainActivity,
+                                        "${applicationContext.packageName}.fileprovider",
+                                        f
+                                    )
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                            }
+                            val chooser = Intent.createChooser(intent, "Kirim via Email").apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(chooser)
+                            result.success(true)
+                        }
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
                 }
                 "openUrl" -> {
                     val url = call.argument<String>("url")

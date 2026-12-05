@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/l10n/locale_notifier.dart';
 import '../../../core/notifications/in_app_notification_storage.dart';
 import '../../theme/app_colors.dart';
+import 'spring_swipeable_card.dart';
 
 class InboxReminderCard extends StatelessWidget {
   final InAppNotificationItem item;
@@ -60,64 +61,33 @@ class InboxReminderCard extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Dismissible(
-          key: ValueKey('inbox_reminder_${item.id}'),
-          direction: DismissDirection.endToStart,
-          background: Container(
-            alignment: Alignment.centerRight,
-            padding: const EdgeInsets.only(right: 20),
-            color: const Color(0xFF261317),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  AppL10n.of(context).txDeleteConfirm,
-                  style: GoogleFonts.plusJakartaSans(
-                    color: AppColors.neoCoral,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.neoCoral.withValues(alpha: 0.20),
-                  ),
-                  child: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: AppColors.neoCoral,
-                    size: 18,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          onDismissed: (_) => onDelete(),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
+      child: SpringSwipeableCard(
+        key: ValueKey('inbox_reminder_${item.id}'),
+        accentColor: catColor,
+        allowRightSwipe: false,
+        rejectLabel: AppL10n.of(context).txDeleteConfirm,
+        onConfirmed: () {},
+        onRejected: onDelete,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: item.isRead
+                  ? AppColors.canvasCardSurface
+                  : AppColors.canvasCardSurface.withAlpha(240),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
                 color: item.isRead
-                    ? AppColors.canvasCardSurface
-                    : AppColors.canvasCardSurface.withAlpha(240),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: item.isRead
-                      ? AppColors.canvasBorder
-                      : AppColors.neoChartreuse.withAlpha(90),
-                  width: item.isRead ? 0.8 : 1.2,
-                ),
+                    ? AppColors.canvasBorder
+                    : AppColors.neoChartreuse.withAlpha(90),
+                width: item.isRead ? 0.8 : 1.2,
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                   Container(
                     width: 36,
                     height: 36,
@@ -187,7 +157,6 @@ class InboxReminderCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

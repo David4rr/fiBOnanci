@@ -7,12 +7,14 @@ import 'subscription_card.dart';
 class SubscriptionStackedDeck extends StatefulWidget {
   final List<SubscriptionEntry> subscriptions;
   final List<WalletEntry> wallets;
+  final int initialFocusIndex;
   final void Function(SubscriptionEntry, WalletEntry, int) onTapCard;
 
   const SubscriptionStackedDeck({
     super.key,
     required this.subscriptions,
     required this.wallets,
+    this.initialFocusIndex = 0,
     required this.onTapCard,
   });
 
@@ -30,6 +32,9 @@ class _SubscriptionStackedDeckState extends State<SubscriptionStackedDeck> with 
   @override
   void initState() {
     super.initState();
+    _currentPage = widget.subscriptions.isEmpty
+        ? 0.0
+        : widget.initialFocusIndex.clamp(0, widget.subscriptions.length - 1).toDouble();
     _animController = AnimationController(vsync: this);
     _animController.addListener(() {
       if (_snapAnimation != null) {
@@ -41,7 +46,10 @@ class _SubscriptionStackedDeckState extends State<SubscriptionStackedDeck> with 
   @override
   void didUpdateWidget(covariant SubscriptionStackedDeck oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.subscriptions.isNotEmpty && _currentPage >= widget.subscriptions.length) {
+    if (widget.subscriptions.isEmpty) return;
+    if (oldWidget.initialFocusIndex != widget.initialFocusIndex) {
+      _snapTo(widget.initialFocusIndex.clamp(0, widget.subscriptions.length - 1).toDouble());
+    } else if (_currentPage >= widget.subscriptions.length) {
       _snapTo((widget.subscriptions.length - 1).toDouble());
     }
   }

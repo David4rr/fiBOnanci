@@ -7,8 +7,8 @@ import '../../widgets/subscription_modal.dart';
 import '../../widgets/common/common_widgets.dart';
 import 'subscription_detail_pay_button.dart';
 
-/// Interactive action buttons for subscription detail modal:
-/// Mark as paid (with morph animation), edit subscription, and delete.
+/// Action area for subscription detail modal:
+/// Full-width Promo card, Pay CTA + Edit button row, and full-width SlideToDeleteButton.
 class SubscriptionDetailActions extends StatelessWidget {
   final SubscriptionEntry subscription;
   final WalletEntry wallet;
@@ -25,6 +25,29 @@ class SubscriptionDetailActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final isInstallment = subscription.isInstallment;
+    final editButton = SizedBox(
+      width: 52,
+      height: 52,
+      child: Tooltip(
+        message: isInstallment ? l10n.subEditInstallmentBtn : l10n.subEditBillBtn,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            padding: EdgeInsets.zero,
+            side: BorderSide(color: AppColors.canvasBorder),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+          onPressed: () {
+            if (onEdit != null) {
+              onEdit!();
+            } else {
+              Navigator.of(context).pop();
+              AddSubscriptionModal.show(context, subscription: subscription);
+            }
+          },
+          child: Icon(Icons.edit_outlined, size: 20, color: AppColors.textWhite),
+        ),
+      ),
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -34,42 +57,15 @@ class SubscriptionDetailActions extends StatelessWidget {
           SubscriptionDetailPayButton(
             subscription: subscription,
             wallet: wallet,
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: AppColors.canvasBorder),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              icon: Icon(Icons.edit_outlined, size: 18, color: AppColors.textWhite),
-              label: Text(
-                isInstallment ? l10n.subEditInstallmentBtn : l10n.subEditBillBtn,
-                style: TextStyle(color: AppColors.textWhite, fontWeight: FontWeight.bold),
-              ),
-              onPressed: () {
-                if (onEdit != null) {
-                  onEdit!();
-                } else {
-                  Navigator.of(context).pop();
-                  AddSubscriptionModal.show(context, subscription: subscription);
-                }
-              },
-            ),
+            trailingButton: editButton,
           ),
           const SizedBox(height: 10),
           SlideToDeleteButton(
             label: l10n.subDeleteBtn,
-            onSlideComplete: () => _handleDelete(context),
+            onSlideComplete: () => executeDeleteSubscription(context, subscription.id),
           ),
         ],
       ),
     );
-  }
-
-  void _handleDelete(BuildContext context) {
-    executeDeleteSubscription(context, subscription.id);
   }
 }

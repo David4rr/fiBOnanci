@@ -33,17 +33,17 @@ class NotificationBridge {
   static Future<bool> openPermissionSettings() async {
     try { return (await _methodChannel.invokeMethod<bool>('openPermissionSettings')) ?? false; } catch (_) { return false; }
   }
-
   static Future<void> openUrl(String url) async {
     try { await _methodChannel.invokeMethod('openUrl', {'url': url}); } catch (_) {}
   }
-
+  static Future<bool> sendEmail({required String toEmail, required String subject, required String body}) async {
+    try { return (await _methodChannel.invokeMethod<bool>('sendReportEmail', {'toEmail': toEmail, 'subject': subject, 'body': body})) ?? false; } catch (_) { return false; }
+  }
   static Future<bool> downloadApk(String url, {String? fileName}) async {
     try {
       return (await _methodChannel.invokeMethod<bool>('downloadApk', {'url': url, 'fileName': fileName})) ?? false;
     } catch (_) { return false; }
   }
-
   static Future<String?> getDeviceAbi() async {
     try { return await _methodChannel.invokeMethod<String>('getDeviceAbi'); } catch (_) { return null; }
   }

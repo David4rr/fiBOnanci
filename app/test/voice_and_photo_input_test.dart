@@ -86,7 +86,17 @@ KEMBALI           Rp  7.500
 
       expect(draft.amount, 42500);
       expect(draft.type, 'expense');
+      expect(draft.walletId, isNull);
       expect(draft.notes, 'INDOMARET CABANG SUDIRMAN');
+
+      final noWalletDraft = SmartTransactionParser.parse(
+        rawText: 'WARUNG KOPI\nTOTAL BAYAR Rp 25.000',
+        source: SmartInputSource.camera,
+        wallets: wallets,
+        categories: categories,
+      );
+      expect(noWalletDraft.amount, 25000);
+      expect(noWalletDraft.walletId, isNull);
       final cat = categories.firstWhere((c) => c.id == draft.categoryId);
       expect(cat.name, contains('Belanja'));
     });
@@ -141,6 +151,20 @@ TOTAL HARGA
         categories: categories,
       );
       expect(draft3.amount, 14000);
+
+      const receiptOcrTypos = '''
+WARUNG NUSANTARA
+TOTAL BAYAR       Rp 42.5OO
+''';
+      final draftTypo = SmartTransactionParser.parse(
+        rawText: receiptOcrTypos,
+        source: SmartInputSource.camera,
+        wallets: wallets,
+        categories: categories,
+      );
+      expect(draftTypo.amount, 42500);
+      expect(IndonesianAmountParser.parseReceiptAmount('TOTAL l4.000'), 14000);
+      expect(IndonesianAmountParser.parseReceiptAmount('TOTAL 1O.000'), 10000);
     });
 
     test('parses voice expense, income, and inter-wallet transfer accurately', () {
@@ -189,7 +213,7 @@ TOTAL HARGA
       expect(draft.type, 'income');
       final bcaWallet = wallets.firstWhere((w) => w.id == draft.walletId);
       expect(bcaWallet.name.toLowerCase(), contains('bca'));
-      expect(draft.notes, 'Pemasukan ${bcaWallet.name}');
+      expect(draft.notes, isNull);
       final draftDapat = SmartTransactionParser.parse(
         rawText: 'saya dapat 5000 di rekening bca',
         source: SmartInputSource.voice,
@@ -244,6 +268,78 @@ TOTAL HARGA
       expect(topUpTransfer.type, 'transfer');
       expect(topUpTransfer.walletId, bcaWallet.id);
       expect(topUpTransfer.destinationWalletId, ovoWallet.id);
+    });
+
+    test('separates transaction type, cash wallet ("kas tunai"), and explicit/contextual notes cleanly', () {
+      final cashWallet = wallets.first.copyWith(
+        id: 'wallet_kas_tunai',
+        name: 'Kas Tunai',
+        balance: 500000,
+      );
+      final updatedWallets = [...wallets, cashWallet];
+      final bcaWallet = updatedWallets.firstWhere((w) => w.name.toLowerCase().contains('bca'));
+
+      // 1. Type + Amount + Cash Wallet with NO note -> notes must be null
+      final plainCash = SmartTransactionParser.parse(
+        rawText: 'pengeluaran 100.000 kas tunai',
+        source: SmartInputSource.voice,
+        wallets: updatedWallets,
+        categories: categories,
+      );
+      expect(plainCash.type, 'expense');
+      expect(plainCash.amount, 100000);
+      expect(plainCash.walletId, cashWallet.id);
+      expect(plainCash.notes, isNull);
+
+      // 2. Spoken "tunai" / "cash" still resolves to Kas Tunai
+      final shortCash = SmartTransactionParser.parse(
+        rawText: 'pengeluaran 25rb tunai buat beli bensin',
+        source: SmartInputSource.voice,
+        wallets: updatedWallets,
+        categories: categories,
+      );
+      expect(shortCash.type, 'expense');
+      expect(shortCash.amount, 25000);
+      expect(shortCash.walletId, cashWallet.id);
+      expect(shortCash.notes, 'Beli bensin');
+
+      // 3. Explicit note marker ("catatan ...") isolates note from wallet matching
+      final explicitNote = SmartTransactionParser.parse(
+        rawText: 'pengeluaran 75rb kas tunai catatan bayar parkir di bca',
+        source: SmartInputSource.voice,
+        wallets: updatedWallets,
+        categories: categories,
+      );
+      expect(explicitNote.type, 'expense');
+      expect(explicitNote.amount, 75000);
+      expect(explicitNote.walletId, cashWallet.id);
+      expect(explicitNote.notes, 'Bayar parkir di bca');
+
+      // 4. Direct transfer without "dari" ("pindah saldo kas tunai ke bca 200rb")
+      final directTransfer = SmartTransactionParser.parse(
+        rawText: 'pindah saldo kas tunai ke bca 200rb',
+        source: SmartInputSource.voice,
+        wallets: updatedWallets,
+        categories: categories,
+      );
+      expect(directTransfer.type, 'transfer');
+      expect(directTransfer.amount, 200000);
+      expect(directTransfer.walletId, cashWallet.id);
+      expect(directTransfer.destinationWalletId, bcaWallet.id);
+      expect(directTransfer.notes, isNull);
+
+      // 5. Substring safety: "sablon" must not false-match "blu"
+      final substringSafe = SmartTransactionParser.parse(
+        rawText: 'beli sablon kaos 50rb',
+        source: SmartInputSource.voice,
+        wallets: updatedWallets,
+        categories: categories,
+        preferredWalletId: cashWallet.id,
+      );
+      expect(substringSafe.type, 'expense');
+      expect(substringSafe.amount, 50000);
+      expect(substringSafe.walletId, cashWallet.id);
+      expect(substringSafe.notes, 'Beli sablon kaos');
     });
   });
 
@@ -322,6 +418,41 @@ TOTAL HARGA
       await tester.pumpAndSettle();
       expect(find.text('Catat Transaksi'), findsOneWidget);
       expect(find.text('65.000'), findsOneWidget);
+
+      await db.close();
+    });
+
+    testWidgets('Photo OCR without wallet mention requires explicit wallet selection before saving', (tester) async {
+      tester.view.physicalSize = const Size(400 * 2, 950 * 2);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final db = AppDatabase(NativeDatabase.memory());
+      await db.select(db.wallets).get();
+      final repo = DriftFinanceRepository(db);
+
+      SmartInputBridge.testPhotoOcrOverride = (source) async =>
+          'WARUNG KOPI\nTOTAL BAYAR Rp 25.000';
+
+      await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('quick_input_photo_tile')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('25.000'), findsOneWidget);
+      expect(find.text('Pilih Rekening'), findsOneWidget);
+
+      // Tapping Simpan without selecting a wallet must NOT persist transaction
+      await tester.tap(find.text('Simpan Transaksi'));
+      await tester.pumpAndSettle();
+      final txs = await db.select(db.transactions).get();
+      expect(txs.any((t) => t.amount == 25000 && t.notes == 'WARUNG KOPI'), isFalse);
 
       await db.close();
     });

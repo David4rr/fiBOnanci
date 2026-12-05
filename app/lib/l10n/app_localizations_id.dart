@@ -2411,4 +2411,203 @@ class AppLocalizationsId extends AppLocalizations {
   String pocketErrPocketInsufficient(String balance) {
     return 'Saldo kantong tidak cukup ($balance)';
   }
+
+  @override
+  String get settingsRouteVoiceAiTitle => 'AI Smart Voice';
+
+  @override
+  String get settingsRouteVoiceAiSub =>
+      'Pilih Local LLM offline atau Gemini API Key';
+
+  @override
+  String get settingsVoiceAiActiveLocal => 'Aktif (Local)';
+
+  @override
+  String get settingsVoiceAiActiveGemini => 'Aktif (Gemini)';
+
+  @override
+  String get settingsVoiceAiOffline => 'Offline';
+
+  @override
+  String get settingsVoiceAiEnable => 'Aktifkan AI Fallback';
+
+  @override
+  String get settingsVoiceAiModeLocal => 'Local LLM (Offline)';
+
+  @override
+  String get settingsVoiceAiModeApi => 'API Key (Gemini)';
+
+  @override
+  String get settingsVoiceAiApiKeyLabel => 'Gemini API Key';
+
+  @override
+  String get settingsVoiceAiSaveBtn => 'Simpan Konfigurasi';
+
+  @override
+  String get settingsVoiceAiSaving => 'Menyimpan...';
+
+  @override
+  String get settingsVoiceAiErrKeyTitle => 'API Key Kosong';
+
+  @override
+  String get settingsVoiceAiErrKeyMsg =>
+      'Masukkan Gemini API Key terlebih dahulu.';
+
+  @override
+  String get settingsVoiceAiErrModelTitle => 'Model Belum Ada';
+
+  @override
+  String get settingsVoiceAiErrModelMsg =>
+      'Unduh atau pilih file model Local LLM terlebih dahulu.';
+
+  @override
+  String get settingsVoiceAiSavedActive => 'AI Smart Voice Aktif';
+
+  @override
+  String get settingsVoiceAiSavedOff => 'AI Smart Voice Nonaktif';
+
+  @override
+  String get settingsVoiceAiSavedLocalMsg => 'Menggunakan Local LLM offline.';
+
+  @override
+  String get settingsVoiceAiSavedApiMsg => 'Menggunakan Gemini Flash API.';
+
+  @override
+  String get settingsVoiceAiSavedOffMsg =>
+      'Hanya parser offline Tier 1 yang digunakan.';
+
+  @override
+  String get settingsVoiceAiHint =>
+      'Tier 1 (Fuzzy & Fonetik) selalu berjalan 100% offline. Tier 2 hanya dipanggil saat tingkat keyakinan parser offline rendah (< 75%).';
+
+  @override
+  String get settingsVoiceAiNoModel => 'Belum ada model terpasang';
+
+  @override
+  String settingsVoiceAiModelReadySub(String sizeMb) {
+    return 'Terpasang ($sizeMb MB) • 100% Offline';
+  }
+
+  @override
+  String get settingsVoiceAiModelEmptySub =>
+      'Pilih preset untuk unduh atau impor file .task/.bin';
+
+  @override
+  String get settingsVoiceAiPresetHeader =>
+      'Pilih Model Ringan (MediaPipe .task)';
+
+  @override
+  String get settingsVoiceAiUrlLabel => 'URL Download Model (.task / .bin)';
+
+  @override
+  String get settingsVoiceAiConnecting => 'Menghubungkan...';
+
+  @override
+  String get settingsVoiceAiDownloadBtn => 'Unduh Model';
+
+  @override
+  String get settingsVoiceAiPickFileBtn => 'Pilih File';
+
+  @override
+  String get settingsVoiceAiCancelBtn => 'Batal';
+
+  @override
+  String get settingsVoiceAiDownloadDoneTitle => 'Model Siap';
+
+  @override
+  String settingsVoiceAiDownloadDoneMsg(String name) {
+    return '$name berhasil diunduh.';
+  }
+
+  @override
+  String get settingsVoiceAiDownloadErrTitle => 'Gagal Mengunduh';
+
+  @override
+  String get settingsVoiceAiDownloadErrMsg =>
+      'Periksa koneksi atau URL model (.task / .bin), atau impor file langsung dari HP.';
+
+  @override
+  String get settingsVoiceAiImportedTitle => 'Model Diimpor';
+
+  @override
+  String get pocketWishAddPhoto => 'Tambah Foto Impian (Opsional)';
+
+  @override
+  String get pocketWishChangePhoto => 'Ganti';
+
+  @override
+  String get pocketWishRemovePhoto => 'Hapus';
+
+  @override
+  String get pocketAutoSweepTitle =>
+      'Otomatis Masukkan Sisa Kuota Harian (Bagi Rata)';
+
+  @override
+  String get pocketAutoSweepSub =>
+      'Sisa kuota Safe-to-Spend kemarin dialokasikan otomatis';
+
+  @override
+  String get pocketReminderTitle => 'Pengingat Progres Tabungan';
+
+  @override
+  String get pocketReminderSub =>
+      'Kirim notifikasi saat celengan terisi otomatis';
+
+  @override
+  String get pocketAutoSweepBadge => 'Auto';
+
+  @override
+  String get pocketAutoSweepActiveBadge => 'Auto-Sweep Aktif';
+
+  @override
+  String pocketGoalReachedMsg(String name) {
+    return 'Target Tercapai! Impian \"$name\" sudah 100% terkumpul.';
+  }
+
+  @override
+  String get pocketEditBtn => 'Edit Celengan & Auto-Sweep';
+
+  @override
+  String get pocketSaveChangesBtn => 'Simpan Perubahan';
+
+  @override
+  String get pocketSweepNotifTitle => 'Celengan Impian Terisi Otomatis';
+
+  @override
+  String pocketSweepNotifBody(String summary) {
+    return 'Sisa kuota harian dialokasikan ke: $summary.';
+  }
+
+  @override
+  String get aboutReportBugTitle => 'Laporkan Bug / Kontak';
+
+  @override
+  String aboutReportBugCopied(String email) {
+    return 'Email disalin: $email';
+  }
+
+  @override
+  String get bugReportModalTitle => 'Laporkan Bug';
+
+  @override
+  String get bugReportSubjectLabel => 'Judul / Ringkasan';
+
+  @override
+  String get bugReportSubjectHint => 'Contoh: Saldo tidak sinkron';
+
+  @override
+  String get bugReportDescLabel => 'Detail Masalah';
+
+  @override
+  String get bugReportDescHint => 'Jelaskan bug atau langkah kejadiannya...';
+
+  @override
+  String get bugReportDescRequired => 'Tuliskan detail masalah terlebih dahulu';
+
+  @override
+  String get bugReportDeviceInfoNote =>
+      'Versi aplikasi & info perangkat akan disertakan otomatis.';
+
+  @override
+  String get bugReportSendBtn => 'Kirim via Email';
 }

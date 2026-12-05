@@ -18,6 +18,9 @@ mixin DriftPocketRepository on DriftRepoBase {
     String? linkedWalletId,
     String? notes,
     String? profileId,
+    String? imagePath,
+    bool autoSweepSurplus = false,
+    bool reminderEnabled = true,
   }) async {
     return db.transaction(() async {
       final now = DateTime.now().toUtc();
@@ -46,6 +49,9 @@ mixin DriftPocketRepository on DriftRepoBase {
           targetDate: drift.Value(targetDate),
           linkedWalletId: drift.Value(effectiveWalletId),
           notes: drift.Value(notes),
+          imagePath: drift.Value(imagePath),
+          autoSweepSurplus: drift.Value(autoSweepSurplus),
+          reminderEnabled: drift.Value(reminderEnabled),
           createdAt: drift.Value(now),
           updatedAt: drift.Value(now),
         ),
@@ -92,6 +98,9 @@ mixin DriftPocketRepository on DriftRepoBase {
     DateTime? targetDate,
     String? linkedWalletId,
     String? notes,
+    String? imagePath,
+    bool autoSweepSurplus = false,
+    bool reminderEnabled = true,
   }) {
     final now = DateTime.now().toUtc();
     return db.updatePocket(
@@ -105,6 +114,9 @@ mixin DriftPocketRepository on DriftRepoBase {
         targetDate: drift.Value(targetDate),
         linkedWalletId: drift.Value(linkedWalletId),
         notes: drift.Value(notes),
+        imagePath: drift.Value(imagePath),
+        autoSweepSurplus: drift.Value(autoSweepSurplus),
+        reminderEnabled: drift.Value(reminderEnabled),
         updatedAt: drift.Value(now),
         isSynced: const drift.Value(false),
       ),

@@ -2409,4 +2409,203 @@ class AppLocalizationsEn extends AppLocalizations {
   String pocketErrPocketInsufficient(String balance) {
     return 'Pocket balance is insufficient ($balance)';
   }
+
+  @override
+  String get settingsRouteVoiceAiTitle => 'AI Smart Voice';
+
+  @override
+  String get settingsRouteVoiceAiSub =>
+      'Choose offline Local LLM or Gemini API Key';
+
+  @override
+  String get settingsVoiceAiActiveLocal => 'Active (Local)';
+
+  @override
+  String get settingsVoiceAiActiveGemini => 'Active (Gemini)';
+
+  @override
+  String get settingsVoiceAiOffline => 'Offline';
+
+  @override
+  String get settingsVoiceAiEnable => 'Enable AI Fallback';
+
+  @override
+  String get settingsVoiceAiModeLocal => 'Local LLM (Offline)';
+
+  @override
+  String get settingsVoiceAiModeApi => 'API Key (Gemini)';
+
+  @override
+  String get settingsVoiceAiApiKeyLabel => 'Gemini API Key';
+
+  @override
+  String get settingsVoiceAiSaveBtn => 'Save Configuration';
+
+  @override
+  String get settingsVoiceAiSaving => 'Saving...';
+
+  @override
+  String get settingsVoiceAiErrKeyTitle => 'API Key Empty';
+
+  @override
+  String get settingsVoiceAiErrKeyMsg =>
+      'Please enter your Gemini API Key first.';
+
+  @override
+  String get settingsVoiceAiErrModelTitle => 'No Model Found';
+
+  @override
+  String get settingsVoiceAiErrModelMsg =>
+      'Download or pick a Local LLM model file first.';
+
+  @override
+  String get settingsVoiceAiSavedActive => 'AI Smart Voice Active';
+
+  @override
+  String get settingsVoiceAiSavedOff => 'AI Smart Voice Disabled';
+
+  @override
+  String get settingsVoiceAiSavedLocalMsg => 'Using offline Local LLM.';
+
+  @override
+  String get settingsVoiceAiSavedApiMsg => 'Using Gemini Flash API.';
+
+  @override
+  String get settingsVoiceAiSavedOffMsg =>
+      'Only Tier-1 offline parser is used.';
+
+  @override
+  String get settingsVoiceAiHint =>
+      'Tier 1 (Fuzzy & Phonetic) always runs 100% offline. Tier 2 is only invoked when offline parser confidence is low (< 75%).';
+
+  @override
+  String get settingsVoiceAiNoModel => 'No model installed';
+
+  @override
+  String settingsVoiceAiModelReadySub(String sizeMb) {
+    return 'Installed ($sizeMb MB) • 100% Offline';
+  }
+
+  @override
+  String get settingsVoiceAiModelEmptySub =>
+      'Select a preset to download or import a .task/.bin file';
+
+  @override
+  String get settingsVoiceAiPresetHeader =>
+      'Select Lightweight Model (MediaPipe .task)';
+
+  @override
+  String get settingsVoiceAiUrlLabel => 'Model Download URL (.task / .bin)';
+
+  @override
+  String get settingsVoiceAiConnecting => 'Connecting...';
+
+  @override
+  String get settingsVoiceAiDownloadBtn => 'Download Model';
+
+  @override
+  String get settingsVoiceAiPickFileBtn => 'Pick File';
+
+  @override
+  String get settingsVoiceAiCancelBtn => 'Cancel';
+
+  @override
+  String get settingsVoiceAiDownloadDoneTitle => 'Model Ready';
+
+  @override
+  String settingsVoiceAiDownloadDoneMsg(String name) {
+    return '$name downloaded successfully.';
+  }
+
+  @override
+  String get settingsVoiceAiDownloadErrTitle => 'Download Failed';
+
+  @override
+  String get settingsVoiceAiDownloadErrMsg =>
+      'Check connection or model URL (.task / .bin), or import a file from device.';
+
+  @override
+  String get settingsVoiceAiImportedTitle => 'Model Imported';
+
+  @override
+  String get pocketWishAddPhoto => 'Add Wishlist Photo (Optional)';
+
+  @override
+  String get pocketWishChangePhoto => 'Change';
+
+  @override
+  String get pocketWishRemovePhoto => 'Remove';
+
+  @override
+  String get pocketAutoSweepTitle =>
+      'Auto-Sweep Daily Quota Surplus (Equal Split)';
+
+  @override
+  String get pocketAutoSweepSub =>
+      'Yesterday\'s leftover Safe-to-Spend quota is allocated automatically';
+
+  @override
+  String get pocketReminderTitle => 'Savings Progress Reminder';
+
+  @override
+  String get pocketReminderSub =>
+      'Send notification when pocket is auto-funded';
+
+  @override
+  String get pocketAutoSweepBadge => 'Auto';
+
+  @override
+  String get pocketAutoSweepActiveBadge => 'Auto-Sweep Active';
+
+  @override
+  String pocketGoalReachedMsg(String name) {
+    return 'Target Reached! Wish \"$name\" is 100% funded.';
+  }
+
+  @override
+  String get pocketEditBtn => 'Edit Pocket & Auto-Sweep';
+
+  @override
+  String get pocketSaveChangesBtn => 'Save Changes';
+
+  @override
+  String get pocketSweepNotifTitle => 'Wishlist Pocket Auto-Funded';
+
+  @override
+  String pocketSweepNotifBody(String summary) {
+    return 'Daily quota surplus allocated to: $summary.';
+  }
+
+  @override
+  String get aboutReportBugTitle => 'Report a Bug / Contact';
+
+  @override
+  String aboutReportBugCopied(String email) {
+    return 'Email copied: $email';
+  }
+
+  @override
+  String get bugReportModalTitle => 'Report a Bug';
+
+  @override
+  String get bugReportSubjectLabel => 'Subject / Summary';
+
+  @override
+  String get bugReportSubjectHint => 'e.g. Balance not syncing';
+
+  @override
+  String get bugReportDescLabel => 'Issue Details';
+
+  @override
+  String get bugReportDescHint => 'Describe the bug or steps to reproduce...';
+
+  @override
+  String get bugReportDescRequired => 'Please describe the issue first';
+
+  @override
+  String get bugReportDeviceInfoNote =>
+      'App version & device info will be included automatically.';
+
+  @override
+  String get bugReportSendBtn => 'Send via Email';
 }

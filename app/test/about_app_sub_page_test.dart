@@ -42,7 +42,7 @@ void main() {
       // Hero Brand
       expect(find.text('fiBOnanci'), findsOneWidget);
       expect(find.text('Smart Offline-First Finance Intelligence'), findsOneWidget);
-      expect(find.text('v${AppUpdateService.currentVersion} • Build 6'), findsOneWidget);
+      expect(find.text('v${AppUpdateService.currentVersion} • Build 7'), findsOneWidget);
 
       // Section Headers
       expect(find.text('STATUS & PEMBARUAN APLIKASI'), findsOneWidget);

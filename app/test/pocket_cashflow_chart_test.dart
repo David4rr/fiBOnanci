@@ -26,6 +26,8 @@ void main() {
     updatedAt: DateTime(2026, 1, 1),
     isSynced: false,
     isDeleted: false,
+    autoSweepSurplus: false,
+    reminderEnabled: true,
   );
 
   testWidgets('PocketCashflowChart renders empty state baseline with Arus Kas label', (tester) async {
@@ -173,6 +175,8 @@ void main() {
       updatedAt: DateTime(2026, 1, 1),
       isSynced: false,
       isDeleted: false,
+      autoSweepSurplus: false,
+      reminderEnabled: true,
     );
 
     final now = DateTime.now();

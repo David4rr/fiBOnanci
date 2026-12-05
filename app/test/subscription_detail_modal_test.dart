@@ -91,16 +91,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap Netflix card
+      // Bring Netflix card to front and tap it
+      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, -160));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Netflix 4K Ultra'));
       await tester.pumpAndSettle();
 
       // Verify full-screen modal content
       expect(find.byType(SubscriptionDetailScreen), findsOneWidget);
       expect(find.text('Detail Tagihan'), findsOneWidget);
-      expect(find.text('Siklus Tagihan'), findsOneWidget);
-      expect(find.text('Bulanan'), findsOneWidget);
-      expect(find.textContaining('Setiap tanggal 20'), findsOneWidget);
       expect(find.text('Auto-Deduct Aktif'), findsOneWidget);
       expect(find.text('Tandai Sudah Lunas Bulan Ini'), findsOneWidget);
 
@@ -133,7 +132,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Drag to bring iPhone installment card to focus, then tap
-      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, -260));
+      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, 260));
       await tester.pumpAndSettle();
       await tester.tap(find.text('iPhone 16 Pro Max Cicilan'));
       await tester.pumpAndSettle();
@@ -178,7 +177,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Find selected card in deck before tapping
+      // Bring Netflix card to front
+      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, -160));
+      await tester.pumpAndSettle();
+
       // Find Netflix card in deck before tapping
       final deckCardFinder = find.descendant(
         of: find.byType(SubscriptionStackedDeck),
@@ -187,7 +189,9 @@ void main() {
       final deckCardWidget = tester.widget<SubscriptionCard>(deckCardFinder);
       expect(deckCardWidget.subscription.title, 'Netflix 4K Ultra');
 
-      // Tap Netflix card
+      // Bring Netflix card to front and tap it
+      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, -160));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Netflix 4K Ultra'));
       await tester.pumpAndSettle();
 
@@ -231,20 +235,24 @@ void main() {
       await tester.pumpAndSettle();
 
       // Drag to bring iPhone installment card to focus, then tap
-      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, -260));
+      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, 260));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, 260));
       await tester.pumpAndSettle();
       await tester.tap(find.text('iPhone 16 Pro Max Cicilan'));
       await tester.pumpAndSettle();
       // Verify Detail Cicilan view is active
       expect(find.text('Detail Cicilan'), findsOneWidget);
-      expect(find.text('Edit Cicilan'), findsOneWidget);
+      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
       expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
 
       // Verify only 1 SubscriptionDetailScreen exists (no multiple modals)
       expect(find.byType(SubscriptionDetailScreen), findsOneWidget);
 
-      // Tap Edit Cicilan
-      await tester.tap(find.text('Edit Cicilan'));
+      // Tap Edit Cicilan icon button
+      await tester.ensureVisible(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.edit_outlined));
       await tester.pumpAndSettle();
 
       // View slid left to edit tab without spawning a new modal route
@@ -265,7 +273,7 @@ void main() {
       // View slid back to installment details
       expect(find.text('Detail Cicilan'), findsOneWidget);
       expect(find.text('iPhone 16 Pro Max Cicilan'), findsNWidgets(2));
-      expect(find.text('Edit Cicilan'), findsOneWidget);
+      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
 
       // Arrow icon has flipped back to point down
       expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
@@ -297,7 +305,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap Netflix card
+      // Bring Netflix card to front and tap it
+      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, -160));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Netflix 4K Ultra'));
       await tester.pumpAndSettle();
 
@@ -305,6 +315,8 @@ void main() {
       expect(find.text('Tandai Sudah Lunas Bulan Ini'), findsOneWidget);
 
       // Tap Tandai Sudah Lunas Bulan Ini
+      await tester.ensureVisible(find.text('Tandai Sudah Lunas Bulan Ini'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Tandai Sudah Lunas Bulan Ini'));
       // Pump 100ms: animation has started, morph state is active, modal is NOT closed immediately
       await tester.pump(const Duration(milliseconds: 100));
@@ -346,13 +358,17 @@ void main() {
       );
       await tester.pumpAndSettle();
       // Drag to bring iPhone installment card to focus, then tap
-      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, -260));
+      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, 260));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, 260));
       await tester.pumpAndSettle();
       await tester.tap(find.text('iPhone 16 Pro Max Cicilan'));
       await tester.pumpAndSettle();
 
-      // Tap Edit Cicilan to slide to edit tab
-      await tester.tap(find.text('Edit Cicilan'));
+      // Tap Edit Cicilan icon button to slide to edit tab
+      await tester.ensureVisible(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.edit_outlined));
       await tester.pumpAndSettle();
 
       // SlideToDeleteButton is present
@@ -360,6 +376,8 @@ void main() {
       expect(find.text('Hapus Cicilan Ini'), findsOneWidget);
 
       // Slide from left to right
+      await tester.ensureVisible(find.byType(SlideToDeleteButton));
+      await tester.pumpAndSettle();
       await tester.drag(find.byType(SlideToDeleteButton), const Offset(320, 0));
       await tester.pumpAndSettle();
 
@@ -387,7 +405,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap Netflix card to open detail view (Tab 0)
+      // Bring Netflix card to front and tap to open detail view (Tab 0)
+      await tester.drag(find.byType(SubscriptionStackedDeck), const Offset(0, -160));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Netflix 4K Ultra'));
       await tester.pumpAndSettle();
 
@@ -396,6 +416,8 @@ void main() {
       expect(find.text('Hapus'), findsOneWidget);
 
       // Slide from left to right to trigger delete
+      await tester.ensureVisible(find.byType(SlideToDeleteButton));
+      await tester.pumpAndSettle();
       await tester.drag(find.byType(SlideToDeleteButton), const Offset(320, 0));
       await tester.pumpAndSettle();
 
