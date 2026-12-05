@@ -105,7 +105,7 @@ class _ProfileCardCarouselState extends State<ProfileCardCarousel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: 304.0 * textScale,
+          height: 292.0 * textScale,
           child: NotificationListener<ScrollNotification>(
             onNotification: (notification) {
               if (notification is ScrollStartNotification && notification.dragDetails != null) {

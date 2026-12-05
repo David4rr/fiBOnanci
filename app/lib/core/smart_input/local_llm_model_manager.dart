@@ -10,6 +10,8 @@ class LocalLlmPreset {
   final String sizeLabel;
   final String fileName;
   final String defaultUrl;
+  final int minRamMb;
+  final int requiredStorageMb;
 
   const LocalLlmPreset({
     required this.id,
@@ -17,25 +19,33 @@ class LocalLlmPreset {
     required this.sizeLabel,
     required this.fileName,
     required this.defaultUrl,
+    required this.minRamMb,
+    required this.requiredStorageMb,
   });
 }
 
 /// Manages local MediaPipe `.task` / `.bin` LLM model downloads & storage.
 class LocalLlmModelManager {
+  static String? lastDownloadError;
+
   static const List<LocalLlmPreset> presets = [
     LocalLlmPreset(
       id: 'qwen25_05b',
       name: 'Qwen 2.5 0.5B Instruct (Ringan)',
-      sizeLabel: '~400 MB',
-      fileName: 'qwen2.5-0.5b-instruct-q4.task',
+      sizeLabel: '~580 MB',
+      fileName: 'qwen2.5-0.5b-instruct-q8.task',
       defaultUrl: 'https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task',
+      minRamMb: 3600,
+      requiredStorageMb: 750,
     ),
     LocalLlmPreset(
-      id: 'gemma3_1b',
-      name: 'Gemma 3 1B IT (Akurat)',
-      sizeLabel: '~550 MB',
-      fileName: 'gemma3-1b-it-int4.task',
-      defaultUrl: 'https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.task',
+      id: 'qwen25_15b',
+      name: 'Qwen 2.5 1.5B Instruct (Akurat)',
+      sizeLabel: '~1.5 GB',
+      fileName: 'qwen2.5-1.5b-instruct-q8.task',
+      defaultUrl: 'https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task',
+      minRamMb: 5500,
+      requiredStorageMb: 1800,
     ),
   ];
 
@@ -64,19 +74,43 @@ class LocalLlmModelManager {
     required void Function(double progress, int receivedBytes, int totalBytes) onProgress,
     bool Function()? isCancelled,
   }) async {
-    final uri = Uri.tryParse(url.trim());
-    if (uri == null || !uri.hasScheme) return null;
+    lastDownloadError = null;
+    var currentUri = Uri.tryParse(url.trim());
+    if (currentUri == null || !currentUri.hasScheme) {
+      lastDownloadError = 'URL model tidak valid';
+      return null;
+    }
     final dir = await resolveModelsDir(create: true);
-    if (dir == null) return null;
+    if (dir == null) {
+      lastDownloadError = 'Direktori penyimpanan tidak tersedia';
+      return null;
+    }
 
     final tempFile = File(p.join(dir.path, '$fileName.part'));
     final finalFile = File(p.join(dir.path, fileName));
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 25);
     IOSink? sink;
     try {
-      final req = await client.getUrl(uri);
-      final res = await req.close();
-      if (res.statusCode < 200 || res.statusCode >= 300) return null;
+      HttpClientResponse? res;
+      for (int hop = 0; hop < 5; hop++) {
+        final req = await client.getUrl(currentUri!);
+        req.followRedirects = false;
+        req.headers.set(HttpHeaders.userAgentHeader, 'fiBOnanci-Android/1.0');
+        final candidate = await req.close();
+        if (candidate.statusCode >= 300 && candidate.statusCode < 400) {
+          final loc = candidate.headers.value(HttpHeaders.locationHeader);
+          await candidate.drain<void>();
+          if (loc == null || loc.isEmpty) break;
+          currentUri = currentUri.resolve(loc);
+          continue;
+        }
+        res = candidate;
+        break;
+      }
+      if (res == null || res.statusCode < 200 || res.statusCode >= 300) {
+        lastDownloadError = res == null ? 'Redirect gagal' : 'HTTP ${res.statusCode} (${res.statusCode == 401 || res.statusCode == 403 ? 'model butuh akses/token' : 'gagal mengunduh'})';
+        return null;
+      }
 
       final total = res.contentLength;
       var received = 0;
@@ -99,7 +133,8 @@ class LocalLlmModelManager {
       if (await finalFile.exists()) await finalFile.delete();
       await tempFile.rename(finalFile.path);
       return finalFile.path;
-    } catch (_) {
+    } catch (e) {
+      lastDownloadError = e.toString();
       try { await sink?.close(); } catch (_) {}
       try { if (await tempFile.exists()) await tempFile.delete(); } catch (_) {}
       return null;

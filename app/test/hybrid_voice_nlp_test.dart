@@ -165,5 +165,35 @@ void main() {
       expect(result.usedAiFallback, isFalse);
       expect(result.notes, 'Beli kopi kenangan tanpa nominal');
     });
+
+    test('invokes AI directly when forceAi is true even if Tier 1 confidence is high', () async {
+      final cashWallet = baseWallets.first.copyWith(id: 'w_cash', name: 'Kas Tunai');
+      final wallets = [...baseWallets, cashWallet];
+      final ai = _MockAiProvider(
+        handler: () => SmartTransactionDraft(
+          amount: 100000,
+          type: 'expense',
+          walletId: cashWallet.id,
+          notes: 'Kopi pagi kas tunai',
+          rawText: 'pengeluaran 100.000 kas tunai',
+          source: SmartInputSource.voice,
+          confidence: 0.96,
+          usedAiFallback: true,
+        ),
+      );
+
+      final result = await HybridSmartTransactionParser.parseAsync(
+        rawText: 'pengeluaran 100.000 kas tunai',
+        source: SmartInputSource.voice,
+        wallets: wallets,
+        categories: categories,
+        aiProvider: ai,
+        forceAi: true,
+      );
+
+      expect(ai.called, isTrue);
+      expect(result.usedAiFallback, isTrue);
+      expect(result.notes, 'Kopi pagi kas tunai');
+    });
   });
 }

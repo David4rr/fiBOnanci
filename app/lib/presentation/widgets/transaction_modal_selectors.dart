@@ -41,6 +41,7 @@ Future<SmartTransactionDraft?> executeSmartTransactionCapture(
     wallets: wallets,
     categories: categories,
     preferredWalletId: preferredWalletId,
+    forceAi: HybridSmartTransactionParser.configuredAiProvider != null,
   );
 }
 

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -6,6 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../data/database/app_database.dart';
 import 'in_app_notification_storage.dart';
+import 'subscription_due_notifier.dart';
 import 'subscription_notification_calculator.dart';
 
 class LocalNotificationService {
@@ -43,6 +45,9 @@ class LocalNotificationService {
     if (_isInitialized) return true;
     try {
       tz.initializeTimeZones();
+      final localOffset = DateTime.now().timeZoneOffset;
+      final matched = tz.timeZoneDatabase.locations.values.where((l) => l.currentTimeZone.offset == localOffset).firstOrNull;
+      if (matched != null) tz.setLocalLocation(matched);
       const androidSettings = AndroidInitializationSettings('ic_stat_fibonanci');
       const darwinSettings = DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false);
       const initSettings = InitializationSettings(android: androidSettings, iOS: darwinSettings, macOS: darwinSettings);
@@ -63,21 +68,28 @@ class LocalNotificationService {
     }
   }
 
+  AndroidFlutterLocalNotificationsPlugin? get _androidPlugin =>
+      _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
   Future<bool> requestPermissions() async {
     try {
-      return await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission() ?? false;
+      return await _androidPlugin?.requestNotificationsPermission() ?? false;
     } catch (_) { return false; }
   }
 
   Future<bool> canScheduleExactAlarms() async {
+    if (!kIsWeb && !Platform.isAndroid && !Platform.environment.containsKey('FLUTTER_TEST')) return true;
     try {
-      return await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.canScheduleExactNotifications() ?? false;
+      if (!_isInitialized) await initialize();
+      return await _androidPlugin?.canScheduleExactNotifications() ?? false;
     } catch (_) { return false; }
   }
 
   Future<bool> requestExactAlarmsPermission() async {
+    if (!kIsWeb && !Platform.isAndroid && !Platform.environment.containsKey('FLUTTER_TEST')) return true;
     try {
-      return await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestExactAlarmsPermission() ?? false;
+      if (!_isInitialized) await initialize();
+      return await _androidPlugin?.requestExactAlarmsPermission() ?? false;
     } catch (_) { return false; }
   }
 
@@ -103,6 +115,7 @@ class LocalNotificationService {
         payload: reminder.payload,
       );
     }
+    await SubscriptionDueNotifier.notifyDueIfMissed(sub, showReceipt: showInstantReceipt, referenceDate: referenceDate);
   }
 
   Future<void> cancelSubscriptionReminders(String subscriptionId) async {
@@ -129,20 +142,13 @@ class LocalNotificationService {
   }
 
   Future<void> showInstantReceipt({
-    required int id,
-    required String title,
-    required String body,
-    String? payload,
-    String category = 'bill',
+    required int id, required String title, required String body, String? payload, String category = 'bill',
   }) async {
     if (!_isInitialized) await initialize();
     if (!_isInitialized) return;
     try {
-      final details = _createNotificationDetails(title: title, body: body);
-      await _plugin.show(id: id, title: title, body: body, notificationDetails: details, payload: payload);
-      await InAppNotificationStorage.addNotification(
-        title: title, body: body, category: category, payload: payload,
-      );
+      await _plugin.show(id: id, title: title, body: body, notificationDetails: _createNotificationDetails(title: title, body: body), payload: payload);
+      await InAppNotificationStorage.addNotification(title: title, body: body, category: category, payload: payload);
     } catch (e) {
       debugPrint('Failed to show instant notification: $e');
     }
@@ -155,34 +161,22 @@ class LocalNotificationService {
     final resolvedTitle = title ?? 'Pengingat Tagihan';
     final resolvedBody = body ?? 'Notifikasi offline berhasil. fiBOnanci siap mengingatkan.';
     await InAppNotificationStorage.addNotification(title: resolvedTitle, body: resolvedBody, category: 'bill');
-    return _scheduleWithFallback(
-      id: 999999, title: resolvedTitle, body: resolvedBody, scheduledDate: scheduledDate,
-    );
+    return _scheduleWithFallback(id: 999999, title: resolvedTitle, body: resolvedBody, scheduledDate: scheduledDate);
   }
 
   Future<bool> _scheduleWithFallback({
-    required int id,
-    required String title,
-    required String body,
-    required tz.TZDateTime scheduledDate,
-    String? payload,
+    required int id, required String title, required String body, required tz.TZDateTime scheduledDate, String? payload,
   }) async {
     final canExact = await canScheduleExactAlarms();
     final mode = canExact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
     final notifDetails = _createNotificationDetails(title: title, body: body);
     try {
-      await _plugin.zonedSchedule(
-        id: id, title: title, body: body, scheduledDate: scheduledDate,
-        notificationDetails: notifDetails, androidScheduleMode: mode, payload: payload,
-      );
+      await _plugin.zonedSchedule(id: id, title: title, body: body, scheduledDate: scheduledDate, notificationDetails: notifDetails, androidScheduleMode: mode, payload: payload);
       return true;
     } catch (_) {
       if (canExact) {
         try {
-          await _plugin.zonedSchedule(
-            id: id, title: title, body: body, scheduledDate: scheduledDate,
-            notificationDetails: notifDetails, androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: payload,
-          );
+          await _plugin.zonedSchedule(id: id, title: title, body: body, scheduledDate: scheduledDate, notificationDetails: notifDetails, androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: payload);
           return true;
         } catch (_) {}
       }

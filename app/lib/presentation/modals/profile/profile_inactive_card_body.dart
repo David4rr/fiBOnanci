@@ -131,7 +131,7 @@ class ProfileInactiveCardBody extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const Spacer(),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fibonanci_app/bloc/finance/finance_bloc.dart';
 import 'package:fibonanci_app/bloc/finance/finance_event.dart';
@@ -110,6 +111,38 @@ void main() {
 
       // Spotify Family is now paid
       expect(find.text('LUNAS BULAN INI'), findsOneWidget);
+    });
+
+    testWidgets('Hides completed/lunas installments from default SubscriptionScreen view', (tester) async {
+      final wallets = await repo.getWallets();
+      final categories = await repo.getCategories();
+      await repo.addSubscription(
+        title: 'Cicilan Laptop Lunas',
+        cost: 1500000,
+        dueDay: 10,
+        walletId: wallets.first.id,
+        categoryId: categories.first.id,
+        nextDueDate: DateTime.now().add(const Duration(days: 5)),
+        isInstallment: true,
+        totalCycles: 12,
+      );
+      await (db.update(db.subscriptions)..where((t) => t.title.equals('Cicilan Laptop Lunas'))).write(
+        const SubscriptionsCompanion(paidCycles: Value(12), status: Value('completed')),
+      );
+
+      final bloc = FinanceBloc(repository: repo)..add(const LoadFinanceData());
+      addTearDown(bloc.close);
+
+      await tester.pumpWidget(
+        BlocProvider<FinanceBloc>.value(
+          value: bloc,
+          child: const MaterialApp(home: SubscriptionScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cicilan Laptop Lunas'), findsNothing);
+      expect(find.text('Spotify Family'), findsOneWidget);
     });
 
   });

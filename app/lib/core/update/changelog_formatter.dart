@@ -70,6 +70,7 @@ class ChangelogFormatter {
     final lower = l.toLowerCase();
     return lower.startsWith('## what\'s changed') ||
         lower.startsWith('## changelog') ||
+        lower.startsWith('### ') ||
         lower.startsWith('**full changelog**') ||
         lower.startsWith('full changelog:');
   }
@@ -104,10 +105,13 @@ class ChangelogFormatter {
   static String _cleanLine(String line) {
     var s = line
         .replaceAll(RegExp(r'^[*\-•#]+\s*'), '')
+        .replaceAll(RegExp(r'[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{200D}]', unicode: true), '')
+        .replaceAll(RegExp(r'[*_`]+'), '')
         .replaceAll(RegExp(r'^(feat|fix|perf|refactor|chore|docs|style)(\([^)]*\))?:\s*', caseSensitive: false), '')
         .replaceAll(RegExp(r'\s+in\s+https://github\.com/\S+'), '')
         .replaceAll(RegExp(r'\s+in\s+#\d+'), '')
         .replaceAll(RegExp(r'\s+by\s+@[\w-]+'), '')
+        .replaceAll(RegExp(r'\s{2,}'), ' ')
         .trim();
 
     if (s.isEmpty) return '';

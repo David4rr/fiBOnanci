@@ -9,6 +9,7 @@ import '../../data/database/app_database.dart';
 import '../notification_parser/notification_parser.dart';
 import '../notification_parser/notification_text_sanitizer.dart';
 import '../smart_input/smart_category_matcher.dart';
+import 'notification_deduplicator.dart';
 import 'notification_inbox.dart';
 import 'notification_wallet_resolver.dart';
 
@@ -47,6 +48,9 @@ class NotificationBridge {
   }
   static Future<String?> getDeviceAbi() async {
     try { return await _methodChannel.invokeMethod<String>('getDeviceAbi'); } catch (_) { return null; }
+  }
+  static Future<Map<dynamic, dynamic>?> getDeviceSpecs() async {
+    try { return await _methodChannel.invokeMethod<Map<dynamic, dynamic>>('getDeviceSpecs'); } catch (_) { return null; }
   }
 
   static Future<void> setHighRefreshRate(bool enabled) async {
@@ -120,11 +124,10 @@ class NotificationBridge {
     }
   }
 
-  static Future<void> handleRawNotification(
-    Map<String, dynamic> raw,
-    AppDatabase db, {
-    Function(String message)? onAutoLogged,
-  }) async {
+  static Future<void> handleRawNotification(Map<String, dynamic> raw, AppDatabase db, {Function(String message)? onAutoLogged}) =>
+      NotificationDeduplicator.runSerialized(db, () => _handleRawNotificationLocked(raw, db, onAutoLogged: onAutoLogged));
+
+  static Future<void> _handleRawNotificationLocked(Map<String, dynamic> raw, AppDatabase db, {Function(String message)? onAutoLogged}) async {
     final pkg = raw['package'] as String? ?? '';
     final title = raw['title'] as String? ?? '';
     final text = raw['text'] as String? ?? '';
@@ -144,12 +147,9 @@ class NotificationBridge {
     final resolvedCat = matchedCat ?? categories.firstWhere((c) => c.type == parsed.type, orElse: () => categories.first);
     final now = DateTime.now().toUtc();
 
-    if (parsed.externalRef != null) {
-      final existing = await (db.select(db.transactions)
-            ..where((t) => t.externalRef.equals(parsed.externalRef!) & t.isDeleted.equals(false)))
-          .get();
-      if (existing.isNotEmpty) return;
-    }
+    final effectiveTs = ts?.toUtc() ?? now;
+    final isDup = await NotificationDeduplicator.isDuplicate(db: db, walletId: targetWallet.id, type: parsed.type, amount: parsed.amount, effectiveTs: effectiveTs, externalRef: parsed.externalRef);
+    if (isDup) return;
     final txId = const Uuid().v4();
     await db.logTransactionWithBalanceMutation(
       tx: TransactionsCompanion(

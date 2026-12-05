@@ -42,7 +42,7 @@ void main() {
       // Hero Brand
       expect(find.text('fiBOnanci'), findsOneWidget);
       expect(find.text('Smart Offline-First Finance Intelligence'), findsOneWidget);
-      expect(find.text('v${AppUpdateService.currentVersion} • Build 7'), findsOneWidget);
+      expect(find.text('v${AppUpdateService.currentVersion} • Build 8'), findsOneWidget);
 
       // Section Headers
       expect(find.text('STATUS & PEMBARUAN APLIKASI'), findsOneWidget);
@@ -58,7 +58,7 @@ void main() {
       expect(find.text('SQLite 3 (SQLCipher)'), findsOneWidget);
       expect(find.text('Deterministic Regex'), findsOneWidget);
       expect(find.text('David4rr/fiBOnanci'), findsOneWidget);
-      expect(find.text('Catatan Rilis Lengkap'), findsOneWidget);
+      expect(find.text('Informasi Changelog'), findsOneWidget);
     });
 
     testWidgets('toggling auto-update switch persists preference in storage', (tester) async {

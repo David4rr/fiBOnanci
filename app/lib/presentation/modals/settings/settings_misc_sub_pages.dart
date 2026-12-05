@@ -9,35 +9,7 @@ import '../../../core/notification_parser/bank_presets.dart';
 import '../../theme/app_colors.dart';
 import 'settings_style.dart';
 
-class SettingsDeleteProfileSubPage extends StatelessWidget {
-  final FinanceState state;
-  final VoidCallback onDeleted;
-  const SettingsDeleteProfileSubPage({super.key, required this.state, required this.onDeleted});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppL10n.of(context);
-    final isMulti = state.profiles.length > 1;
-    final u = state.profile.username;
-    return ListView(padding: const EdgeInsets.fromLTRB(24, 16, 24, 48), children: [
-      Text(
-        isMulti
-            ? l10n.settingsDeleteProfileMultiDesc(u)
-            : l10n.settingsDeleteProfileSingleDesc(u),
-        style: SettingsStyle.title,
-      ),
-      const SizedBox(height: 20),
-      GestureDetector(
-        key: const Key('settings_confirm_delete_profile_button'),
-        onTap: () {
-          context.read<FinanceBloc>().add(DeleteProfileEvent(state.profile.id));
-          onDeleted();
-        },
-        child: Text(isMulti ? l10n.settingsDeleteProfileConfirm(u) : l10n.settingsResetProfileConfirm(u), style: SettingsStyle.accent.copyWith(color: AppColors.neoCoral)),
-      ),
-    ]);
-  }
-}
+export 'settings_delete_profile_sub_page.dart';
 
 class SettingsBankAppsSubPage extends StatelessWidget {
   const SettingsBankAppsSubPage({super.key});

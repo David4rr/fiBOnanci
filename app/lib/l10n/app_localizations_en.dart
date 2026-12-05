@@ -2608,4 +2608,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bugReportSendBtn => 'Send via Email';
+
+  @override
+  String get settingsBillReminderLabel => 'Bill Reminders';
+
+  @override
+  String get settingsBillReminderDayH => 'Due Day';
+
+  @override
+  String settingsBillReminderDaysBefore(int days) {
+    return '${days}d before';
+  }
+
+  @override
+  String notifBillDaysBeforeBody(String amount, int days) {
+    return 'Prepare $amount for due date in $days days.';
+  }
 }

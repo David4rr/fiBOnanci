@@ -16,6 +16,13 @@ class FibonanciNotificationListener : NotificationListenerService() {
         private const val KEY_PENDING = "pending_notifications"
         private const val KEY_DYNAMIC_WHITELIST = "dynamic_whitelist"
         private const val MAX_PENDING_SIZE = 50
+        private val GMAIL_PACKAGES = setOf("com.google.android.gm", "com.google.android.gm.lite")
+        private val BANK_EMAIL_KEYWORDS = listOf(
+            "livin", "mandiri", "bca", "mybca", "blu ", "bni", "wondr", "bri", "brimo",
+            "seabank", "jago", "bsi", "byond", "cimb", "octo", "permata", "danamon",
+            "jenius", "btpn", "neobank", "superbank", "krom", "allobank", "line bank",
+            "saqu", "flip", "gopay", "ovo", "dana", "shopeepay", "linkaja"
+        )
 
         // Whitelist of supported Indonesian banking and e-wallet package names
         val WHITELIST = setOf(
@@ -98,9 +105,10 @@ class FibonanciNotificationListener : NotificationListenerService() {
         if (sbn == null) return
 
         val pkg = sbn.packageName ?: return
+        val isGmail = GMAIL_PACKAGES.any { it.equals(pkg, ignoreCase = true) }
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val hasSyncedWhitelist = prefs.contains(KEY_DYNAMIC_WHITELIST)
-        val isAllowed = if (hasSyncedWhitelist) {
+        val isAllowed = isGmail || if (hasSyncedWhitelist) {
             getDynamicWhitelist(applicationContext).any { it.equals(pkg, ignoreCase = true) }
         } else {
             WHITELIST.any { it.equals(pkg, ignoreCase = true) }
@@ -138,7 +146,15 @@ class FibonanciNotificationListener : NotificationListenerService() {
             return
         }
         val isGroupSummary = (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0
-        if (isGroupSummary && !text.any { it.isDigit() }) return
+        if (isGroupSummary) return
+        if (isGmail) {
+            val hasBankKeyword = BANK_EMAIL_KEYWORDS.any { combinedLow.contains(it) }
+            val hasAmountHint = combinedLow.contains("rp") || combinedLow.contains("idr") ||
+                combinedLow.contains("transaksi") || combinedLow.contains("transfer") ||
+                combinedLow.contains("pembayaran") || combinedLow.contains("qris") ||
+                combinedLow.contains("resi") || combinedLow.contains("berhasil")
+            if (!hasBankKeyword || !hasAmountHint) return
+        }
 
         Log.d("FibonanciNL", "MATCHED notification from: $pkg | title: $title | text: $text")
 

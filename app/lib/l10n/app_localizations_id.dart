@@ -2610,4 +2610,20 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get bugReportSendBtn => 'Kirim via Email';
+
+  @override
+  String get settingsBillReminderLabel => 'Pengingat Tagihan';
+
+  @override
+  String get settingsBillReminderDayH => 'Hari H';
+
+  @override
+  String settingsBillReminderDaysBefore(int days) {
+    return 'H-$days';
+  }
+
+  @override
+  String notifBillDaysBeforeBody(String amount, int days) {
+    return 'Siapkan $amount untuk jatuh tempo $days hari lagi.';
+  }
 }

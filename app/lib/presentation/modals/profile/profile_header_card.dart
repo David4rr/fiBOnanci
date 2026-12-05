@@ -52,6 +52,7 @@ class ProfileHeaderCard extends StatelessWidget {
     final sym = state.profile.currency == 'IDR' ? '' : AppCurrency.symbolFor(state.profile.currency);
     final convertedBurn = AppCurrency.fromBaseIdr(metrics.safeToSpendDaily, state.profile.currency);
     final burnFormatted = '$sym${NumberFormat('#,###', 'id_ID').format(convertedBurn.round())}';
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.25);
 
     const clipper = FolderTabClipper(tabWidthFactor: 0.58, cornerRadius: 24.0, stepDepth: 18.0);
     return LayoutBuilder(
@@ -78,6 +79,7 @@ class ProfileHeaderCard extends StatelessWidget {
                     ),
                     padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
@@ -125,27 +127,30 @@ class ProfileHeaderCard extends StatelessWidget {
                             ),
                           ],
                         ),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 250),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          child: isActive
-                              ? ProfileActiveCardBody(
-                                  key: const ValueKey('profile_active_body'),
-                                  metrics: metrics,
-                                  healthReport: state.healthReport,
-                                  wallets: wallets,
-                                  txs: txs,
-                                  subs: subs,
-                                  burnFormatted: burnFormatted,
-                                  healthScore: healthScore,
-                                  onHealthDetails: onHealthDetails,
-                                )
-                              : ProfileInactiveCardBody(
-                                  key: const ValueKey('profile_inactive_body'),
-                                  profile: profile,
-                                  onActivate: () => context.read<FinanceBloc>().add(SetActiveProfileEvent(profile.id)),
-                                ),
+                        SizedBox(
+                          height: 168.0 * textScale,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 250),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            child: isActive
+                                ? ProfileActiveCardBody(
+                                    key: const ValueKey('profile_active_body'),
+                                    metrics: metrics,
+                                    healthReport: state.healthReport,
+                                    wallets: wallets,
+                                    txs: txs,
+                                    subs: subs,
+                                    burnFormatted: burnFormatted,
+                                    healthScore: healthScore,
+                                    onHealthDetails: onHealthDetails,
+                                  )
+                                : ProfileInactiveCardBody(
+                                    key: const ValueKey('profile_inactive_body'),
+                                    profile: profile,
+                                    onActivate: () => context.read<FinanceBloc>().add(SetActiveProfileEvent(profile.id)),
+                                  ),
+                          ),
                         ),
                       ],
                     ),

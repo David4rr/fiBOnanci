@@ -180,6 +180,11 @@ class EditBalanceModal {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      controller.dispose();
+      accountNumberController.dispose();
+      customPackageController.dispose();
+      pageController.dispose();
+    });
   }
 }

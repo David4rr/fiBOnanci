@@ -5,6 +5,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../widgets/common/common_widgets.dart';
 import 'settings_about_app_sub_page.dart';
 import 'settings_automation_data_section.dart';
+import 'settings_bill_reminder_selector.dart';
 import 'settings_budget_cycle_section.dart';
 import 'settings_category_section.dart';
 import 'settings_export_sub_page.dart';
@@ -32,7 +33,8 @@ enum SettingsSubRoute {
   clearTransactions('Bersihkan Riwayat Transaksi', 'Hapus seluruh mutasi & reset saldo profil aktif'),
   deleteProfile('Hapus Profil', 'Hapus atau reset akun profil aktif dari perangkat'),
   voiceAi('AI Smart Voice', 'Atur Gemini API Key untuk parsing suara bebas'),
-  aboutApp('Tentang Aplikasi', 'Informasi versi, lisensi, & status rilis');
+  aboutApp('Tentang Aplikasi', 'Informasi versi, lisensi, & status rilis'),
+  billReminders('Pengingat Tagihan', 'Pilih jadwal notifikasi sebelum tagihan jatuh tempo');
   final String title;
   final String subtitle;
   const SettingsSubRoute(this.title, this.subtitle);
@@ -49,6 +51,7 @@ enum SettingsSubRoute {
     SettingsSubRoute.deleteProfile => l10n.settingsRouteDeleteProfileTitle,
     SettingsSubRoute.voiceAi => l10n.settingsRouteVoiceAiTitle,
     SettingsSubRoute.aboutApp => l10n.settingsRouteAboutAppTitle,
+    SettingsSubRoute.billReminders => l10n.settingsBillReminderLabel,
   };
 
   String localizedSubtitle(AppLocalizations l10n) => switch (this) {
@@ -63,6 +66,7 @@ enum SettingsSubRoute {
     SettingsSubRoute.deleteProfile => l10n.settingsRouteDeleteProfileSub,
     SettingsSubRoute.voiceAi => l10n.settingsRouteVoiceAiSub,
     SettingsSubRoute.aboutApp => l10n.settingsRouteAboutAppSub,
+    SettingsSubRoute.billReminders => 'Pilih jadwal notifikasi sebelum tagihan jatuh tempo',
   };
 }
 
@@ -85,6 +89,7 @@ class ProfileSettingsTab extends StatefulWidget {
 class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
   SettingsSubRoute? _localRoute;
   SettingsSubRoute? _displayedSubRoute;
+  bool _wasSubRouteOpen = false;
   late final PageController _pageController = PageController(initialPage: _route != null ? 1 : 0);
 
   SettingsSubRoute? get _route => widget.onNavigate != null ? widget.activeRoute : _localRoute;
@@ -93,6 +98,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
   void initState() {
     super.initState();
     _displayedSubRoute = _route;
+    _wasSubRouteOpen = _route != null;
   }
 
   @override
@@ -100,9 +106,11 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
     super.didUpdateWidget(oldWidget);
     final r = _route;
     if (r != null) _displayedSubRoute = r;
-    if ((r != null) != (oldWidget.activeRoute != null)) {
+    final isOpen = r != null;
+    if (isOpen != _wasSubRouteOpen) {
+      _wasSubRouteOpen = isOpen;
       FocusManager.instance.primaryFocus?.unfocus();
-      SmoothPageView.animateTo(_pageController, r != null ? 1 : 0);
+      SmoothPageView.animateTo(_pageController, isOpen ? 1 : 0);
     }
   }
 
@@ -118,6 +126,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
     if (widget.onNavigate != null) {
       widget.onNavigate!(route);
     } else {
+      _wasSubRouteOpen = route != null;
       setState(() => _localRoute = route);
       SmoothPageView.animateTo(_pageController, route != null ? 1 : 0);
     }
@@ -156,6 +165,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
             SettingsSubRoute.deleteProfile => SettingsDeleteProfileSubPage(key: const ValueKey('sub_delete_profile'), state: state, onDeleted: () => _navigate(null)),
             SettingsSubRoute.voiceAi => const SettingsVoiceAiSubPage(key: ValueKey('sub_voice_ai')),
             SettingsSubRoute.aboutApp => const SettingsAboutAppSubPage(key: ValueKey('sub_about_app')),
+            SettingsSubRoute.billReminders => const SettingsBillReminderSubPage(key: ValueKey('sub_bill_reminders')),
             null => const SizedBox.shrink(),
         },
       ],

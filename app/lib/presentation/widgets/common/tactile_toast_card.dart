@@ -75,10 +75,11 @@ class _TactileToastCardState extends State<TactileToastCard> with SingleTickerPr
           child: ScaleTransition(
             scale: _scale,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              constraints: const BoxConstraints(minHeight: 62),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: AppColors.canvasCardSurface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppColors.canvasBorder, width: 1.0),
                 boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: AppColors.isDark ? 0.25 : 0.08), blurRadius: 10, offset: const Offset(0, 4))],
               ),
@@ -101,7 +102,7 @@ class _TactileToastCardState extends State<TactileToastCard> with SingleTickerPr
                       alignment: Alignment.center,
                       child: Container(
                         width: 4.0,
-                        height: 28,
+                        height: 34,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(2.5),
                           gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [primary, secondary]),
@@ -110,7 +111,7 @@ class _TactileToastCardState extends State<TactileToastCard> with SingleTickerPr
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Icon(iconData, color: primary, size: 18),
+                  Icon(iconData, color: primary, size: 20),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -119,15 +120,15 @@ class _TactileToastCardState extends State<TactileToastCard> with SingleTickerPr
                       children: [
                         Text(
                           widget.title,
-                          style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: primary, height: 1.25),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w700, color: primary, height: 1.25),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         if (widget.message != null && widget.message!.isNotEmpty) ...[
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 3),
                           Text(
                             widget.message!,
-                            style: GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w400, color: AppColors.textMuted, height: 1.25),
+                            style: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w400, color: AppColors.textMuted, height: 1.25),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),

@@ -11,6 +11,7 @@ import '../../widgets/common/common_widgets.dart';
 import '../../widgets/pocket_card_theme.dart';
 import '../../widgets/pocket_transaction_tile.dart';
 import '../add_pocket_modal.dart';
+import 'isometric_vault_lottie.dart';
 import 'pocket_celengan_banners.dart';
 import 'pocket_detail_views.dart';
 
@@ -62,6 +63,15 @@ class PocketDetailTab extends StatelessWidget {
               transactions: transactions,
             ),
           ),
+          if (pocket.targetAmount != null && pocket.targetAmount! > 0) ...[
+            const SizedBox(height: 14),
+            IsometricVaultLottieCard(
+              key: const Key('isometric_vault_lottie_card'),
+              progress: (pocket.currentAmount / pocket.targetAmount!).clamp(0.0, 1.0),
+              accentColor: pocketColor,
+              isGoalReached: isGoalReached,
+            ),
+          ],
           if (hasWishImage) ...[
             const SizedBox(height: 14),
             PocketWishCoverBanner(pocket: pocket),

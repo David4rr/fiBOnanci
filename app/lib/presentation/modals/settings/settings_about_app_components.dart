@@ -66,7 +66,7 @@ class AboutHeroCard extends StatelessWidget {
                 border: Border.all(color: AppColors.canvasBorder, width: 0.8),
               ),
               child: Text(
-                'v${AppUpdateService.currentVersion} • Build 7',
+                'v${AppUpdateService.currentVersion} • Build 8',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -81,7 +81,10 @@ class AboutHeroCard extends StatelessWidget {
 }
 
 class AboutSpecsSection extends StatelessWidget {
-  const AboutSpecsSection({super.key});
+  final String? releaseNotes;
+  final String? releaseVersion;
+
+  const AboutSpecsSection({super.key, this.releaseNotes, this.releaseVersion});
 
   @override
   Widget build(BuildContext context) {
@@ -113,10 +116,14 @@ class AboutSpecsSection extends StatelessWidget {
         ),
         SettingsStyle.menuRow(
           key: const Key('about_releases_row'),
-          title: l10n.aboutReleasesTitle,
-          valueText: l10n.aboutOpenBrowser,
+          title: 'Informasi Changelog',
+          valueText: 'v${releaseVersion ?? AppUpdateService.currentVersion}',
           valueColor: AppColors.textAccent,
-          onTap: () => KofiWebViewModal.showUrl(context, url: 'https://github.com/David4rr/fiBOnanci/releases'),
+          onTap: () => _showChangelogSheet(
+            context,
+            version: releaseVersion ?? AppUpdateService.currentVersion,
+            releaseNotes: releaseNotes,
+          ),
         ),
         SettingsStyle.menuRow(
           key: const Key('about_bug_report_email_row'),
@@ -132,6 +139,39 @@ class AboutSpecsSection extends StatelessWidget {
           onTap: () => KofiWebViewModal.show(context),
         ),
       ],
+    );
+  }
+
+  void _showChangelogSheet(BuildContext context, {required String version, String? releaseNotes}) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.canvasBg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => IPhoneViewportContainer(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Center(child: ModalGrabHandle()),
+                const SizedBox(height: 8),
+                ModalHeader(title: 'Informasi Changelog', subtitle: 'Versi $version'),
+                const SizedBox(height: 12),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.55),
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: UserFriendlyChangelogView(releaseNotes: releaseNotes),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

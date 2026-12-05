@@ -1,4 +1,5 @@
 import '../l10n/locale_notifier.dart';
+import '../storage/reminder_preferences_storage.dart';
 
 class ScheduledBillReminder {
   final int id;
@@ -34,12 +35,13 @@ class ScheduledBillReminder {
 
 class SubscriptionNotificationCalculator {
   static int getBaseId(String id) => (id.hashCode & 0x7FFFFFFF) % 10000000;
+  static int getH7Id(String id) => getBaseId(id) * 10 + 7;
   static int getH3Id(String id) => getBaseId(id) * 10 + 3;
   static int getH1Id(String id) => getBaseId(id) * 10 + 1;
   static int getH0Id(String id) => getBaseId(id) * 10 + 0;
   static int getAutoDeductId(String id) => getBaseId(id) * 10 + 9;
 
-  static List<int> getAllReminderIds(String id) => [getH3Id(id), getH1Id(id), getH0Id(id)];
+  static List<int> getAllReminderIds(String id) => [getH7Id(id), getH3Id(id), getH1Id(id), getH0Id(id)];
 
   static String formatRupiah(double amount) {
     final isNegative = amount < 0;
@@ -111,6 +113,7 @@ class SubscriptionNotificationCalculator {
     int paidCycles = 0,
     DateTime? deadlineDate,
     DateTime? referenceDate,
+    Set<int>? reminderDaysBefore,
   }) {
     final now = referenceDate ?? DateTime.now();
 
@@ -123,44 +126,30 @@ class SubscriptionNotificationCalculator {
 
     final l10n = AppL10n.current;
     final formattedCost = formatRupiah(cost);
+    final activeDays = (reminderDaysBefore ?? ReminderPreferencesStorage.enabledDays).toList()
+      ..sort((a, b) => b.compareTo(a));
     final reminders = <ScheduledBillReminder>[];
 
-    final h3Time = DateTime(nextDueDate.year, nextDueDate.month, nextDueDate.day - 3, 9, 0);
-    if (h3Time.isAfter(now)) {
-      reminders.add(ScheduledBillReminder(
-        id: getH3Id(subscriptionId),
-        subscriptionId: subscriptionId,
-        scheduledTime: h3Time,
-        title: l10n.notifBillH3Title(title),
-        body: l10n.notifBillH3Body(formattedCost, nextDueDate.day),
-        payload: subscriptionId,
-        daysBefore: 3,
-      ));
-    }
+    for (final d in activeDays) {
+      final hour = d == 0 ? 8 : 9;
+      final scheduledTime = DateTime(nextDueDate.year, nextDueDate.month, nextDueDate.day - d, hour, 0);
+      if (!scheduledTime.isAfter(now)) continue;
 
-    final h1Time = DateTime(nextDueDate.year, nextDueDate.month, nextDueDate.day - 1, 9, 0);
-    if (h1Time.isAfter(now)) {
-      reminders.add(ScheduledBillReminder(
-        id: getH1Id(subscriptionId),
-        subscriptionId: subscriptionId,
-        scheduledTime: h1Time,
-        title: l10n.notifBillH1Title(title),
-        body: l10n.notifBillH1Body(formattedCost),
-        payload: subscriptionId,
-        daysBefore: 1,
-      ));
-    }
+      final reminderTitle = d == 0 ? l10n.notifBillH0Title(title) : (d == 1 ? l10n.notifBillH1Title(title) : l10n.notifBillH3Title(title));
+      final reminderBody = d == 0
+          ? l10n.notifBillH0Body(formattedCost)
+          : (d == 1
+              ? l10n.notifBillH1Body(formattedCost)
+              : (d == 3 ? l10n.notifBillH3Body(formattedCost, nextDueDate.day) : l10n.notifBillDaysBeforeBody(formattedCost, d)));
 
-    final h0Time = DateTime(nextDueDate.year, nextDueDate.month, nextDueDate.day, 8, 0);
-    if (h0Time.isAfter(now)) {
       reminders.add(ScheduledBillReminder(
-        id: getH0Id(subscriptionId),
+        id: getBaseId(subscriptionId) * 10 + d,
         subscriptionId: subscriptionId,
-        scheduledTime: h0Time,
-        title: l10n.notifBillH0Title(title),
-        body: l10n.notifBillH0Body(formattedCost),
+        scheduledTime: scheduledTime,
+        title: reminderTitle,
+        body: reminderBody,
         payload: subscriptionId,
-        daysBefore: 0,
+        daysBefore: d,
       ));
     }
 

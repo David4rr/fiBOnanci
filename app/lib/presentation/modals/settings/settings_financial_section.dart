@@ -165,7 +165,8 @@ class _SettingsIncomeTargetSubPageState extends State<SettingsIncomeTargetSubPag
       Row(children: [
         Expanded(
           child: TextField(
-            key: const Key('settings_income_target_input'), controller: _ctrl, autofocus: true, keyboardType: TextInputType.number,
+            key: const Key('settings_income_target_input'), controller: _ctrl, keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done, onSubmitted: (_) => _save(),
             inputFormatters: [RupiahInputFormatter()], style: GoogleFonts.plusJakartaSans(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textWhite),
             decoration: InputDecoration(
               prefixText: AppCurrency.symbolFor(c), prefixStyle: SettingsStyle.value, hintText: '0', hintStyle: SettingsStyle.sub,

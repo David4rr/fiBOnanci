@@ -974,5 +974,11 @@
   "bugReportDescHint": "Jelaskan bug atau langkah kejadiannya...",
   "bugReportDescRequired": "Tuliskan detail masalah terlebih dahulu",
   "bugReportDeviceInfoNote": "Versi aplikasi & info perangkat akan disertakan otomatis.",
-  "bugReportSendBtn": "Kirim via Email"
+  "bugReportSendBtn": "Kirim via Email",
+  "settingsBillReminderLabel": "Pengingat Tagihan",
+  "settingsBillReminderDayH": "Hari H",
+  "settingsBillReminderDaysBefore": "H-{days}",
+  "@settingsBillReminderDaysBefore": { "placeholders": { "days": { "type": "int" } } },
+  "notifBillDaysBeforeBody": "Siapkan {amount} untuk jatuh tempo {days} hari lagi.",
+  "@notifBillDaysBeforeBody": { "placeholders": { "amount": { "type": "String" }, "days": { "type": "int" } } }
 }

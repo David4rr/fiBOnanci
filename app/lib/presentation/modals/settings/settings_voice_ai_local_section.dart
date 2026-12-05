@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/l10n/locale_notifier.dart';
+import '../../../core/smart_input/local_llm_compatibility.dart';
 import '../../../core/smart_input/local_llm_model_manager.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
 import 'settings_style.dart';
+import 'settings_voice_ai_compat_banner.dart';
 
 class SettingsVoiceAiLocalSection extends StatefulWidget {
   final String modelPath;
@@ -31,11 +33,27 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
   bool _cancelled = false;
   double _progress = 0.0;
   String _progressLabel = '';
+  DeviceLlmSpecs? _specs;
 
   @override
   void initState() {
     super.initState();
     _urlCtrl = TextEditingController(text: LocalLlmModelManager.presets.first.defaultUrl);
+    _loadSpecs();
+  }
+
+  Future<void> _loadSpecs() async {
+    final specs = await LocalLlmCompatibility.fetchDeviceSpecs();
+    if (!mounted || specs == null) return;
+    final recId = specs.totalRamMb >= 5500 ? 'qwen25_15b' : 'qwen25_05b';
+    final recPreset = LocalLlmModelManager.presets.firstWhere((e) => e.id == recId);
+    setState(() {
+      _specs = specs;
+      if (widget.modelPath.isEmpty) {
+        _selectedPresetId = recPreset.id;
+        _urlCtrl.text = recPreset.defaultUrl;
+      }
+    });
   }
 
   @override
@@ -47,28 +65,25 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
   Future<void> _startDownload() async {
     final l10n = AppL10n.of(context);
     final preset = LocalLlmModelManager.presets.firstWhere((e) => e.id == _selectedPresetId);
+    if (_specs != null) {
+      final rec = LocalLlmCompatibility.evaluatePreset(preset: preset, specs: _specs!);
+      if (!rec.enoughStorage || !_specs!.is64Bit) {
+        AppSnackBar.showWarning(context, rec.badgeText, message: rec.reason);
+        return;
+      }
+    }
     final url = _urlCtrl.text.trim();
     if (url.isEmpty) return;
 
-    setState(() {
-      _downloading = true;
-      _cancelled = false;
-      _progress = 0.0;
-      _progressLabel = l10n.settingsVoiceAiConnecting;
-    });
+    setState(() { _downloading = true; _cancelled = false; _progress = 0.0; _progressLabel = l10n.settingsVoiceAiConnecting; });
 
     final savedPath = await LocalLlmModelManager.downloadModel(
-      url: url,
-      fileName: preset.fileName,
-      isCancelled: () => _cancelled,
+      url: url, fileName: preset.fileName, isCancelled: () => _cancelled,
       onProgress: (prog, recv, total) {
         if (!mounted) return;
         final recvMb = (recv / (1024 * 1024)).toStringAsFixed(1);
         final totalMb = total > 0 ? '${(total / (1024 * 1024)).toStringAsFixed(0)} MB' : '?';
-        setState(() {
-          _progress = prog;
-          _progressLabel = '$recvMb / $totalMb';
-        });
+        setState(() { _progress = prog; _progressLabel = '$recvMb / $totalMb'; });
       },
     );
 
@@ -78,7 +93,7 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
       widget.onModelPathChanged(savedPath);
       AppSnackBar.showSuccess(context, l10n.settingsVoiceAiDownloadDoneTitle, message: l10n.settingsVoiceAiDownloadDoneMsg(preset.name));
     } else if (!_cancelled) {
-      AppSnackBar.showWarning(context, l10n.settingsVoiceAiDownloadErrTitle, message: l10n.settingsVoiceAiDownloadErrMsg);
+      AppSnackBar.showWarning(context, l10n.settingsVoiceAiDownloadErrTitle, message: LocalLlmModelManager.lastDownloadError ?? l10n.settingsVoiceAiDownloadErrMsg);
     }
   }
 
@@ -127,33 +142,19 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
             ],
           ),
         ),
+        if (_specs != null) ...[
+          const SizedBox(height: 12),
+          SettingsVoiceAiCompatBanner(specs: _specs!),
+        ],
         const SizedBox(height: 14),
         Text(l10n.settingsVoiceAiPresetHeader, style: SettingsStyle.sub.copyWith(fontSize: 12)),
         const SizedBox(height: 6),
-        ...LocalLlmModelManager.presets.map((preset) {
-          final selected = preset.id == _selectedPresetId;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: InkWell(
+        ...LocalLlmModelManager.presets.map((preset) => LlmPresetOptionCard(
+              preset: preset,
+              selected: preset.id == _selectedPresetId,
+              rec: _specs == null ? null : LocalLlmCompatibility.evaluatePreset(preset: preset, specs: _specs!),
               onTap: _downloading ? null : () => setState(() { _selectedPresetId = preset.id; _urlCtrl.text = preset.defaultUrl; }),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.textAccent.withValues(alpha: 0.12) : AppColors.canvasInputSearch,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: selected ? AppColors.textAccent : AppColors.canvasBorder),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(preset.name, style: SettingsStyle.title.copyWith(fontSize: 12.5))),
-                    Text(preset.sizeLabel, style: SettingsStyle.sub.copyWith(fontSize: 11.5)),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }),
+            )),
         const SizedBox(height: 8),
         TextField(
           controller: _urlCtrl,

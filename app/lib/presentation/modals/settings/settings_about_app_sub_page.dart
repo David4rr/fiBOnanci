@@ -103,7 +103,7 @@ class _SettingsAboutAppSubPageState extends State<SettingsAboutAppSubPage> {
         const SizedBox(height: 24),
         SettingsStyle.sectionHeader(l10n.aboutSectionSpecs),
         const SizedBox(height: 10),
-        const AboutSpecsSection(),
+        AboutSpecsSection(releaseNotes: _updateInfo?.releaseNotes, releaseVersion: _updateInfo?.latestVersion),
       ],
     );
   }

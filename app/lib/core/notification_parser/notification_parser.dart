@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'bank_notification_parsers.dart';
+import 'gmail_bank_detector.dart';
 import 'notification_blacklist.dart';
 import 'parsed_notification.dart';
 import 'semantic_notification_classifier.dart';
@@ -28,9 +29,14 @@ class NotificationParser {
 
     final sanitizedBody = NotificationTextSanitizer.stripBalance(body);
     final pkg = packageName.toLowerCase();
+    final isGmail = GmailBankDetector.isGmailPackage(pkg);
+    if (isGmail && !GmailBankDetector.isBankReceiptEmail(title, sanitizedBody)) {
+      return null;
+    }
+    final effectivePkg = isGmail ? (GmailBankDetector.detectProviderKey(title, sanitizedBody) ?? pkg) : pkg;
 
     // Stage 2A: Specific Provider Parser
-    ParsedNotificationResult? result = BankNotificationParsers.parseProvider(pkg, title, sanitizedBody);
+    ParsedNotificationResult? result = BankNotificationParsers.parseProvider(effectivePkg, title, sanitizedBody);
 
     // Stage 2B: Universal Semantic Fallback Classifier
     result ??= SemanticNotificationClassifier.classify(
@@ -43,7 +49,7 @@ class NotificationParser {
 
     // Stage 3: Deduplication Fingerprint computation
     final timeBucket = (timestamp ?? DateTime.now()).minute;
-    final rawHash = '$packageName|${result.amount}|${result.counterparty}|$timeBucket';
+    final rawHash = '$effectivePkg|${result.amount}|${result.counterparty}|$timeBucket';
     final refHash = sha256.convert(utf8.encode(rawHash)).toString().substring(0, 16);
 
     return ParsedNotificationResult(

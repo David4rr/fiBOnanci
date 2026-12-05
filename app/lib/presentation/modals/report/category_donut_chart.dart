@@ -68,22 +68,17 @@ class CategoryDonutChart extends StatefulWidget {
 class _CategoryDonutChartState extends State<CategoryDonutChart> with SingleTickerProviderStateMixin {
   static const _curve = Cubic(0.22, 1.0, 0.36, 1.0);
   late final AnimationController _ctrl;
-  late List<UnifiedDonutSlice> _fromSlices, _toSlices;
 
   @override
   void initState() {
     super.initState();
-    _fromSlices = const [];
-    _toSlices = widget.slices;
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 520))..forward();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 420))..forward();
   }
 
   @override
   void didUpdateWidget(covariant CategoryDonutChart oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_slicesChanged(oldWidget.slices, widget.slices)) {
-      _fromSlices = lerpDonutSlices(_fromSlices, _toSlices, _curve.transform(_ctrl.value));
-      _toSlices = widget.slices;
       _ctrl.forward(from: 0.0);
     }
   }
@@ -103,23 +98,29 @@ class _CategoryDonutChartState extends State<CategoryDonutChart> with SingleTick
     final slices = widget.slices;
     final totalSliceSum = slices.fold<double>(0.0, (s, e) => s + e.amount);
     if (slices.isEmpty || totalSliceSum <= 0) return;
+
     final center = Offset(size.width / 2, size.height / 2);
     final dx = details.localPosition.dx - center.dx;
     final dy = details.localPosition.dy - center.dy;
     final dist = math.sqrt(dx * dx + dy * dy);
-    final outerR = math.min(size.width, size.height) / 2;
-    if (dist < outerR * 0.42 || dist > outerR * 1.05) { widget.onSelectIndex(null); return; }
+    final baseRadius = math.min(size.width, size.height) / 2 - 20;
+    if (dist < baseRadius - 28 || dist > baseRadius + 28) {
+      widget.onSelectIndex(null);
+      return;
+    }
+
     double angle = math.atan2(dy, dx) + math.pi / 2;
     if (angle < 0) angle += 2 * math.pi;
 
-    double cumulative = 0.0;
-    for (int i = 0; i < slices.length; i++) {
-      final sweep = (slices[i].amount / totalSliceSum) * 2 * math.pi;
-      if (angle >= cumulative && angle <= cumulative + sweep) {
+    final segments = DonutRingPainter.computeSegments(slices, totalSliceSum, baseRadius);
+    for (int i = 0; i < segments.length; i++) {
+      final seg = segments[i];
+      final segStart = (seg.startAngle + math.pi / 2) - seg.gapAngle / 2;
+      final segEnd = (seg.startAngle + math.pi / 2) + seg.sweepAngle + seg.gapAngle / 2;
+      if ((angle >= segStart && angle <= segEnd) || (segEnd > 2 * math.pi && angle <= segEnd - 2 * math.pi)) {
         widget.onSelectIndex(widget.selectedIndex == i ? null : i);
         return;
       }
-      cumulative += sweep;
     }
   }
 
@@ -127,10 +128,10 @@ class _CategoryDonutChartState extends State<CategoryDonutChart> with SingleTick
   Widget build(BuildContext context) {
     final fmt = AppCurrency.of(context);
     final slices = widget.slices;
+    final totalSliceSum = slices.fold<double>(0.0, (s, e) => s + e.amount);
     final activeIdx = (widget.selectedIndex != null && widget.selectedIndex! < slices.length) ? widget.selectedIndex : null;
     final selected = activeIdx != null ? slices[activeIdx] : null;
     final targetAmount = selected?.amount ?? widget.centerTotal;
-    final isFirstMount = _fromSlices.isEmpty;
 
     return SizedBox(
       height: 224,
@@ -141,22 +142,20 @@ class _CategoryDonutChartState extends State<CategoryDonutChart> with SingleTick
             key: const Key('category_donut_chart'),
             behavior: HitTestBehavior.opaque,
             onTapDown: (d) => _handleTapDown(d, size),
-            child: AnimatedBuilder(
-              animation: _ctrl,
-              builder: (context, child) {
-                final t = _curve.transform(_ctrl.value);
-                final morphed = isFirstMount ? _toSlices : lerpDonutSlices(_fromSlices, _toSlices, t);
-                final morphedSum = morphed.fold<double>(0.0, (s, e) => s + e.amount);
-                return CustomPaint(
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _ctrl,
+                builder: (context, child) => CustomPaint(
                   size: size,
                   painter: DonutRingPainter(
-                    slices: morphed, totalSliceSum: morphedSum,
-                    progress: isFirstMount ? t : 1.0, selectedIndex: activeIdx,
+                    slices: slices,
+                    totalSliceSum: totalSliceSum,
+                    progress: _curve.transform(_ctrl.value),
+                    selectedIndex: activeIdx,
                   ),
                   child: child,
-                );
-              },
-              child: Center(
+                ),
+                child: Center(
                 child: SizedBox(
                   width: 146,
                   child: Column(
@@ -188,6 +187,7 @@ class _CategoryDonutChartState extends State<CategoryDonutChart> with SingleTick
                   ),
                 ),
               ),
+            ),
             ),
           );
         },

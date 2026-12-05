@@ -974,5 +974,11 @@
   "bugReportDescHint": "Describe the bug or steps to reproduce...",
   "bugReportDescRequired": "Please describe the issue first",
   "bugReportDeviceInfoNote": "App version & device info will be included automatically.",
-  "bugReportSendBtn": "Send via Email"
+  "bugReportSendBtn": "Send via Email",
+  "settingsBillReminderLabel": "Bill Reminders",
+  "settingsBillReminderDayH": "Due Day",
+  "settingsBillReminderDaysBefore": "{days}d before",
+  "@settingsBillReminderDaysBefore": { "placeholders": { "days": { "type": "int" } } },
+  "notifBillDaysBeforeBody": "Prepare {amount} for due date in {days} days.",
+  "@notifBillDaysBeforeBody": { "placeholders": { "amount": { "type": "String" }, "days": { "type": "int" } } }
 }

@@ -49,14 +49,20 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           builder: (context, state) {
             final subscriptions = state.subscriptions;
             final wallets = state.wallets;
+            bool isCompleted(sub) =>
+                sub.status == 'completed' ||
+                (sub.isInstallment && sub.totalCycles != null && sub.paidCycles >= sub.totalCycles!);
+            final activeCount = subscriptions.where((s) => !isCompleted(s)).length;
 
             final filtered = subscriptions.where((sub) {
+              final completed = isCompleted(sub);
               final isPaid = sub.lastPaidDate != null &&
                   sub.lastPaidDate!.year == now.year &&
                   sub.lastPaidDate!.month == now.month;
 
-              if (_filter == 'unpaid' && isPaid) return false;
-              if (_filter == 'paid' && !isPaid) return false;
+              if (_filter == 'all' && completed) return false;
+              if (_filter == 'unpaid' && (isPaid || completed)) return false;
+              if (_filter == 'paid' && !isPaid && !completed) return false;
               if (_walletFilter != null && sub.walletId != _walletFilter) return false;
 
               if (_searchQuery.isNotEmpty) {
@@ -83,7 +89,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        l10n.subsRegisteredCount(subscriptions.length),
+                        l10n.subsRegisteredCount(activeCount),
                         style: AppTypography.modalSubtitle,
                       ),
                     ],

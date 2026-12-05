@@ -15,6 +15,7 @@ import '../../widgets/common/common_widgets.dart';
 import '../notification_permission_modal.dart';
 import 'profile_settings_tab.dart';
 import 'settings_backup_helper.dart';
+import 'settings_bill_reminder_selector.dart';
 import 'settings_language_selector.dart';
 import 'settings_theme_selector.dart';
 
@@ -73,6 +74,7 @@ class _SettingsAutomationDataSectionState extends State<SettingsAutomationDataSe
         SettingsStyle.switchRow(switchKey: const Key('settings_privacy_screen_switch'), title: l10n.settingsPrivacyScreen, value: _privacyScreenEnabled, onChanged: _togglePrivacyScreen),
         const SettingsThemeSelector(),
         const SettingsLanguageSelector(),
+        SettingsBillReminderSelector(onTap: () => widget.onNavigate(SettingsSubRoute.billReminders)),
         SettingsStyle.menuRow(key: const Key('settings_encryption_status_row'), title: l10n.settingsEncryptionLabel, valueText: l10n.settingsEncryptionActive, valueColor: AppColors.textAccent),
         SettingsStyle.menuRow(key: const Key('settings_category_menu_row'), title: l10n.settingsCategoriesLabel, valueText: l10n.settingsCategoriesCount(activeCatCount), onTap: () => widget.onNavigate(SettingsSubRoute.categories)),
         SettingsStyle.menuRow(key: const Key('settings_notif_permission_row'), title: l10n.settingsNotifListenerLabel, valueText: notifStatus, valueColor: notifColor, onTap: () async {

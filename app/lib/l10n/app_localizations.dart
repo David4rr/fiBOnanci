@@ -4615,6 +4615,30 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Kirim via Email'**
   String get bugReportSendBtn;
+
+  /// No description provided for @settingsBillReminderLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengingat Tagihan'**
+  String get settingsBillReminderLabel;
+
+  /// No description provided for @settingsBillReminderDayH.
+  ///
+  /// In id, this message translates to:
+  /// **'Hari H'**
+  String get settingsBillReminderDayH;
+
+  /// No description provided for @settingsBillReminderDaysBefore.
+  ///
+  /// In id, this message translates to:
+  /// **'H-{days}'**
+  String settingsBillReminderDaysBefore(int days);
+
+  /// No description provided for @notifBillDaysBeforeBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Siapkan {amount} untuk jatuh tempo {days} hari lagi.'**
+  String notifBillDaysBeforeBody(String amount, int days);
 }
 
 class _AppLocalizationsDelegate

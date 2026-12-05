@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fibonanci_app/core/notifications/subscription_notification_calculator.dart';
+import 'package:fibonanci_app/core/storage/reminder_preferences_storage.dart';
 
 void main() {
+  setUp(() => ReminderPreferencesStorage.resetForTest());
+
   group('SubscriptionNotificationCalculator Tests', () {
     test('formatRupiah formats whole numbers with thousands dots and handles negatives', () {
       expect(SubscriptionNotificationCalculator.formatRupiah(50000), 'Rp 50.000');
@@ -12,19 +15,21 @@ void main() {
 
     test('deterministic IDs produce distinct positive integer values', () {
       const subId = 'sub-uuid-12345';
+      final h7 = SubscriptionNotificationCalculator.getH7Id(subId);
       final h3 = SubscriptionNotificationCalculator.getH3Id(subId);
       final h1 = SubscriptionNotificationCalculator.getH1Id(subId);
       final h0 = SubscriptionNotificationCalculator.getH0Id(subId);
       final autoDeduct = SubscriptionNotificationCalculator.getAutoDeductId(subId);
 
+      expect(h7 % 10, 7);
       expect(h3 % 10, 3);
       expect(h1 % 10, 1);
       expect(h0 % 10, 0);
       expect(autoDeduct % 10, 9);
-      expect({h3, h1, h0, autoDeduct}.length, 4);
+      expect({h7, h3, h1, h0, autoDeduct}.length, 5);
 
       final allIds = SubscriptionNotificationCalculator.getAllReminderIds(subId);
-      expect(allIds, [h3, h1, h0]);
+      expect(allIds, [h7, h3, h1, h0]);
     });
 
     test('computeNextDueDate rolls to next month if paid current month', () {

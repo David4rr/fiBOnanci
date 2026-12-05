@@ -37,7 +37,9 @@ class _FinancialReportSummaryCardState extends State<FinancialReportSummaryCard>
   @override
   void didUpdateWidget(covariant FinancialReportSummaryCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.flowType != widget.flowType) _selectedSliceIndex = null;
+    if (oldWidget.flowType != widget.flowType || oldWidget.periodRange != widget.periodRange) {
+      _selectedSliceIndex = null;
+    }
   }
 
   List<UnifiedDonutSlice> _buildSlices() {
@@ -108,22 +110,26 @@ class _FinancialReportSummaryCardState extends State<FinancialReportSummaryCard>
           onSelectIndex: (idx) => setState(() => _selectedSliceIndex = idx),
         ),
         const SizedBox(height: 22),
-        if (slices.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: CardlessEmptyView(
-              icon: Icons.pie_chart_outline_rounded,
-              title: l10n.reportEmptyTitle,
-              description: l10n.reportEmptyDesc,
-            ),
-          )
-        else
-          FinancialReportCategoryGrid(
-            slices: slices,
-            selectedIndex: _selectedSliceIndex,
-            formatter: fmt.format,
-            onTapSlice: (i) => setState(() => _selectedSliceIndex = _selectedSliceIndex == i ? null : i),
-          ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: slices.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: CardlessEmptyView(
+                    icon: Icons.pie_chart_outline_rounded,
+                    title: l10n.reportEmptyTitle,
+                    description: l10n.reportEmptyDesc,
+                  ),
+                )
+              : FinancialReportCategoryGrid(
+                  slices: slices,
+                  selectedIndex: _selectedSliceIndex,
+                  formatter: fmt.format,
+                  onTapSlice: (i) => setState(() => _selectedSliceIndex = _selectedSliceIndex == i ? null : i),
+                ),
+        ),
         const SizedBox(height: 22),
         Center(
           child: OutlinedButton(

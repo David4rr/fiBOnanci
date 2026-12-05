@@ -26,40 +26,25 @@ class UserFriendlyChangelogView extends StatelessWidget {
   }
 
   Widget _buildCategory(ChangelogCategory cat) {
-    final (badgeColor, icon) = switch (cat.type) {
-      ChangelogType.feature => (AppColors.neoChartreuse, Icons.auto_awesome_rounded),
-      ChangelogType.improvement => (AppColors.neoCyan, Icons.bolt_rounded),
-      ChangelogType.fix => (AppColors.neoCoral, Icons.check_circle_outline_rounded),
-      ChangelogType.other => (AppColors.textMuted, Icons.notes_rounded),
+    final badgeColor = switch (cat.type) {
+      ChangelogType.feature => AppColors.neoChartreuse,
+      ChangelogType.improvement => AppColors.neoCyan,
+      ChangelogType.fix => AppColors.neoCoral,
+      ChangelogType.other => AppColors.textMuted,
     };
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: badgeColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: badgeColor.withValues(alpha: 0.35), width: 0.8),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 12, color: badgeColor),
-                const SizedBox(width: 4),
-                Text(
-                  cat.type.title.toUpperCase(),
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: badgeColor,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ],
+          Text(
+            cat.type.title.toUpperCase(),
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: badgeColor,
+              letterSpacing: 0.7,
             ),
           ),
           const SizedBox(height: 6),

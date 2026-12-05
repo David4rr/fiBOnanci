@@ -186,6 +186,12 @@ class AddPocketModal {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      Future<void>.delayed(const Duration(milliseconds: 400), () {
+        nameController.dispose();
+        targetController.dispose();
+        initialController.dispose();
+      });
+    });
   }
 }

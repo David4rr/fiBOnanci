@@ -1,5 +1,6 @@
 package com.fibonanci.app.fibonanci_app
 
+import android.app.ActivityManager
 import android.app.DownloadManager
 import android.content.ComponentName
 import android.content.Context
@@ -7,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.StatFs
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
@@ -137,6 +139,24 @@ class MainActivity : FlutterActivity() {
                 "getDeviceAbi" -> {
                     val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
                     result.success(abi)
+                }
+                "getDeviceSpecs" -> {
+                    val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
+                    val is64Bit = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
+                    val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                    val memInfo = ActivityManager.MemoryInfo()
+                    am.getMemoryInfo(memInfo)
+                    val totalRamMb = (memInfo.totalMem / (1024L * 1024L)).toInt()
+                    val stat = StatFs(filesDir.absolutePath)
+                    val freeStorageMb = (stat.availableBytes / (1024L * 1024L)).toInt()
+                    result.success(
+                        mapOf(
+                            "abi" to abi,
+                            "is64Bit" to is64Bit,
+                            "totalRamMb" to totalRamMb,
+                            "freeStorageMb" to freeStorageMb
+                        )
+                    )
                 }
                 "sendReportEmail" -> {
                     val toEmail = call.argument<String>("toEmail") ?: ""
