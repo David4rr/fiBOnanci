@@ -41,7 +41,8 @@ class NotificationBridge {
   }
   static Future<bool> downloadApk(String url, {String? fileName}) async {
     try {
-      return (await _methodChannel.invokeMethod<bool>('downloadApk', {'url': url, 'fileName': fileName})) ?? false;
+      final res = await _methodChannel.invokeMethod<num>('downloadApk', {'url': url, 'fileName': fileName});
+      return (res?.toInt() ?? -1) > 0;
     } catch (_) { return false; }
   }
   static Future<String?> getDeviceAbi() async {

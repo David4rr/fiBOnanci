@@ -23,6 +23,7 @@ class SettingsAboutAppSubPage extends StatefulWidget {
 
 class _SettingsAboutAppSubPageState extends State<SettingsAboutAppSubPage> {
   bool _isChecking = false;
+  bool _isStartingDownload = false;
   bool _hasChecked = false;
   AppUpdateInfo? _updateInfo;
   bool _autoCheck = ProfilePreferencesStorage.getAutoUpdateCheck();
@@ -55,30 +56,36 @@ class _SettingsAboutAppSubPageState extends State<SettingsAboutAppSubPage> {
   }
 
   Future<void> _startDownload(AppUpdateInfo info) async {
-    final targetUrl = info.apkUrl ?? info.htmlUrl;
-    final isApk = targetUrl.toLowerCase().contains('.apk');
-    if (!isApk) {
-      await NotificationBridge.openUrl(targetUrl);
-      return;
-    }
+    if (_isStartingDownload) return;
+    _isStartingDownload = true;
+    try {
+      final targetUrl = info.apkUrl ?? info.htmlUrl;
+      final isApk = targetUrl.toLowerCase().contains('.apk');
+      if (!isApk) {
+        await NotificationBridge.openUrl(targetUrl);
+        return;
+      }
 
-    final id = await AppUpdateDownloader.startDownload(targetUrl, fileName: 'fiBOnanci-v${info.latestVersion}.apk');
-    if (id <= 0) {
-      if (mounted) await NotificationBridge.openUrl(targetUrl);
-      return;
-    }
-
-    setState(() {
-      _downloadId = id;
-      _progressInfo = const DownloadProgressInfo(status: 'pending', bytesDownloaded: 0, totalBytes: -1, progress: 0.0);
-    });
-
-    _downloadSub?.cancel();
-    _downloadSub = AppUpdateDownloader.trackProgress(id).listen((p) {
+      final id = await AppUpdateDownloader.startDownload(targetUrl, fileName: 'fiBOnanci-v${info.latestVersion}.apk');
+      if (id <= 0) {
+        if (mounted) await NotificationBridge.openUrl(targetUrl);
+        return;
+      }
       if (!mounted) return;
-      setState(() => _progressInfo = p);
-      if (p.isCompleted) AppUpdateDownloader.install(id);
-    });
+      setState(() {
+        _downloadId = id;
+        _progressInfo = const DownloadProgressInfo(status: 'pending', bytesDownloaded: 0, totalBytes: -1, progress: 0.0);
+      });
+
+      _downloadSub?.cancel();
+      _downloadSub = AppUpdateDownloader.trackProgress(id).listen((p) {
+        if (!mounted) return;
+        setState(() => _progressInfo = p);
+        if (p.isCompleted) AppUpdateDownloader.install(id);
+      });
+    } finally {
+      _isStartingDownload = false;
+    }
   }
 
   @override
@@ -170,25 +177,17 @@ class _SettingsAboutAppSubPageState extends State<SettingsAboutAppSubPage> {
                 size: 18,
               ),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  !_hasChecked ? l10n.aboutNotChecked : (_updateInfo == null ? l10n.aboutCheckOfflineError : l10n.aboutUpToDate(AppUpdateService.currentVersion)),
-                  style: SettingsStyle.title.copyWith(
-                    color: !_hasChecked ? AppColors.textPrimary : (_updateInfo == null ? AppColors.textMuted : AppColors.textIncome),
-                  ),
-                ),
-              ),
+              Expanded(child: Text(
+                !_hasChecked ? l10n.aboutNotChecked : (_updateInfo == null ? l10n.aboutCheckOfflineError : l10n.aboutUpToDate(AppUpdateService.currentVersion)),
+                style: SettingsStyle.title.copyWith(color: !_hasChecked ? AppColors.textPrimary : (_updateInfo == null ? AppColors.textMuted : AppColors.textIncome)),
+              )),
             ]),
             const SizedBox(height: 12),
             GestureDetector(
               key: const Key('about_check_update_now_btn'),
               behavior: HitTestBehavior.opaque,
               onTap: _checkUpdate,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.refresh_rounded, size: 16, color: AppColors.neoChartreuse),
-                const SizedBox(width: 6),
-                Text(l10n.aboutCheckNowBtn, style: SettingsStyle.accent),
-              ]),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.refresh_rounded, size: 16, color: AppColors.neoChartreuse), const SizedBox(width: 6), Text(l10n.aboutCheckNowBtn, style: SettingsStyle.accent)]),
             ),
           ],
         ],

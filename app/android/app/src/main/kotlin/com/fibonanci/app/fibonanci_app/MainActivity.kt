@@ -299,8 +299,21 @@ class MainActivity : FlutterActivity() {
 
     private fun downloadApkViaDownloadManager(url: String, fileName: String): Long {
         return try {
-            cleanupStaleApks()
             val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager ?: return -1L
+            val activeQuery = DownloadManager.Query().setFilterByStatus(
+                DownloadManager.STATUS_PENDING or DownloadManager.STATUS_RUNNING
+            )
+            downloadManager.query(activeQuery)?.use { cursor ->
+                val idIdx = cursor.getColumnIndex(DownloadManager.COLUMN_ID)
+                val uriIdx = cursor.getColumnIndex(DownloadManager.COLUMN_URI)
+                while (cursor.moveToNext()) {
+                    val existingUri = if (uriIdx != -1) cursor.getString(uriIdx) else null
+                    if (existingUri == url && idIdx != -1) {
+                        return cursor.getLong(idIdx)
+                    }
+                }
+            }
+            cleanupStaleApks()
             val uri = Uri.parse(url)
             val request = DownloadManager.Request(uri).apply {
                 setTitle("Pembaruan fiBOnanci")
@@ -360,8 +373,18 @@ class MainActivity : FlutterActivity() {
 
     private fun installDownloadedApk(downloadId: Long): Boolean {
         return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                val permIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                    data = Uri.parse("package:$packageName")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(permIntent)
+                return false
+            }
             val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager ?: return false
-            val uri = downloadManager.getUriForDownloadedFile(downloadId) ?: return false
+            val uri = downloadManager.getUriForDownloadedFile(downloadId)
+                ?: resolveDownloadLocalFileUri(downloadManager, downloadId)
+                ?: return false
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -371,6 +394,19 @@ class MainActivity : FlutterActivity() {
             true
         } catch (_: Exception) {
             false
+        }
+    }
+
+    private fun resolveDownloadLocalFileUri(downloadManager: DownloadManager, downloadId: Long): Uri? {
+        val cursor = downloadManager.query(DownloadManager.Query().setFilterById(downloadId)) ?: return null
+        return cursor.use {
+            if (!it.moveToFirst()) return null
+            val idx = it.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
+            val localUri = if (idx != -1) it.getString(idx) else null
+            val path = localUri?.let { raw -> Uri.parse(raw).path } ?: return null
+            val file = java.io.File(path)
+            if (!file.exists()) return null
+            FileProvider.getUriForFile(this@MainActivity, "${applicationContext.packageName}.fileprovider", file)
         }
     }
 

@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/native_bridge/notification_bridge.dart';
+import '../../core/update/app_update_downloader.dart';
 import '../../core/update/app_update_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../widgets/common/common_widgets.dart';
+import 'settings/in_app_update_progress_card.dart';
 
-class AppUpdateModal extends StatelessWidget {
+class AppUpdateModal extends StatefulWidget {
   final AppUpdateInfo updateInfo;
 
   const AppUpdateModal({super.key, required this.updateInfo});
@@ -21,7 +24,61 @@ class AppUpdateModal extends StatelessWidget {
   }
 
   @override
+  State<AppUpdateModal> createState() => _AppUpdateModalState();
+}
+
+class _AppUpdateModalState extends State<AppUpdateModal> {
+  int? _downloadId;
+  bool _isStartingDownload = false;
+  DownloadProgressInfo? _progressInfo;
+  StreamSubscription<DownloadProgressInfo>? _downloadSub;
+
+  @override
+  void dispose() {
+    _downloadSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _startDownload() async {
+    if (_isStartingDownload) return;
+    _isStartingDownload = true;
+    try {
+      final targetUrl = widget.updateInfo.apkUrl ?? widget.updateInfo.htmlUrl;
+      if (!targetUrl.toLowerCase().contains('.apk')) {
+        await NotificationBridge.openUrl(targetUrl);
+        if (mounted) Navigator.pop(context);
+        return;
+      }
+
+      final id = await AppUpdateDownloader.startDownload(
+        targetUrl,
+        fileName: 'fiBOnanci-v${widget.updateInfo.latestVersion}.apk',
+      );
+      if (id <= 0) {
+        if (mounted) await NotificationBridge.openUrl(targetUrl);
+        return;
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _downloadId = id;
+        _progressInfo = const DownloadProgressInfo(status: 'pending', bytesDownloaded: 0, totalBytes: -1, progress: 0.0);
+      });
+
+      _downloadSub?.cancel();
+      _downloadSub = AppUpdateDownloader.trackProgress(id).listen((p) {
+        if (!mounted) return;
+        setState(() => _progressInfo = p);
+        if (p.isCompleted) AppUpdateDownloader.install(id);
+      });
+    } finally {
+      _isStartingDownload = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final info = widget.updateInfo;
     return ModalSheetScaffold(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -39,9 +96,7 @@ class AppUpdateModal extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.canvasBorder),
                 ),
-                child: const Center(
-                  child: FibonanciLogoMark(size: 28, showGlow: true),
-                ),
+                child: const Center(child: FibonanciLogoMark(size: 28, showGlow: true)),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -50,10 +105,7 @@ class AppUpdateModal extends StatelessWidget {
                   children: [
                     Text('Pembaruan Tersedia', style: AppTypography.sectionTitle),
                     const SizedBox(height: 2),
-                    Text(
-                      'Versi v${updateInfo.latestVersion} siap diunduh',
-                      style: AppTypography.listSubtitle.copyWith(color: AppColors.textIncome),
-                    ),
+                    Text('Versi v${info.latestVersion} siap diunduh', style: AppTypography.listSubtitle.copyWith(color: AppColors.textIncome)),
                   ],
                 ),
               ),
@@ -70,15 +122,12 @@ class AppUpdateModal extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('v${updateInfo.currentVersion}', style: TextStyle(color: AppColors.textWhite, fontSize: 13, fontWeight: FontWeight.w600)),
+                Text('v${info.currentVersion}', style: TextStyle(color: AppColors.textWhite, fontSize: 13, fontWeight: FontWeight.w600)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Icon(Icons.arrow_forward_rounded, size: 14, color: AppColors.textMuted),
                 ),
-                Text(
-                  'v${updateInfo.latestVersion}',
-                  style: TextStyle(color: AppColors.textAccent, fontSize: 13, fontWeight: FontWeight.bold),
-                ),
+                Text('v${info.latestVersion}', style: TextStyle(color: AppColors.textAccent, fontSize: 13, fontWeight: FontWeight.bold)),
               ],
             ),
           ),
@@ -96,38 +145,23 @@ class AppUpdateModal extends StatelessWidget {
             ),
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              child: UserFriendlyChangelogView(releaseNotes: updateInfo.releaseNotes, isCompact: true),
+              child: UserFriendlyChangelogView(releaseNotes: info.releaseNotes, isCompact: true),
             ),
           ),
           const SizedBox(height: 20),
-          PrimaryActionButton(
-            text: 'Unduh & Pasang Pembaruan',
-            icon: Icons.download_rounded,
-            onPressed: () async {
-              final messenger = ScaffoldMessenger.maybeOf(context);
-              Navigator.pop(context);
-
-              final targetUrl = updateInfo.apkUrl ?? updateInfo.htmlUrl;
-              final isApk = targetUrl.toLowerCase().contains('.apk');
-
-              if (isApk) {
-                final fileName = 'fiBOnanci-v${updateInfo.latestVersion}.apk';
-                final started = await NotificationBridge.downloadApk(targetUrl, fileName: fileName);
-                if (started && messenger != null) {
-                  AppSnackBar.showWithMessenger(
-                    messenger,
-                    title: 'Mengunduh Pembaruan',
-                    message: 'Mengunduh pembaruan v${updateInfo.latestVersion}... Cek status di bilah notifikasi.',
-                    type: AppSnackBarType.info,
-                    tag: 'UPDATE',
-                  );
-                  return;
-                }
-              }
-
-              await NotificationBridge.openUrl(targetUrl);
-            },
-          ),
+          if (_downloadId != null)
+            InAppUpdateProgressCard(
+              version: info.latestVersion,
+              progressInfo: _progressInfo,
+              onInstall: () => AppUpdateDownloader.install(_downloadId!),
+              onRetry: _startDownload,
+            )
+          else
+            PrimaryActionButton(
+              text: 'Unduh & Pasang Pembaruan',
+              icon: Icons.download_rounded,
+              onPressed: _startDownload,
+            ),
           const SizedBox(height: 10),
           Center(
             child: TextButton(
