@@ -91,19 +91,28 @@ class InAppUpdateProgressCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                isDone
-                    ? 'File APK terverifikasi & siap diinstall'
-                    : (isFailed
-                        ? 'Koneksi terputus. Silakan coba lagi.'
-                        : (info != null && info.totalBytes > 0
-                            ? '${info.formattedDownloaded} / ${info.formattedTotal}'
-                            : 'Menghubungkan ke GitHub...')),
-                style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppColors.textMuted),
+              Expanded(
+                child: Text(
+                  isDone
+                      ? 'File APK terverifikasi & siap diinstall'
+                      : (isFailed
+                          ? 'Koneksi terputus. Silakan coba lagi.'
+                          : (info != null && info.totalBytes > 0
+                              ? '${info.formattedDownloaded} / ${info.formattedTotal}'
+                              : 'Menghubungkan ke GitHub...')),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppColors.textMuted),
+                ),
               ),
-              Text(
-                'Pembersihan Otomatis Aktif',
-                style: GoogleFonts.plusJakartaSans(fontSize: 10, color: AppColors.textSubtle),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Pembersihan Otomatis Aktif',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(fontSize: 10, color: AppColors.textSubtle),
+                ),
               ),
             ],
           ),

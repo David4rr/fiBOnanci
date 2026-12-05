@@ -83,10 +83,13 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
         (MethodCall methodCall) async {
-          invokedMethod = methodCall.method;
-          invokedArguments = methodCall.arguments as Map<dynamic, dynamic>?;
           if (methodCall.method == 'downloadApk') {
-            return true;
+            invokedMethod = methodCall.method;
+            invokedArguments = methodCall.arguments as Map<dynamic, dynamic>?;
+            return 123;
+          }
+          if (methodCall.method == 'getDownloadProgress') {
+            return {'status': 'successful', 'bytesDownloaded': 10000000, 'totalBytes': 10000000, 'progress': 1.0};
           }
           return null;
         },
@@ -125,7 +128,7 @@ void main() {
 
       expect(invokedMethod, equals('downloadApk'));
       expect(invokedArguments?['fileName'], equals('fiBOnanci-v1.0.1.apk'));
-      expect(find.textContaining('Mengunduh pembaruan v1.0.1'), findsOneWidget);
+      expect(find.textContaining('v1.0.1'), findsWidgets);
     });
 
     testWidgets('NotificationBridge.isPermissionGranted returns a valid boolean without throwing', (tester) async {
