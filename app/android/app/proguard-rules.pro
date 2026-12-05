@@ -1,0 +1,8 @@
+-keep class com.google.mediapipe.** { *; }
+-dontwarn com.google.mediapipe.framework.image.**
+-dontwarn com.google.protobuf.**
+-dontwarn javax.lang.model.**
+-dontwarn autovalue.shaded.**
+-dontwarn com.google.auto.value.**
+-dontwarn java.lang.instrument.**
+-dontwarn org.codehaus.mojo.animal_sniffer.**
