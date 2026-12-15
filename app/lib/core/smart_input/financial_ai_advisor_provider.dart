@@ -16,7 +16,7 @@ class FinancialAiAdvisorProvider {
   static const _logName = 'fibonanci.smart_input.advisor';
   static const EventChannel _streamChannel = EventChannel('com.fibonanci.app/local_llm_stream');
   static final RegExp _specialTokenRx = RegExp(r'<\|[^|]*\|>');
-  static const int defaultMaxTokens = 768;
+  static const int defaultMaxTokens = 1024;
   static const Duration defaultTimeout = Duration(seconds: 20);
 
   @visibleForTesting

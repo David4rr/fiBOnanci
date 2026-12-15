@@ -14,6 +14,9 @@ import '../../../bloc/finance/finance_state.dart';
 import '../../screens/onboarding/onboarding_import_modal.dart';
 import 'backup_export_modal.dart';
 import 'backup_password_prompt_modal.dart';
+import 'settings_backup_saver.dart';
+
+export 'settings_backup_saver.dart' show BackupExportCancelledException;
 
 class SettingsBackupHelper {
   SettingsBackupHelper._();
@@ -134,6 +137,9 @@ class SettingsBackupHelper {
 
   static Future<String> saveExportFile(String fileName, String content) async {
     final safeName = validateFileName(fileName);
+    if (SettingsBackupSaver.shouldUseSystemPicker(hasDirOverride: candidateDirsOverride != null)) {
+      return SettingsBackupSaver.saveViaSystemPicker(safeName, content);
+    }
     final dirPaths = [for (final d in await getCandidateDirs()) d.path];
     return _runIo(() => _writeAtomicSync(dirPaths, safeName, content));
   }

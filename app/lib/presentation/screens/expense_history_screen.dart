@@ -21,8 +21,9 @@ class ExpenseHistoryScreen extends StatefulWidget {
   final List<WalletEntry> wallets;
   final double initialChildSize;
   final DateTimeRange? initialDateRange;
+  final bool isInline;
 
-  const ExpenseHistoryScreen({super.key, required this.allTransactions, required this.wallets, this.initialChildSize = 1.0, this.initialDateRange});
+  const ExpenseHistoryScreen({super.key, required this.allTransactions, required this.wallets, this.initialChildSize = 1.0, this.initialDateRange, this.isInline = false});
   static Future<void> show(
     BuildContext context, {
     required List<TransactionEntry> allTransactions,
@@ -112,29 +113,16 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
     final isFiltering = _searchQuery.isNotEmpty || _typeFilter != 'all' || _walletFilter != null || _dateRange != null;
     final totalFiltered = filtered.where((t) => isIncome ? t.type == 'income' : t.type == 'expense').fold(0.0, (s, t) => s + t.amount);
 
-    return ExpandableModalSheet(
-      key: _sheetKey,
-      initialChildSize: widget.initialChildSize,
-      minChildSize: 0.25,
-      maxChildSize: 1.0,
-      snapSizes: [widget.initialChildSize, 1.0],
-      builder: (ctx, scrollController, currentSize) {
-        return Column(
-          children: [
+    Widget buildInner(ScrollController? scrollController) => Column(children: [
             ExpenseHistoryAppBar(
               totalFiltered: totalFiltered, currencyFormatter: currencyFormatter,
-              isEditing: _currentTab != 0,
-              isCalendarView: _isCalendarView,
-              isIncomeFilter: isIncome,
-              onToggleView: () => setState(() => _isCalendarView = !_isCalendarView),
-              onReturnToHistory: _goToHistory,
+              isEditing: _currentTab != 0, isCalendarView: _isCalendarView, isIncomeFilter: isIncome, isInline: widget.isInline,
+              onToggleView: () => setState(() => _isCalendarView = !_isCalendarView), onReturnToHistory: _goToHistory,
               customTitle: _currentTab != 0 ? AppL10n.of(ctx).txEditTitle : null,
-              customSubtitle: _currentTab != 0
-                  ? (_selectedTransaction?.notes?.isNotEmpty == true ? _selectedTransaction!.notes! : AppL10n.of(ctx).txEditSubDefault)
-                  : null,
-              onDragStart: (d) => _sheetKey.currentState?.handleHeaderDragStart(d),
-              onDragUpdate: (d) => _sheetKey.currentState?.handleHeaderDragUpdate(d),
-              onDragEnd: (d) => _sheetKey.currentState?.handleHeaderDragEnd(d),
+              customSubtitle: _currentTab != 0 ? (_selectedTransaction?.notes?.isNotEmpty == true ? _selectedTransaction!.notes! : AppL10n.of(ctx).txEditSubDefault) : null,
+              onDragStart: widget.isInline ? null : (d) => _sheetKey.currentState?.handleHeaderDragStart(d),
+              onDragUpdate: widget.isInline ? null : (d) => _sheetKey.currentState?.handleHeaderDragUpdate(d),
+              onDragEnd: widget.isInline ? null : (d) => _sheetKey.currentState?.handleHeaderDragEnd(d),
             ),
             Expanded(
               child: SmoothPageView(
@@ -142,55 +130,34 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                 children: [
                   _isCalendarView
                       ? ActivityCalendarMatrix(
-                          allTransactions: liveTxs,
-                          wallets: liveWallets,
-                          categories: blocState?.categories,
-                          pockets: blocState?.pockets,
-                          dailySafePace: blocState?.metrics.safeToSpendDaily ?? 0.0,
-                          trackingStartDate: blocState?.activeProfile?.createdAt,
-                          onManageTransaction: _goToEditTx,
+                          allTransactions: liveTxs, wallets: liveWallets, categories: blocState?.categories, pockets: blocState?.pockets,
+                          dailySafePace: blocState?.metrics.safeToSpendDaily ?? 0.0, trackingStartDate: blocState?.activeProfile?.createdAt, onManageTransaction: _goToEditTx,
                         )
                       : ExpenseHistoryDeckTab(
-                          searchController: _searchController,
-                          searchQuery: _searchQuery,
-                          typeFilter: _typeFilter,
-                          walletFilter: _walletFilter,
-                          wallets: liveWallets,
-                          allTransactions: liveTxs,
-                          filtered: filtered,
-                          sortedDays: sortedDays,
-                          selectedDayIndex: safeIndex,
-                          currentDayKey: currentDayKey,
-                          currentDayTxs: currentDayTxs,
-                          dayGroups: dayGroups,
-                          dayScrollController: _dayScrollController,
-                          isFiltering: isFiltering,
-                          categories: blocState?.categories,
-                          pockets: blocState?.pockets,
-                          receivables: blocState?.receivables ?? const [],
+                          searchController: _searchController, searchQuery: _searchQuery, typeFilter: _typeFilter, walletFilter: _walletFilter,
+                          wallets: liveWallets, allTransactions: liveTxs, filtered: filtered, sortedDays: sortedDays,
+                          selectedDayIndex: safeIndex, currentDayKey: currentDayKey, currentDayTxs: currentDayTxs, dayGroups: dayGroups,
+                          dayScrollController: _dayScrollController, isFiltering: isFiltering,
+                          categories: blocState?.categories, pockets: blocState?.pockets, receivables: blocState?.receivables ?? const [],
                           onSearchChanged: (q) => setState(() => _searchQuery = q.trim().toLowerCase()),
                           onClearSearch: () => setState(() => _searchQuery = ''),
                           onFilterApplied: (t, w) => setState(() { _typeFilter = t; _walletFilter = w; _selectedDayIndex = null; }),
-                          onClearTypeFilter: () => setState(() => _typeFilter = 'all'),
-                          onClearWalletFilter: () => setState(() => _walletFilter = null),
+                          onClearTypeFilter: () => setState(() => _typeFilter = 'all'), onClearWalletFilter: () => setState(() => _walletFilter = null),
                           dateRangeLabel: ExpenseHistoryDeckTab.formatDateRange(_dateRange, Localizations.localeOf(context).languageCode),
-                          onClearDateRange: () => setState(() => _dateRange = null),
-                          onDaySelected: (idx) => setState(() => _selectedDayIndex = idx),
-                          onManageTransaction: _goToEditTx,
-                          sheetKey: _sheetKey,
+                          onClearDateRange: () => setState(() => _dateRange = null), onDaySelected: (idx) => setState(() => _selectedDayIndex = idx),
+                          onManageTransaction: _goToEditTx, sheetKey: widget.isInline ? null : _sheetKey,
                         ),
                   _selectedTransaction != null
-                      ? TransactionDetailModal(
-                          transaction: _selectedTransaction!, isInline: true,
-                          onClose: _goToHistory, onSaved: _goToHistory, onDeleted: _goToHistory,
-                        )
+                      ? TransactionDetailModal(transaction: _selectedTransaction!, isInline: true, onClose: _goToHistory, onSaved: _goToHistory, onDeleted: _goToHistory)
                       : const SizedBox.shrink(),
                 ],
               ),
             ),
-          ],
-        );
-      },
+          ]);
+    if (widget.isInline) return buildInner(null);
+    return ExpandableModalSheet(
+      key: _sheetKey, initialChildSize: widget.initialChildSize, minChildSize: 0.25, maxChildSize: 1.0, snapSizes: [widget.initialChildSize, 1.0],
+      builder: (ctx, sc, _) => buildInner(sc),
     );
     });
   }

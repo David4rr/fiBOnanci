@@ -45,6 +45,14 @@ class BackupExportCompletedView extends StatelessWidget {
   Future<void> _shareFile(BuildContext context) async {
     final trimmed = savedPath.trim();
     if (trimmed.isEmpty || trimmed == '-') return;
+    if (trimmed.startsWith('content://')) {
+      AppSnackBar.showSuccess(
+        context,
+        'Berkas Sudah Tersimpan',
+        message: 'Buka Pengelola File atau aplikasi Drive di lokasi yang baru kamu pilih untuk membagikan berkas.',
+      );
+      return;
+    }
     try {
       final file = File(trimmed);
       if (!await file.exists()) {
@@ -69,10 +77,15 @@ class BackupExportCompletedView extends StatelessWidget {
     final wCount = walletsCount ?? state.wallets.length;
     final tCount = transactionsCount ?? state.totalTransactionCount;
     final sCount = subscriptionsCount ?? state.subscriptions.length;
-    final fileName = savedPath.split(Platform.pathSeparator).last;
-    final friendlyLocation = Platform.isIOS
-        ? 'Aplikasi Files > Di iPhone Saya > Fibonanci App'
-        : 'Pengelola File > Folder Download / Documents';
+    final isContentUri = savedPath.startsWith('content://');
+    final fileName = isContentUri
+        ? Uri.decodeComponent(savedPath.split('%2F').last.split('/').last)
+        : savedPath.split(Platform.pathSeparator).last;
+    final friendlyLocation = isContentUri
+        ? 'Folder pilihan kamu di Pengelola File / Drive'
+        : (Platform.isIOS
+            ? 'Aplikasi Files > Di iPhone Saya > Fibonanci App'
+            : 'Pengelola File > Folder Download / Documents');
 
     return Column(
       children: [

@@ -19,9 +19,10 @@ import 'financial_ai_message_list.dart';
 class FinancialAiAdvisorSheet extends StatefulWidget {
   final FinanceState state;
   final FinancialReportData report;
-  final bool isExpandableSheet;
+  final bool isExpandableSheet, isInlineSubPage;
+  final VoidCallback? onClose;
 
-  const FinancialAiAdvisorSheet({super.key, required this.state, required this.report, this.isExpandableSheet = false});
+  const FinancialAiAdvisorSheet({super.key, required this.state, required this.report, this.isExpandableSheet = false, this.isInlineSubPage = false, this.onClose});
 
   static Future<void> show(BuildContext context, {required FinanceState state, required FinancialReportData report}) =>
       showModalBottomSheet<void>(
@@ -118,16 +119,13 @@ class _FinancialAiAdvisorSheetState extends State<FinancialAiAdvisorSheet> {
     _scrollToBottom(force: true);
 
     _sub = FinancialAiAdvisorProvider.askStream(userPayload, systemInstruction: systemInstruction).listen(
-      (chunk) {
-        if (!mounted || reqId != _requestId) return;
-        setState(() => _updateMessage(msgId, (m) => m.copyWith(answer: m.answer + chunk)));
-        _scrollToBottom();
-      },
+      (chunk) { if (!mounted || reqId != _requestId) return; setState(() => _updateMessage(msgId, (m) => m.copyWith(answer: m.answer + chunk))); _scrollToBottom(); },
       onError: (Object e, StackTrace st) {
         dev.log('Advisor stream failed: ${e.runtimeType}', name: 'fibonanci.ui.advisor', error: e, stackTrace: st);
-        final code = e is AiProviderException && e.code.isNotEmpty ? ' (${e.code})' : '';
+        final detail = e is AiProviderException ? [e.code, e.message].where((s) => s.trim().isNotEmpty).join(': ') : '';
+        final suffix = detail.isEmpty ? '' : ' ($detail)';
         if (!mounted || reqId != _requestId) return;
-        setState(() { _generating = false; _updateMessage(msgId, (m) => m.copyWith(isStreaming: false, error: '${AppL10n.of(context).reportAiErr}$code')); });
+        setState(() { _generating = false; _updateMessage(msgId, (m) => m.copyWith(isStreaming: false, error: '${AppL10n.of(context).reportAiErr}$suffix')); });
         _scrollToBottom(force: true);
       },
       onDone: () {
@@ -150,31 +148,32 @@ class _FinancialAiAdvisorSheetState extends State<FinancialAiAdvisorSheet> {
 
     final body = _messages.isEmpty
         ? FinancialAiEmptyView(subtitle: l10n.reportAiEmptyPrompt, quickPrompts: quickPrompts, onSelectPrompt: _ask, scrollController: scrollCtrl)
-        : ListView.builder(
-            controller: _scrollCtrl,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.only(top: 8, bottom: 4),
-            itemCount: _messages.length,
-            itemBuilder: (_, i) => FinancialAiMessageBubble(message: _messages[i], isEn: isEn, onRetry: () => _ask(_messages[i].question, replaceId: _messages[i].id)),
-          );
-
+        : ListView.builder(controller: _scrollCtrl, physics: const BouncingScrollPhysics(), padding: const EdgeInsets.only(top: 8, bottom: 4), itemCount: _messages.length, itemBuilder: (_, i) => FinancialAiMessageBubble(message: _messages[i], isEn: isEn, onRetry: () => _ask(_messages[i].question, replaceId: _messages[i].id)));
+    final isFull = widget.isExpandableSheet || widget.isInlineSubPage;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 14 + bottomInset),
+      padding: EdgeInsets.fromLTRB(20, widget.isInlineSubPage ? 4 : 12, 20, 14 + bottomInset),
       child: Column(
-        mainAxisSize: widget.isExpandableSheet ? MainAxisSize.max : MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: isFull ? MainAxisSize.max : MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FinancialAiHeaderBar(
-            title: l10n.reportAiTitle, subtitle: isLocal ? l10n.reportAiSubLocal : l10n.reportAiSubGemini,
-            isEn: isEn, canReset: _messages.isNotEmpty, onReset: _resetChat, onClose: () => Navigator.of(context).pop(),
-            onDragStart: widget.isExpandableSheet ? (d) => _sheetKey.currentState?.handleHeaderDragStart(d) : null,
-            onDragUpdate: widget.isExpandableSheet ? (d) => _sheetKey.currentState?.handleHeaderDragUpdate(d) : null,
-            onDragEnd: widget.isExpandableSheet ? (d) => _sheetKey.currentState?.handleHeaderDragEnd(d) : null,
-          ),
-          Divider(height: 1, color: AppColors.dividerSubtle),
-          const SizedBox(height: 8),
-          if (widget.isExpandableSheet) Expanded(child: body) else Flexible(child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 160, maxHeight: 340), child: body)),
-          if (_messages.isNotEmpty) ...[const SizedBox(height: 8), FinancialAiQuickChipBar(quickPrompts: quickPrompts, disabled: _generating, onSelectPrompt: _ask)],
+          if (!widget.isInlineSubPage) ...[
+            FinancialAiHeaderBar(
+              title: l10n.reportAiTitle, subtitle: isLocal ? l10n.reportAiSubLocal : l10n.reportAiSubGemini,
+              isEn: isEn, canReset: _messages.isNotEmpty, onReset: _resetChat, onClose: widget.onClose ?? () => Navigator.of(context).pop(),
+              onDragStart: widget.isExpandableSheet ? (d) => _sheetKey.currentState?.handleHeaderDragStart(d) : null,
+              onDragUpdate: widget.isExpandableSheet ? (d) => _sheetKey.currentState?.handleHeaderDragUpdate(d) : null,
+              onDragEnd: widget.isExpandableSheet ? (d) => _sheetKey.currentState?.handleHeaderDragEnd(d) : null,
+            ),
+            Divider(height: 1, color: AppColors.dividerSubtle),
+            const SizedBox(height: 8),
+          ],
+          if (isFull) Expanded(child: body) else Flexible(child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 160, maxHeight: 340), child: body)),
+          if (_messages.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: FinancialAiQuickChipBar(quickPrompts: quickPrompts, disabled: _generating, onSelectPrompt: _ask)),
+              if (widget.isInlineSubPage) IconButton(key: const Key('report_ai_reset_btn'), tooltip: isEn ? 'New chat' : 'Obrolan baru', constraints: const BoxConstraints(minWidth: 38, minHeight: 38), onPressed: _resetChat, icon: Icon(Icons.refresh_rounded, size: 19, color: AppColors.textMuted)),
+            ]),
+          ],
           const SizedBox(height: 10),
           FinancialAiComposerBar(controller: _ctrl, hintText: l10n.reportAiInputHint, generating: _generating, onSend: () => _ask(_ctrl.text, clearInputOnSuccess: true), onStop: _stopGenerating),
         ],
@@ -184,12 +183,8 @@ class _FinancialAiAdvisorSheetState extends State<FinancialAiAdvisorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.isExpandableSheet) {
-      return Material(color: AppColors.canvasBg, child: _buildContent(context, _scrollCtrl, handleBottomInset: true));
-    }
-    return ExpandableModalSheet(
-      key: _sheetKey, initialChildSize: 0.78, minChildSize: 0.35, maxChildSize: 1.0, snapSizes: const [0.78, 1.0],
-      backgroundColor: AppColors.canvasBg, builder: (ctx, sc, _) => _buildContent(ctx, sc, handleBottomInset: false),
-    );
+    if (widget.isInlineSubPage) return _buildContent(context, _scrollCtrl, handleBottomInset: false);
+    if (!widget.isExpandableSheet) return Material(color: AppColors.canvasBg, child: _buildContent(context, _scrollCtrl, handleBottomInset: true));
+    return ExpandableModalSheet(key: _sheetKey, initialChildSize: 0.78, minChildSize: 0.35, maxChildSize: 1.0, snapSizes: const [0.78, 1.0], backgroundColor: AppColors.canvasBg, builder: (ctx, sc, _) => _buildContent(ctx, sc, handleBottomInset: false));
   }
 }

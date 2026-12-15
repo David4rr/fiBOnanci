@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:fibonanci_app/presentation/modals/settings/settings_backup_helper.dart';
+import 'package:fibonanci_app/presentation/modals/settings/settings_backup_saver.dart';
 import 'package:fibonanci_app/bloc/finance/finance_bloc.dart';
 import 'package:fibonanci_app/bloc/finance/finance_event.dart';
 import 'package:fibonanci_app/bloc/finance/finance_state.dart';
@@ -41,6 +42,7 @@ void main() {
     tearDown(() async {
       SettingsBackupHelper.candidateDirsOverride = null;
       SettingsBackupHelper.ioRunnerOverride = null;
+      SettingsBackupSaver.savePickerOverride = null;
       if (exportDir.existsSync()) exportDir.deleteSync(recursive: true);
       await bloc.close();
       await db.close();
@@ -211,6 +213,68 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(restored, isTrue);
+    });
+
+    test('SettingsBackupSaver routes through SAF with MIME types, handles cancel, and sanitizes errors', () async {
+      String? lastMime;
+      String? lastFile;
+      SettingsBackupSaver.savePickerOverride = ({required fileName, required bytes, required mimeType, dialogTitle}) async {
+        lastFile = fileName;
+        lastMime = mimeType;
+        return Uri.parse('content://com.android.externalstorage.documents/document/primary%3ADownload%2F$fileName');
+      };
+
+      final savedUri = await SettingsBackupHelper.saveExportFile('fibonanci_backup_demo.json', '{"ok":true}');
+      expect(savedUri, startsWith('content://'));
+      expect(lastFile, 'fibonanci_backup_demo.json');
+      expect(lastMime, 'application/json');
+
+      expect(SettingsBackupSaver.mimeTypeFor('tx.csv'), 'text/csv');
+      expect(SettingsBackupSaver.mimeTypeFor('tx.xls'), 'application/vnd.ms-excel');
+
+      SettingsBackupSaver.savePickerOverride = ({required fileName, required bytes, required mimeType, dialogTitle}) async => null;
+      await expectLater(
+        () => SettingsBackupHelper.saveExportFile('fibonanci_backup_demo.json', '{}'),
+        throwsA(isA<BackupExportCancelledException>()),
+      );
+
+      final msg = SettingsBackupSaver.sanitizeErrorDetail(
+        const FileSystemException('Cannot open /data/user/0/com.fibonanci.app/file.json'),
+        3,
+      );
+      expect(msg, contains('Langkah 3'));
+      expect(msg, contains('FileSystemException'));
+      expect(msg, isNot(contains('/data/user/0')));
+    });
+
+    testWidgets('BackupExportModal shows neutral cancel message instead of storage permission error', (tester) async {
+      SettingsBackupSaver.savePickerOverride = ({required fileName, required bytes, required mimeType, dialogTitle}) async => null;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BlocProvider.value(
+              value: bloc,
+              child: Builder(
+                builder: (ctx) => ElevatedButton(
+                  onPressed: () => BackupExportModal.show(ctx, state: bloc.state),
+                  child: const Text('Backup'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Backup'));
+      for (int i = 0; i < 10; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.text('Penyimpanan cadangan dibatalkan.'), findsOneWidget);
+      expect(find.textContaining('Periksa izin'), findsNothing);
     });
   });
 }

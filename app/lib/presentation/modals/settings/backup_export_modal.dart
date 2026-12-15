@@ -12,6 +12,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
 import 'backup_export_completed_view.dart';
 import 'settings_backup_helper.dart';
+import 'settings_backup_saver.dart';
 
 class BackupExportModal extends StatefulWidget {
   final FinanceState state;
@@ -94,9 +95,11 @@ class _BackupExportModalState extends State<BackupExportModal> {
       final path = await SettingsBackupHelper.saveExportFile('fibonanci_backup_$slug.json', jsonStr);
 
       if (mounted) setState(() { _savedPath = path; _isComplete = true; });
+    } on BackupExportCancelledException {
+      if (mounted) setState(() => _errorMessage = 'Penyimpanan cadangan dibatalkan.');
     } on Object catch (e, st) {
-      dev.log('Backup export failed: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
-      if (mounted) setState(() => _errorMessage = 'Gagal menyimpan berkas cadangan. Periksa izin dan ruang penyimpanan.');
+      dev.log('Backup export failed at step $_step: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
+      if (mounted) setState(() => _errorMessage = SettingsBackupSaver.sanitizeErrorDetail(e, _step));
     }
   }
 
@@ -166,7 +169,7 @@ class _BackupExportModalState extends State<BackupExportModal> {
               const SizedBox(height: 14),
               _buildStepItem(1, 'Mengumpulkan Data Akun', '$_walletsCount Rekening • $_transactionsCount Transaksi • $_subscriptionsCount Tagihan'),
               _buildStepItem(2, isEnc ? 'Mengamankan Cadangan' : 'Mengemas Berkas Cadangan', isEnc ? 'Mengunci data agar hanya bisa dibuka dengan sandi Anda' : 'Menyiapkan berkas cadangan offline tanpa menyalin ke clipboard'),
-              _buildStepItem(3, 'Menulis Berkas Penyimpanan', 'Menyimpan berkas di folder Download perangkat'),
+              _buildStepItem(3, 'Menulis Berkas Penyimpanan', 'Pilih folder tujuan penyimpanan di perangkat Anda'),
             ] else
               BackupExportCompletedView(
                 state: s,

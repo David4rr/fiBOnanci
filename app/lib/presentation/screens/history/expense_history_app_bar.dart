@@ -18,6 +18,8 @@ class ExpenseHistoryAppBar extends StatelessWidget {
   final bool isIncomeFilter;
   final VoidCallback? onReturnToHistory;
   final VoidCallback? onToggleView;
+  final bool isInline;
+  final VoidCallback? onEditTransactionClosed;
   final String? customTitle;
   final String? customSubtitle;
 
@@ -32,8 +34,10 @@ class ExpenseHistoryAppBar extends StatelessWidget {
     this.isEditing = false,
     this.isCalendarView = false,
     this.isIncomeFilter = false,
+    this.isInline = false,
     this.onReturnToHistory,
     this.onToggleView,
+    this.onEditTransactionClosed,
     this.customTitle,
     this.customSubtitle,
   });
@@ -48,20 +52,21 @@ class ExpenseHistoryAppBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          !isEditing
-              ? const Padding(
-                  padding: EdgeInsets.only(top: 8, bottom: 4),
-                  child: Center(child: ModalGrabHandle()),
-                )
-              : const SizedBox(height: 16),
+          if (!isInline)
+            !isEditing
+                ? const Padding(
+                    padding: EdgeInsets.only(top: 8, bottom: 4),
+                    child: Center(child: ModalGrabHandle()),
+                  )
+                : const SizedBox(height: 16),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+            padding: EdgeInsets.fromLTRB(20, isInline ? 2 : 10, 20, isInline ? 6 : 10),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Builder(builder: (_) {
-                    final activeKey = ValueKey('$isEditing|$isCalendarView|$customTitle|$customSubtitle');
+                    final activeKey = ValueKey('$isEditing|$isCalendarView|$customTitle|$customSubtitle|$isInline');
                     return AnimatedSwitcher(
                       duration: const Duration(milliseconds: 360),
                       transitionBuilder: (child, anim) => SmoothPageView.headerTitleMorph(child, anim, activeKey),
@@ -73,15 +78,16 @@ class ExpenseHistoryAppBar extends StatelessWidget {
                         key: activeKey,
                         crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          isEditing
-                              ? (customTitle ?? AppL10n.of(context).txEditTitle)
-                              : (isCalendarView ? AppL10n.of(context).historyTitleCalendar : AppL10n.of(context).historyTitleDefault),
-                          style: AppTypography.modalTitle,
-                          maxLines: isEditing ? 1 : 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
+                        if (!isInline || isEditing)
+                          Text(
+                            isEditing
+                                ? (customTitle ?? AppL10n.of(context).txEditTitle)
+                                : (isCalendarView ? AppL10n.of(context).historyTitleCalendar : AppL10n.of(context).historyTitleDefault),
+                            style: AppTypography.modalTitle,
+                            maxLines: isEditing ? 1 : 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        if (!isInline || isEditing) const SizedBox(height: 4),
                         Text(
                           isEditing
                               ? (customSubtitle ?? AppL10n.of(context).txEditSubDefault)
@@ -113,7 +119,8 @@ class ExpenseHistoryAppBar extends StatelessWidget {
                           size: 22,
                         ),
                       ),
-                    IconButton(
+                    if (!isInline || isEditing)
+                      IconButton(
                       onPressed: isEditing ? (onReturnToHistory ?? () {}) : (onDismiss ?? () => Navigator.of(context).pop()),
                   icon: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 320),

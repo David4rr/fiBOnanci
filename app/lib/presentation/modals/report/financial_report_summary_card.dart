@@ -21,6 +21,8 @@ class FinancialReportSummaryCard extends StatefulWidget {
   final List<TransactionEntry> allTransactions;
   final List<WalletEntry> wallets;
   final DateTimeRange? periodRange;
+  final VoidCallback? onOpenHistory;
+  final VoidCallback? onOpenAiAdvisor;
 
   const FinancialReportSummaryCard({
     super.key,
@@ -30,6 +32,8 @@ class FinancialReportSummaryCard extends StatefulWidget {
     required this.allTransactions,
     required this.wallets,
     this.periodRange,
+    this.onOpenHistory,
+    this.onOpenAiAdvisor,
   });
 
   @override
@@ -145,7 +149,7 @@ class _FinancialReportSummaryCardState extends State<FinancialReportSummaryCard>
             children: [
               OutlinedButton(
                 key: const Key('report_history_button'),
-                onPressed: () => ExpenseHistoryScreen.show(
+                onPressed: widget.onOpenHistory ?? () => ExpenseHistoryScreen.show(
                   context,
                   allTransactions: widget.allTransactions,
                   wallets: widget.wallets,
@@ -165,7 +169,7 @@ class _FinancialReportSummaryCardState extends State<FinancialReportSummaryCard>
               if (VoiceAiSettingsStorage.isActive && widget.financeState != null)
                 OutlinedButton.icon(
                   key: const Key('report_ask_ai_button'),
-                  onPressed: () => FinancialAiAdvisorSheet.show(
+                  onPressed: widget.onOpenAiAdvisor ?? () => FinancialAiAdvisorSheet.show(
                     context,
                     state: widget.financeState!,
                     report: data,

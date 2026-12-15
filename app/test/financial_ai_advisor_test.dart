@@ -160,5 +160,55 @@ void main() {
       ));
       expect(find.text('Ringkasan\n•  Makan: 50%\nSaldo oke.'), findsOneWidget);
     });
+
+    testWidgets('opens Tanya AI and Riwayat inline via onNavigate without pushing modal sheets', (tester) async {
+      await VoiceAiSettingsStorage.save(enabled: true, mode: 'api', apiKey: 'AIzaTest123');
+      ReportSubRoute? route;
+      await tester.pumpWidget(StatefulBuilder(
+        builder: (_, setState) => MaterialApp(
+          locale: const Locale('id'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: FinancialReportTab(
+              state: FinanceState(),
+              activeRoute: route,
+              onNavigate: (r) => setState(() => route = r),
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.byKey(const Key('report_ask_ai_button')));
+      await tester.tap(find.byKey(const Key('report_ask_ai_button')));
+      await tester.pumpAndSettle();
+      expect(route, ReportSubRoute.aiAdvisor);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byKey(const Key('report_ai_question_field')), findsOneWidget);
+
+      // Navigate back inline and open Riwayat inline too.
+      route = null;
+      await tester.pumpWidget(StatefulBuilder(
+        builder: (_, setState) => MaterialApp(
+          locale: const Locale('id'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: FinancialReportTab(
+              state: FinanceState(),
+              activeRoute: route,
+              onNavigate: (r) => setState(() => route = r),
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('report_history_button')));
+      await tester.tap(find.byKey(const Key('report_history_button')));
+      await tester.pumpAndSettle();
+      expect(route, ReportSubRoute.history);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
   });
 }
