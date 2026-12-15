@@ -54,6 +54,7 @@ class MainActivity : FlutterActivity() {
         ensureNotificationListenerBound()
         smartInputHelper = SmartInputHelper(this)
         localLlmHelper = LocalLlmHelper(applicationContext)
+        Thread { cleanupStaleApks(removeInstalledOrOlder = true) }.start()
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LOCAL_LLM_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "generateResponse" -> {
@@ -461,12 +462,102 @@ class MainActivity : FlutterActivity() {
         return clean.endsWith(".apk")
     }
 
-    private fun cleanupStaleApks() {
+    private fun getInstalledVersionCode(): Long {
+        return try {
+            val info = packageManager.getPackageInfo(packageName, 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
+            else @Suppress("DEPRECATION") info.versionCode.toLong()
+        } catch (e: Exception) {
+            Log.w(TAG, "getInstalledVersionCode failed: ${e.javaClass.simpleName}")
+            -1L
+        }
+    }
+
+    private fun isAppUpdateApkName(name: String): Boolean {
+        return name.startsWith("fiBOnanci", ignoreCase = true) && name.endsWith(".apk", ignoreCase = true)
+    }
+
+    private fun isInstalledOrOlderApk(file: java.io.File, installedVersionCode: Long): Boolean {
+        if (installedVersionCode <= 0L) return false
+        if (!file.exists() || file.length() <= 0L) return true
+        val archiveInfo = packageManager.getPackageArchiveInfo(file.absolutePath, 0) ?: return true
+        val archiveVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            archiveInfo.longVersionCode
+        } else {
+            @Suppress("DEPRECATION") archiveInfo.versionCode.toLong()
+        }
+        return archiveVersionCode <= installedVersionCode
+    }
+
+    private fun cleanupStaleApks(keepDownloadId: Long? = null, removeInstalledOrOlder: Boolean = false) {
         try {
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            downloadsDir?.listFiles { file ->
-                file.name.startsWith("fiBOnanci", ignoreCase = true) && file.name.endsWith(".apk", ignoreCase = true)
-            }?.forEach { it.delete() }
+            val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
+            val keptPaths = mutableSetOf<String>()
+            val idsToRemove = mutableListOf<Long>()
+            val installedVersionCode = if (removeInstalledOrOlder) getInstalledVersionCode() else -1L
+
+            if (downloadManager != null) {
+                downloadManager.query(DownloadManager.Query())?.use { cursor ->
+                    val idIdx = cursor.getColumnIndex(DownloadManager.COLUMN_ID)
+                    val statusIdx = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                    val uriIdx = cursor.getColumnIndex(DownloadManager.COLUMN_URI)
+                    val localUriIdx = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
+                    while (cursor.moveToNext()) {
+                        if (idIdx == -1) continue
+                        val id = cursor.getLong(idIdx)
+                        val remoteUri = if (uriIdx != -1) cursor.getString(uriIdx) else null
+                        val localUri = if (localUriIdx != -1) cursor.getString(localUriIdx) else null
+                        val localFile = localUri?.let { raw -> Uri.parse(raw).path }?.let { java.io.File(it) }
+                        val isOurApk = (remoteUri != null && isTrustedUpdateUrl(remoteUri) && isApkUrl(remoteUri)) ||
+                            (localFile != null && isAppUpdateApkName(localFile.name))
+                        if (!isOurApk) continue
+
+                        if (keepDownloadId != null && id == keepDownloadId) {
+                            localFile?.let { keptPaths.add(it.canonicalPath) }
+                            continue
+                        }
+                        val status = if (statusIdx != -1) cursor.getInt(statusIdx) else -1
+                        val isActive = status == DownloadManager.STATUS_PENDING ||
+                            status == DownloadManager.STATUS_RUNNING ||
+                            status == DownloadManager.STATUS_PAUSED
+                        if (removeInstalledOrOlder) {
+                            if (isActive) {
+                                localFile?.let { keptPaths.add(it.canonicalPath) }
+                                continue
+                            }
+                            if (status == DownloadManager.STATUS_SUCCESSFUL &&
+                                localFile != null &&
+                                !isInstalledOrOlderApk(localFile, installedVersionCode)
+                            ) {
+                                keptPaths.add(localFile.canonicalPath)
+                                continue
+                            }
+                        }
+                        idsToRemove.add(id)
+                    }
+                }
+                if (idsToRemove.isNotEmpty()) {
+                    downloadManager.remove(*idsToRemove.toLongArray())
+                }
+            }
+
+            val privateDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            privateDir?.listFiles { file -> isAppUpdateApkName(file.name) }?.forEach { file ->
+                if (!keptPaths.contains(file.canonicalPath)) {
+                    if (!removeInstalledOrOlder || isInstalledOrOlderApk(file, installedVersionCode)) {
+                        file.delete()
+                    }
+                }
+            }
+
+            val publicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            publicDir?.listFiles { file -> isAppUpdateApkName(file.name) }?.forEach { file ->
+                if (!keptPaths.contains(file.canonicalPath) &&
+                    (!removeInstalledOrOlder || isInstalledOrOlderApk(file, installedVersionCode))
+                ) {
+                    file.delete()
+                }
+            }
         } catch (e: Exception) {
             Log.w(TAG, "cleanupStaleApks failed: ${e.javaClass.simpleName}")
         }
@@ -477,26 +568,46 @@ class MainActivity : FlutterActivity() {
         val safeName = sanitizeApkFileName(fileName) ?: return -1L
         return try {
             val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager ?: return -1L
-            val activeQuery = DownloadManager.Query().setFilterByStatus(
-                DownloadManager.STATUS_PENDING or DownloadManager.STATUS_RUNNING
-            )
-            downloadManager.query(activeQuery)?.use { cursor ->
+            var reusableId = -1L
+            downloadManager.query(DownloadManager.Query())?.use { cursor ->
                 val idIdx = cursor.getColumnIndex(DownloadManager.COLUMN_ID)
                 val uriIdx = cursor.getColumnIndex(DownloadManager.COLUMN_URI)
+                val statusIdx = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                val localUriIdx = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
                 while (cursor.moveToNext()) {
                     val existingUri = if (uriIdx != -1) cursor.getString(uriIdx) else null
-                    if (existingUri == url && idIdx != -1) {
-                        return cursor.getLong(idIdx)
+                    if (existingUri != url || idIdx == -1) continue
+                    val existingId = cursor.getLong(idIdx)
+                    val status = if (statusIdx != -1) cursor.getInt(statusIdx) else -1
+                    if (status == DownloadManager.STATUS_PENDING ||
+                        status == DownloadManager.STATUS_RUNNING ||
+                        status == DownloadManager.STATUS_PAUSED
+                    ) {
+                        reusableId = existingId
+                        break
+                    }
+                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                        val localUri = if (localUriIdx != -1) cursor.getString(localUriIdx) else null
+                        val file = localUri?.let { raw -> Uri.parse(raw).path }?.let { java.io.File(it) }
+                        if (file != null && file.exists() && file.length() > 0L) {
+                            reusableId = existingId
+                            break
+                        }
                     }
                 }
             }
+            if (reusableId > 0L) {
+                cleanupStaleApks(keepDownloadId = reusableId)
+                return reusableId
+            }
+
             cleanupStaleApks()
             val uri = Uri.parse(url)
             val request = DownloadManager.Request(uri).apply {
                 setTitle("Pembaruan fiBOnanci")
                 setDescription("Mengunduh $safeName...")
-                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
+                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                setDestinationInExternalFilesDir(applicationContext, Environment.DIRECTORY_DOWNLOADS, safeName)
                 setMimeType("application/vnd.android.package-archive")
                 setAllowedOverMetered(true)
                 setAllowedOverRoaming(true)

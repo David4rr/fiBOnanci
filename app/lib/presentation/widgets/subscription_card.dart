@@ -36,15 +36,11 @@ class SubscriptionCard extends StatelessWidget {
         subscription.lastPaidDate!.year == now.year &&
         subscription.lastPaidDate!.month == now.month;
 
-    final effectiveIdx = (indexOverride ??
-            (subscription.title.hashCode.abs() %
-                SubscriptionCardResolver.kCardThemes.length))
-        .abs();
-    final theme = SubscriptionCardResolver.resolve(
-      subscription.title,
-      effectiveIdx,
-      index: effectiveIdx,
+    final effectiveIdx = SubscriptionCardResolver.resolveEffectiveIndex(
+      subscription,
+      indexOverride: indexOverride,
     );
+    final theme = SubscriptionCardResolver.resolveThemeForIndex(effectiveIdx);
     final config = SubscriptionCardResolver.resolveConfig(
       subscription: subscription,
       index: effectiveIdx,

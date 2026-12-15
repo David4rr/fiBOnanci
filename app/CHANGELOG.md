@@ -1,5 +1,21 @@
 # Changelog fiBOnanci
 
+## v1.1.0 (2026-12-15)
+
+Pembaruan ini mengunci tampilan kartu Tagihan & Langganan agar tidak berubah-ubah, merapikan unduhan pembaruan APK tanpa file duplikat di folder Download, serta menyempurnakan stabilitas AI lokal, pengaturan live, backup SAF, dan navigasi Laporan Keuangan.
+
+### Perbaikan
+- **Tampilan Kartu Tagihan & Langganan Tetap (Schema v11)** — Warna, pola, dan badge setiap kartu kini tersimpan permanen saat dibuat (`card_theme_index`) dengan migrasi otomatis untuk data lama dan backup. Membuat tagihan/cicilan baru, mengedit tanggal/nominal/nama, membayar, memfilter, atau menghapus kartu lain tidak lagi menggeser tampilan kartu yang sudah ada.
+- **Pembaruan Aplikasi Tanpa File Duplikat di Download** — APK pembaruan kini diunduh ke folder privat aplikasi, memakai ulang unduhan versi yang sama yang sudah selesai, membersihkan APK lama/sudah terpasang secara otomatis di Android 10+, dan menghilangkan notifikasi unduhan yang tertinggal setelah selesai.
+- **AI Lokal Lebih Stabil (CPU Fallback)** — Menambahkan fallback otomatis ke backend CPU saat GPU/OpenCL gagal, reset konteks bersih setelah streaming dibatalkan, batas token ditingkatkan ke 1280 (Tanya AI 1024), dan detail error ditampilkan lebih jelas di layar chat.
+- **Backup & Ekspor Android via SAF** — Penyimpanan file backup kini memakai *Storage Access Framework* bawaan Android sehingga tidak memerlukan izin penyimpanan manual, dengan pesan error yang lebih jelas bila proses gagal.
+
+### Peningkatan
+- **Pengaturan AI & Suara Simpan Otomatis** — Menghapus tombol Simpan terpisah; perubahan toggle, model, dan API key (dengan debounce) langsung tersimpan otomatis, dan status AI otomatis nonaktif jika konfigurasi belum lengkap.
+- **Navigasi Laporan Keuangan Inline** — Membuka **Tanya AI** dan **Riwayat** dari **Laporan Keuangan** kini bergeser langsung di dalam satu layar tanpa menumpuk modal baru.
+
+---
+
 ## v1.0.9 (2026-12-15)
 
 Pembaruan fokus pada pengalaman harian yang lebih mulus: Tanya AI model chat, Split Bill & barter yang matang, ringkasan masuk/keluar langsung terlihat, serta perbaikan akurasi AI lokal, suara, dan OCR.

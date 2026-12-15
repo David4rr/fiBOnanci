@@ -115,6 +115,7 @@ class _SubscriptionStackedDeckState extends State<SubscriptionStackedDeck> with 
                     for (final i in sortedIndices)
                       Builder(builder: (context) {
                         final sub = list[i];
+                        final cardThemeIdx = SubscriptionCardResolver.resolveEffectiveIndex(sub);
                         final wallet = widget.wallets.firstWhere((w) => w.id == sub.walletId, orElse: () => widget.wallets.first);
                         final diff = i - _currentPage;
                         final absDiff = diff.abs();
@@ -147,11 +148,11 @@ class _SubscriptionStackedDeckState extends State<SubscriptionStackedDeck> with 
                                 child: SubscriptionCard(
                                   subscription: sub,
                                   wallet: wallet,
-                                  indexOverride: i,
+                                  indexOverride: cardThemeIdx,
                                   isFocused: absDiff < 0.35,
                                   onTap: () {
                                     if (absDiff < 0.35) {
-                                      widget.onTapCard(sub, wallet, i);
+                                      widget.onTapCard(sub, wallet, cardThemeIdx);
                                     } else {
                                       _snapTo(i.toDouble());
                                     }

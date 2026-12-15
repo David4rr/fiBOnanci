@@ -79,6 +79,7 @@ class Subscriptions extends Table with SyncableTable {
   IntColumn get totalCycles => integer().nullable()();
   IntColumn get paidCycles => integer().withDefault(const Constant(0))();
   DateTimeColumn get deadlineDate => dateTime().nullable()();
+  IntColumn get cardThemeIndex => integer().nullable()();
 }
 
 @DataClassName('NotificationRuleEntry')

@@ -154,9 +154,10 @@ class SubscriptionCardThemeConfig {
     String? walletName,
     bool isInstallment = false,
   }) {
+    final safeIndex = index >= 0 ? index : 0;
     final baseConfig = forTheme(theme);
     final networkName = walletName?.toUpperCase() ?? (isInstallment ? 'CICILAN' : baseConfig.networkBadgeText);
-    if (index < 20) {
+    if (safeIndex < 20) {
       return SubscriptionCardThemeConfig(
         backgroundColor: baseConfig.backgroundColor,
         primaryGraphicColor: baseConfig.primaryGraphicColor,
@@ -168,8 +169,8 @@ class SubscriptionCardThemeConfig {
       );
     }
 
-    final double goldenHue = (210.0 + (index * 137.508) + (seedId.hashCode.abs() % 29)) % 360.0;
-    final bool isDark = index % 2 == 0;
+    final double goldenHue = (210.0 + ((safeIndex % 3600) * 137.508) + (stableCardSeedHash(seedId) % 29)) % 360.0;
+    final bool isDark = safeIndex % 2 == 0;
     final Color bg = isDark
         ? HSLColor.fromAHSL(1.0, goldenHue, 0.62, 0.16).toColor()
         : HSLColor.fromAHSL(1.0, goldenHue, 0.76, 0.78).toColor();
@@ -188,7 +189,7 @@ class SubscriptionCardThemeConfig {
       textColor: txt,
       badgeColor: txt,
       networkBadgeText: networkName,
-      badgeType: CardBadgeType.values[index % CardBadgeType.values.length],
+      badgeType: CardBadgeType.values[safeIndex % CardBadgeType.values.length],
     );
   }
 }

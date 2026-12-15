@@ -35,7 +35,7 @@ class AppUpdateInfo {
 
 class AppUpdateService {
   static const _logName = 'fibonanci.update.service';
-  static const String fallbackVersion = '1.0.9';
+  static const String fallbackVersion = '1.1.0';
   static const String repoOwner = 'David4rr';
   static const String repoName = 'fiBOnanci';
   static const String apiUrl = 'https://api.github.com/repos/$repoOwner/$repoName/releases/latest';

@@ -77,7 +77,7 @@ void main() {
   }
 
   test('creates all composite and partial performance indexes and uses profile/date index', () async {
-    expect(db.schemaVersion, 10);
+    expect(db.schemaVersion, 11);
     final rows = await db.customSelect("SELECT name FROM sqlite_master WHERE type='index'").get();
     final names = rows.map((r) => r.data['name'] as String).toSet();
     for (final expected in [

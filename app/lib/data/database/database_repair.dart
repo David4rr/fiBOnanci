@@ -129,8 +129,13 @@ extension DatabaseRepair on AppDatabase {
         }
         await into(pockets).insertOnConflictUpdate(_parseEntry('pockets', () => PocketEntry.fromJson(m)));
       }
-      for (final m in _requireMapList(data, 'subscriptions')) {
+      final subMaps = _requireMapList(data, 'subscriptions');
+      for (final m in subMaps) {
         _requireBackupNumber(m['cost'], 'subscriptions.cost', positive: true);
+        final rawThemeIdx = m['cardThemeIndex'];
+        if (rawThemeIdx != null && (rawThemeIdx is! int || rawThemeIdx < 0)) {
+          throw const FormatException('Field "subscriptions.cardThemeIndex" harus berupa bilangan bulat >= 0.');
+        }
         if (m['nextDueDate'] == null) {
           final migrated = _parseEntry('subscriptions', () {
             return SubscriptionScheduleService.migrateLegacyNextDueDate(
@@ -144,6 +149,9 @@ extension DatabaseRepair on AppDatabase {
         }
         await into(subscriptions).insertOnConflictUpdate(_parseEntry('subscriptions', () => SubscriptionEntry.fromJson(m)));
       }
+      if (subMaps.any((m) => m['cardThemeIndex'] == null)) {
+        await backfillSubscriptionCardThemeIndexes();
+      }
       for (final m in _requireMapList(data, 'transactions')) {
         _requireBackupNumber(m['amount'], 'transactions.amount', positive: true);
         final type = m['type'];
@@ -156,38 +164,6 @@ extension DatabaseRepair on AppDatabase {
         _requireBackupNumber(m['amount'], 'receivables.amount', positive: true);
         await into(receivables).insertOnConflictUpdate(_parseEntry('receivables', () => ReceivableEntry.fromJson(m)));
       }
-    });
-  }
-
-  Future<void> migrateSubscriptionsToV7(Migrator m) {
-    return transaction(() async {
-      final subCols = await _columnNames('subscriptions');
-      if (!subCols.contains('next_due_date')) {
-        await customStatement('ALTER TABLE subscriptions ADD COLUMN next_due_date INTEGER');
-      }
-      final nowVar = Variable.withDateTime(DateTime.now().toUtc());
-      final rows = await customSelect(
-        'SELECT id, due_day, billing_cycle, last_paid_date, created_at FROM subscriptions WHERE next_due_date IS NULL',
-      ).get();
-      for (final row in rows) {
-        final id = row.data['id'] as String;
-        final dueDay = row.data['due_day'] as int;
-        final billingCycle = row.data['billing_cycle'] as String;
-        final createdAt = typeMapping.read(DriftSqlType.dateTime, row.data['created_at'])!;
-        final lastPaidDate = typeMapping.read(DriftSqlType.dateTime, row.data['last_paid_date']);
-        final nextDue = SubscriptionScheduleService.migrateLegacyNextDueDate(
-          dueDay: dueDay,
-          billingCycle: billingCycle,
-          createdAt: createdAt,
-          lastPaidDate: lastPaidDate,
-        );
-        await customUpdate(
-          'UPDATE subscriptions SET next_due_date = ?, updated_at = ?, is_synced = 0 WHERE id = ?',
-          variables: [Variable.withDateTime(nextDue), nowVar, Variable.withString(id)],
-          updates: {subscriptions},
-        );
-      }
-      await m.alterTable(TableMigration(subscriptions));
     });
   }
 }

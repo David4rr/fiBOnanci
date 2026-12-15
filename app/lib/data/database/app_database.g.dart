@@ -3331,6 +3331,17 @@ class $SubscriptionsTable extends Subscriptions
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _cardThemeIndexMeta = const VerificationMeta(
+    'cardThemeIndex',
+  );
+  @override
+  late final GeneratedColumn<int> cardThemeIndex = GeneratedColumn<int>(
+    'card_theme_index',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3353,6 +3364,7 @@ class $SubscriptionsTable extends Subscriptions
     totalCycles,
     paidCycles,
     deadlineDate,
+    cardThemeIndex,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3519,6 +3531,15 @@ class $SubscriptionsTable extends Subscriptions
         ),
       );
     }
+    if (data.containsKey('card_theme_index')) {
+      context.handle(
+        _cardThemeIndexMeta,
+        cardThemeIndex.isAcceptableOrUnknown(
+          data['card_theme_index']!,
+          _cardThemeIndexMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3608,6 +3629,10 @@ class $SubscriptionsTable extends Subscriptions
         DriftSqlType.dateTime,
         data['${effectivePrefix}deadline_date'],
       ),
+      cardThemeIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}card_theme_index'],
+      ),
     );
   }
 
@@ -3639,6 +3664,7 @@ class SubscriptionEntry extends DataClass
   final int? totalCycles;
   final int paidCycles;
   final DateTime? deadlineDate;
+  final int? cardThemeIndex;
   const SubscriptionEntry({
     required this.id,
     required this.createdAt,
@@ -3660,6 +3686,7 @@ class SubscriptionEntry extends DataClass
     this.totalCycles,
     required this.paidCycles,
     this.deadlineDate,
+    this.cardThemeIndex,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3691,6 +3718,9 @@ class SubscriptionEntry extends DataClass
     map['paid_cycles'] = Variable<int>(paidCycles);
     if (!nullToAbsent || deadlineDate != null) {
       map['deadline_date'] = Variable<DateTime>(deadlineDate);
+    }
+    if (!nullToAbsent || cardThemeIndex != null) {
+      map['card_theme_index'] = Variable<int>(cardThemeIndex);
     }
     return map;
   }
@@ -3725,6 +3755,9 @@ class SubscriptionEntry extends DataClass
       deadlineDate: deadlineDate == null && nullToAbsent
           ? const Value.absent()
           : Value(deadlineDate),
+      cardThemeIndex: cardThemeIndex == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cardThemeIndex),
     );
   }
 
@@ -3754,6 +3787,7 @@ class SubscriptionEntry extends DataClass
       totalCycles: serializer.fromJson<int?>(json['totalCycles']),
       paidCycles: serializer.fromJson<int>(json['paidCycles']),
       deadlineDate: serializer.fromJson<DateTime?>(json['deadlineDate']),
+      cardThemeIndex: serializer.fromJson<int?>(json['cardThemeIndex']),
     );
   }
   @override
@@ -3780,6 +3814,7 @@ class SubscriptionEntry extends DataClass
       'totalCycles': serializer.toJson<int?>(totalCycles),
       'paidCycles': serializer.toJson<int>(paidCycles),
       'deadlineDate': serializer.toJson<DateTime?>(deadlineDate),
+      'cardThemeIndex': serializer.toJson<int?>(cardThemeIndex),
     };
   }
 
@@ -3804,6 +3839,7 @@ class SubscriptionEntry extends DataClass
     Value<int?> totalCycles = const Value.absent(),
     int? paidCycles,
     Value<DateTime?> deadlineDate = const Value.absent(),
+    Value<int?> cardThemeIndex = const Value.absent(),
   }) => SubscriptionEntry(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
@@ -3825,6 +3861,9 @@ class SubscriptionEntry extends DataClass
     totalCycles: totalCycles.present ? totalCycles.value : this.totalCycles,
     paidCycles: paidCycles ?? this.paidCycles,
     deadlineDate: deadlineDate.present ? deadlineDate.value : this.deadlineDate,
+    cardThemeIndex: cardThemeIndex.present
+        ? cardThemeIndex.value
+        : this.cardThemeIndex,
   );
   SubscriptionEntry copyWithCompanion(SubscriptionsCompanion data) {
     return SubscriptionEntry(
@@ -3866,6 +3905,9 @@ class SubscriptionEntry extends DataClass
       deadlineDate: data.deadlineDate.present
           ? data.deadlineDate.value
           : this.deadlineDate,
+      cardThemeIndex: data.cardThemeIndex.present
+          ? data.cardThemeIndex.value
+          : this.cardThemeIndex,
     );
   }
 
@@ -3891,13 +3933,14 @@ class SubscriptionEntry extends DataClass
           ..write('isInstallment: $isInstallment, ')
           ..write('totalCycles: $totalCycles, ')
           ..write('paidCycles: $paidCycles, ')
-          ..write('deadlineDate: $deadlineDate')
+          ..write('deadlineDate: $deadlineDate, ')
+          ..write('cardThemeIndex: $cardThemeIndex')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     createdAt,
     updatedAt,
@@ -3918,7 +3961,8 @@ class SubscriptionEntry extends DataClass
     totalCycles,
     paidCycles,
     deadlineDate,
-  );
+    cardThemeIndex,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3942,7 +3986,8 @@ class SubscriptionEntry extends DataClass
           other.isInstallment == this.isInstallment &&
           other.totalCycles == this.totalCycles &&
           other.paidCycles == this.paidCycles &&
-          other.deadlineDate == this.deadlineDate);
+          other.deadlineDate == this.deadlineDate &&
+          other.cardThemeIndex == this.cardThemeIndex);
 }
 
 class SubscriptionsCompanion extends UpdateCompanion<SubscriptionEntry> {
@@ -3966,6 +4011,7 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionEntry> {
   final Value<int?> totalCycles;
   final Value<int> paidCycles;
   final Value<DateTime?> deadlineDate;
+  final Value<int?> cardThemeIndex;
   final Value<int> rowid;
   const SubscriptionsCompanion({
     this.id = const Value.absent(),
@@ -3988,6 +4034,7 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionEntry> {
     this.totalCycles = const Value.absent(),
     this.paidCycles = const Value.absent(),
     this.deadlineDate = const Value.absent(),
+    this.cardThemeIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SubscriptionsCompanion.insert({
@@ -4011,6 +4058,7 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionEntry> {
     this.totalCycles = const Value.absent(),
     this.paidCycles = const Value.absent(),
     this.deadlineDate = const Value.absent(),
+    this.cardThemeIndex = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        createdAt = Value(createdAt),
@@ -4042,6 +4090,7 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionEntry> {
     Expression<int>? totalCycles,
     Expression<int>? paidCycles,
     Expression<DateTime>? deadlineDate,
+    Expression<int>? cardThemeIndex,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4065,6 +4114,7 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionEntry> {
       if (totalCycles != null) 'total_cycles': totalCycles,
       if (paidCycles != null) 'paid_cycles': paidCycles,
       if (deadlineDate != null) 'deadline_date': deadlineDate,
+      if (cardThemeIndex != null) 'card_theme_index': cardThemeIndex,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4090,6 +4140,7 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionEntry> {
     Value<int?>? totalCycles,
     Value<int>? paidCycles,
     Value<DateTime?>? deadlineDate,
+    Value<int?>? cardThemeIndex,
     Value<int>? rowid,
   }) {
     return SubscriptionsCompanion(
@@ -4113,6 +4164,7 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionEntry> {
       totalCycles: totalCycles ?? this.totalCycles,
       paidCycles: paidCycles ?? this.paidCycles,
       deadlineDate: deadlineDate ?? this.deadlineDate,
+      cardThemeIndex: cardThemeIndex ?? this.cardThemeIndex,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4180,6 +4232,9 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionEntry> {
     if (deadlineDate.present) {
       map['deadline_date'] = Variable<DateTime>(deadlineDate.value);
     }
+    if (cardThemeIndex.present) {
+      map['card_theme_index'] = Variable<int>(cardThemeIndex.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4209,6 +4264,7 @@ class SubscriptionsCompanion extends UpdateCompanion<SubscriptionEntry> {
           ..write('totalCycles: $totalCycles, ')
           ..write('paidCycles: $paidCycles, ')
           ..write('deadlineDate: $deadlineDate, ')
+          ..write('cardThemeIndex: $cardThemeIndex, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10181,6 +10237,7 @@ typedef $$SubscriptionsTableCreateCompanionBuilder =
       Value<int?> totalCycles,
       Value<int> paidCycles,
       Value<DateTime?> deadlineDate,
+      Value<int?> cardThemeIndex,
       Value<int> rowid,
     });
 typedef $$SubscriptionsTableUpdateCompanionBuilder =
@@ -10205,6 +10262,7 @@ typedef $$SubscriptionsTableUpdateCompanionBuilder =
       Value<int?> totalCycles,
       Value<int> paidCycles,
       Value<DateTime?> deadlineDate,
+      Value<int?> cardThemeIndex,
       Value<int> rowid,
     });
 
@@ -10360,6 +10418,11 @@ class $$SubscriptionsTableFilterComposer
 
   ColumnFilters<DateTime> get deadlineDate => $composableBuilder(
     column: $table.deadlineDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cardThemeIndex => $composableBuilder(
+    column: $table.cardThemeIndex,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10527,6 +10590,11 @@ class $$SubscriptionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get cardThemeIndex => $composableBuilder(
+    column: $table.cardThemeIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProfilesTableOrderingComposer get profileId {
     final $$ProfilesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -10673,6 +10741,11 @@ class $$SubscriptionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get cardThemeIndex => $composableBuilder(
+    column: $table.cardThemeIndex,
+    builder: (column) => column,
+  );
+
   $$ProfilesTableAnnotationComposer get profileId {
     final $$ProfilesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -10795,6 +10868,7 @@ class $$SubscriptionsTableTableManager
                 Value<int?> totalCycles = const Value.absent(),
                 Value<int> paidCycles = const Value.absent(),
                 Value<DateTime?> deadlineDate = const Value.absent(),
+                Value<int?> cardThemeIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SubscriptionsCompanion(
                 id: id,
@@ -10817,6 +10891,7 @@ class $$SubscriptionsTableTableManager
                 totalCycles: totalCycles,
                 paidCycles: paidCycles,
                 deadlineDate: deadlineDate,
+                cardThemeIndex: cardThemeIndex,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10841,6 +10916,7 @@ class $$SubscriptionsTableTableManager
                 Value<int?> totalCycles = const Value.absent(),
                 Value<int> paidCycles = const Value.absent(),
                 Value<DateTime?> deadlineDate = const Value.absent(),
+                Value<int?> cardThemeIndex = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SubscriptionsCompanion.insert(
                 id: id,
@@ -10863,6 +10939,7 @@ class $$SubscriptionsTableTableManager
                 totalCycles: totalCycles,
                 paidCycles: paidCycles,
                 deadlineDate: deadlineDate,
+                cardThemeIndex: cardThemeIndex,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

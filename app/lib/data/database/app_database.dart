@@ -31,6 +31,7 @@ part 'mutations/cross_profile_mutations.dart';
 part 'mutations/receivable_mutations.dart';
 part 'mutations/receivable_sync_mutation.dart';
 part 'database_repair.dart';
+part 'database_subscription_migration.dart';
 part 'database_backup_export.dart';
 
 @DriftDatabase(tables: [
@@ -47,7 +48,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   Future<Set<String>> _columnNames(String table) async {
     final rows = await customSelect('PRAGMA table_info($table)').get();
@@ -104,6 +105,11 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 9) await m.createTable(receivables);
           if (from < 10) await ensurePerformanceIndexes();
+          if (from < 11) {
+            final subCols = await _columnNames('subscriptions');
+            await _ensureColumn(m, subscriptions, subCols, subscriptions.cardThemeIndex);
+            await backfillSubscriptionCardThemeIndexes();
+          }
         },
         beforeOpen: (details) async {
           final m = createMigrator();
@@ -131,6 +137,7 @@ class AppDatabase extends _$AppDatabase {
           await _ensureColumn(m, subscriptions, subCols, subscriptions.paidCycles);
           await _ensureColumn(m, subscriptions, subCols, subscriptions.deadlineDate);
           await _ensureColumn(m, subscriptions, subCols, subscriptions.profileId);
+          await _ensureColumn(m, subscriptions, subCols, subscriptions.cardThemeIndex);
           await _ensureColumn(m, pockets, pocketCols, pockets.profileId);
           await _ensureColumn(m, pockets, pocketCols, pockets.imagePath);
           await _ensureColumn(m, pockets, pocketCols, pockets.autoSweepSurplus);
@@ -143,6 +150,10 @@ class AppDatabase extends _$AppDatabase {
 
           await ensurePerformanceIndexes();
           await repairAndMigrateProfiles();
+          final needsCardThemeBackfill = (await customSelect(
+            "SELECT 1 FROM subscriptions WHERE is_deleted = 0 AND status != 'cancelled' AND card_theme_index IS NULL LIMIT 1",
+          ).get()).isNotEmpty;
+          if (needsCardThemeBackfill) await backfillSubscriptionCardThemeIndexes();
         },
       );
 

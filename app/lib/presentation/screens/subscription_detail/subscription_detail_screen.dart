@@ -99,8 +99,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
           (w) => w.id == sub.walletId,
           orElse: () => widget.initialWallet,
         );
-        final subIdx = state.subscriptions.indexWhere((s) => s.id == sub.id);
-        final effectiveIndex = widget.indexOverride ?? (subIdx >= 0 ? subIdx : null);
+        final effectiveIndex = sub.cardThemeIndex ?? widget.indexOverride;
 
         return PopScope(
           canPop: _currentTab == 0,

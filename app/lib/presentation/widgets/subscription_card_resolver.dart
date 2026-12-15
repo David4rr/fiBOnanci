@@ -28,6 +28,24 @@ class SubscriptionCardResolver {
     ModernistCardTheme.streamingCinematic,
   ];
 
+  /// Returns the immutable theme index for [subscription].
+  /// Prefers the persisted [SubscriptionEntry.cardThemeIndex] over any display index.
+  static int resolveEffectiveIndex(
+    SubscriptionEntry subscription, {
+    int? indexOverride,
+  }) {
+    final persisted = subscription.cardThemeIndex;
+    if (persisted != null && persisted >= 0) return persisted;
+    if (indexOverride != null && indexOverride >= 0) return indexOverride;
+    return stableCardSeedHash(subscription.id);
+  }
+
+  /// Resolves the modernist theme preset for a non-negative card theme slot index.
+  static ModernistCardTheme resolveThemeForIndex(int index) {
+    final safeIdx = index >= 0 ? index : 0;
+    return kCardThemes[safeIdx % kCardThemes.length];
+  }
+
   /// Resolves a dynamic modernist theme for a subscription or installment.
   /// Dynamically maps index/seed across the expanded palette with no duplicate themes.
   static ModernistCardTheme resolve(
@@ -38,30 +56,36 @@ class SubscriptionCardResolver {
   }) {
     if (allSubscriptions != null && allSubscriptions.isNotEmpty) {
       final subIdx = allSubscriptions.indexWhere((s) => s.title == title);
-      final effectiveIdx = subIdx >= 0 ? subIdx : (index ?? seed.abs());
-      return kCardThemes[effectiveIdx.abs() % kCardThemes.length];
+      final effectiveIdx = subIdx >= 0 ? subIdx : (index ?? (seed & 0x7fffffff));
+      return resolveThemeForIndex(effectiveIdx);
     }
-    final effectiveIdx = index ?? seed.abs();
-    return kCardThemes[effectiveIdx.abs() % kCardThemes.length];
+    final effectiveIdx = index ?? (seed & 0x7fffffff);
+    return resolveThemeForIndex(effectiveIdx);
   }
 
   /// Resolves the full dynamic configuration for a subscription card.
+  /// When [SubscriptionEntry.cardThemeIndex] is persisted, ignores [index] and [allSubscriptions].
   static SubscriptionCardThemeConfig resolveConfig({
     required SubscriptionEntry subscription,
-    required int index,
+    int? index,
     WalletEntry? wallet,
     List<SubscriptionEntry>? allSubscriptions,
   }) {
-    final theme = resolve(
-      subscription.title,
-      subscription.title.hashCode,
-      index: index,
-      allSubscriptions: allSubscriptions,
-    );
+    final persisted = subscription.cardThemeIndex;
+    final hasPersisted = persisted != null && persisted >= 0;
+    final effectiveIdx = resolveEffectiveIndex(subscription, indexOverride: index);
+    final theme = hasPersisted
+        ? resolveThemeForIndex(effectiveIdx)
+        : resolve(
+            subscription.title,
+            effectiveIdx,
+            index: effectiveIdx,
+            allSubscriptions: allSubscriptions,
+          );
 
     return SubscriptionCardThemeConfig.forDynamic(
       theme: theme,
-      index: index,
+      index: effectiveIdx,
       seedId: subscription.id,
       walletName: wallet?.name,
       isInstallment: subscription.isInstallment,
