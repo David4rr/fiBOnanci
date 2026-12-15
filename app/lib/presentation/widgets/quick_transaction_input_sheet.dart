@@ -7,6 +7,7 @@ import '../../core/smart_input/smart_input_bridge.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import 'add_action_button.dart';
+import 'quick_voice_capture.dart';
 import 'transaction_modal.dart';
 
 /// Morphing input menu: the dock '+' button rotates in-place into '×' while
@@ -47,6 +48,10 @@ class _QuickTransactionInputSheetState extends State<QuickTransactionInputSheet>
     Navigator.of(context).pop();
     if (source == null) { TransactionModal.show(hostCtx); return; }
     if (!hostCtx.mounted) return;
+    if (source == SmartInputSource.voice && !SmartInputBridge.hasVoiceOverride) {
+      await runQuickVoiceCapture(hostCtx);
+      return;
+    }
     final state = hostCtx.read<FinanceBloc>().state;
     final draft = await executeSmartTransactionCapture(hostCtx, source: source, wallets: state.wallets, categories: state.categories);
     if (!hostCtx.mounted || draft == null || !draft.hasMeaningfulData) return;
@@ -150,7 +155,7 @@ class _QuickTransactionInputSheetState extends State<QuickTransactionInputSheet>
                 _buildMorphPill(
                   slotIndex: 2, rawT: rawT, anchorRight: anchorRight, anchorBottom: anchorBottom, itemKey: const Key('quick_input_photo_tile'), icon: Icons.camera_alt_rounded, label: 'Foto', accent: AppColors.neoCyan,
                   onTap: () {
-                    if (SmartInputBridge.testPhotoOcrOverride != null) { _openMode(SmartInputSource.camera); } else { HapticFeedback.selectionClick(); setState(() => _showPhotoSources = true); }
+                    if (SmartInputBridge.hasPhotoOcrOverride) { _openMode(SmartInputSource.camera); } else { HapticFeedback.selectionClick(); setState(() => _showPhotoSources = true); }
                   },
                 ),
               ] else ...[

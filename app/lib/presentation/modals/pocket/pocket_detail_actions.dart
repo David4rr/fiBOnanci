@@ -8,14 +8,12 @@ import 'pocket_transfer_dialog.dart';
 
 class PocketDetailActions extends StatelessWidget {
   final PocketEntry pocket;
-  final Color pocketColor;
   final VoidCallback? onDeposit;
   final VoidCallback? onWithdraw;
 
   const PocketDetailActions({
     super.key,
     required this.pocket,
-    required this.pocketColor,
     this.onDeposit,
     this.onWithdraw,
   });

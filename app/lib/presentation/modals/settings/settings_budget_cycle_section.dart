@@ -18,19 +18,16 @@ class SettingsBudgetCycleSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
-    final wallets = state.wallets;
-    final selectedIds = state.safeToSpendWalletIds ?? const <String>{};
-    final isAllWallets = state.metrics.isAllWallets;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SettingsStyle.menuRow(
-        key: const Key('settings_cycle_day_menu_row'), title: l10n.settingsCycleDayTitle,
-        valueText: l10n.settingsCycleDayValue(state.budgetCycleDay, state.metrics.daysRemainingInMonth),
+        key: const Key('settings_cycle_day_menu_row'),
+        title: l10n.settingsCycleDayTitle,
         onTap: () => onNavigate(SettingsSubRoute.cycleDay),
       ),
-      if (wallets.isNotEmpty)
+      if (state.wallets.isNotEmpty)
         SettingsStyle.menuRow(
-          key: const Key('settings_sts_wallets_menu_row'), title: l10n.settingsStsWalletsTitle,
-          valueText: isAllWallets ? l10n.settingsAllCount(wallets.length) : l10n.settingsActiveCount(selectedIds.length),
+          key: const Key('settings_sts_wallets_menu_row'),
+          title: l10n.settingsStsWalletsTitle,
           onTap: () => onNavigate(SettingsSubRoute.stsWallets),
         ),
     ]);

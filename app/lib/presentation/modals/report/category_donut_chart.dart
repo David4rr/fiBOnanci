@@ -68,6 +68,8 @@ class CategoryDonutChart extends StatefulWidget {
 class _CategoryDonutChartState extends State<CategoryDonutChart> with SingleTickerProviderStateMixin {
   static const _curve = Cubic(0.22, 1.0, 0.36, 1.0);
   late final AnimationController _ctrl;
+  List<UnifiedDonutSlice> _prevSlices = const [];
+  double _prevTotalSliceSum = 0.0;
 
   @override
   void initState() {
@@ -79,6 +81,8 @@ class _CategoryDonutChartState extends State<CategoryDonutChart> with SingleTick
   void didUpdateWidget(covariant CategoryDonutChart oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_slicesChanged(oldWidget.slices, widget.slices)) {
+      _prevSlices = oldWidget.slices;
+      _prevTotalSliceSum = _prevSlices.fold<double>(0.0, (s, e) => s + e.amount);
       _ctrl.forward(from: 0.0);
     }
   }
@@ -89,7 +93,7 @@ class _CategoryDonutChartState extends State<CategoryDonutChart> with SingleTick
   bool _slicesChanged(List<UnifiedDonutSlice> a, List<UnifiedDonutSlice> b) {
     if (a.length != b.length) return true;
     for (int i = 0; i < a.length; i++) {
-      if (a[i].categoryId != b[i].categoryId || (a[i].amount - b[i].amount).abs() > 0.01 || a[i].color != b[i].color) return true;
+      if (a[i].categoryId != b[i].categoryId || a[i].isIncome != b[i].isIncome || (a[i].amount - b[i].amount).abs() > 0.01 || a[i].color != b[i].color) return true;
     }
     return false;
   }
@@ -104,6 +108,7 @@ class _CategoryDonutChartState extends State<CategoryDonutChart> with SingleTick
     final dy = details.localPosition.dy - center.dy;
     final dist = math.sqrt(dx * dx + dy * dy);
     final baseRadius = math.min(size.width, size.height) / 2 - 20;
+    if (!baseRadius.isFinite || baseRadius <= 0) return;
     if (dist < baseRadius - 28 || dist > baseRadius + 28) {
       widget.onSelectIndex(null);
       return;
@@ -129,7 +134,7 @@ class _CategoryDonutChartState extends State<CategoryDonutChart> with SingleTick
     final fmt = AppCurrency.of(context);
     final slices = widget.slices;
     final totalSliceSum = slices.fold<double>(0.0, (s, e) => s + e.amount);
-    final activeIdx = (widget.selectedIndex != null && widget.selectedIndex! < slices.length) ? widget.selectedIndex : null;
+    final activeIdx = (widget.selectedIndex != null && widget.selectedIndex! >= 0 && widget.selectedIndex! < slices.length) ? widget.selectedIndex : null;
     final selected = activeIdx != null ? slices[activeIdx] : null;
     final targetAmount = selected?.amount ?? widget.centerTotal;
 
@@ -148,44 +153,40 @@ class _CategoryDonutChartState extends State<CategoryDonutChart> with SingleTick
                 builder: (context, child) => CustomPaint(
                   size: size,
                   painter: DonutRingPainter(
-                    slices: slices,
-                    totalSliceSum: totalSliceSum,
-                    progress: _curve.transform(_ctrl.value),
-                    selectedIndex: activeIdx,
+                    slices: slices, totalSliceSum: totalSliceSum,
+                    prevSlices: _prevSlices, prevTotalSliceSum: _prevTotalSliceSum,
+                    progress: _curve.transform(_ctrl.value), selectedIndex: activeIdx,
                   ),
                   child: child,
                 ),
                 child: Center(
-                child: SizedBox(
-                  width: 146,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (selected != null) ...[
-                        Text(selected.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                            style: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
-                        const SizedBox(height: 2),
-                      ],
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: AnimatedCountingText(
-                          value: targetAmount, formatter: (v) => fmt.format(v),
-                          style: GoogleFonts.plusJakartaSans(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.textWhite, letterSpacing: -0.5),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        selected != null ? '${selected.percentage.toStringAsFixed(1)}% • ${selected.txCount}x' : widget.centerSublabel,
-                        maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11, fontWeight: FontWeight.w600,
-                          color: selected?.color ?? widget.centerSublabelColor ?? AppColors.textMuted,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+        child: SizedBox(
+          width: 146,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (selected != null) ...[
+              Text(selected.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
+              const SizedBox(height: 2),
+            ],
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AnimatedCountingText(
+                value: targetAmount, formatter: (v) => fmt.format(v),
+                style: GoogleFonts.plusJakartaSans(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.textWhite, letterSpacing: -0.5),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              selected != null ? '${selected.percentage.toStringAsFixed(1)}% • ${selected.txCount}x' : widget.centerSublabel,
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 11, fontWeight: FontWeight.w600,
+                color: selected?.color ?? widget.centerSublabelColor ?? AppColors.textMuted,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ]),
+        ),
               ),
             ),
             ),

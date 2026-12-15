@@ -1,139 +1,155 @@
+import 'package:drift/drift.dart';
+
 import '../../data/database/app_database.dart';
+import '../notification_parser/gmail_bank_detector.dart';
+import '../notification_parser/notification_provider_catalog.dart';
 
 /// Resolves the appropriate existing wallet for an incoming notification.
 class NotificationWalletResolver {
+  NotificationWalletResolver._();
+
+  static final _nonDigitRx = RegExp(r'[^0-9]');
+  static final _destPrefixRx = RegExp(
+    r'\b(?:ke|kepada|to|tujuan)\s+(?:rekening\s+|rek\.?\s*|no\.?\s*rek\s*)?(?:\*+|\.{2,}|x+)?\s*$',
+    caseSensitive: false,
+  );
+  static final _srcPrefixRx = RegExp(
+    r'\b(?:dari|from|asal)\s+(?:rekening\s+|rek\.?\s*|no\.?\s*rek\s*)?(?:\*+|\.{2,}|x+)?\s*$',
+    caseSensitive: false,
+  );
+  static final Map<String, RegExp> _wordBoundaryCache = {};
+
   static Future<WalletEntry?> resolve({
     required AppDatabase db,
     required String pkg,
     required String title,
     required String text,
     String? activeProfileId,
+    String? txType,
   }) async {
     final wallets = await (db.select(db.wallets)..where((t) => t.isDeleted.equals(false))).get();
     if (wallets.isEmpty) return null;
 
+    final isGmail = GmailBankDetector.isGmailPackage(pkg);
+    final effectivePkg = isGmail ? (GmailBankDetector.detectProviderKey(title, text) ?? pkg) : pkg;
     final lowText = '$title $text'.toLowerCase();
+    final knownProvider = NotificationProviderCatalog.findByPackage(effectivePkg);
 
-    // 1. Tier 1: Matching Account Number (Suffix or Exact Number) across all profiles
-    final accMatch = _matchAccountNumber(wallets, lowText);
-    if (accMatch != null) return accMatch;
+    final effectiveProfileId = activeProfileId ?? (await db.getActiveProfile())?.id;
 
-    final activeProf = activeProfileId != null ? null : await db.getActiveProfile();
-    final effectiveProfileId = activeProfileId ?? activeProf?.id;
-
-    // 2. Tier 2: Check user-configured notification rule
-    if (effectiveProfileId != null) {
-      final rule = await db.getNotificationRuleForPackage(pkg, profileId: effectiveProfileId);
-      if (rule != null) {
-        final matched = wallets.where((w) => w.id == rule.walletId).firstOrNull;
-        if (matched != null) return matched;
-      }
+    // Tier 1: Account-number match scoped to the sender's provider/rules for known banks.
+    if (knownProvider != null) {
+      final ruleWalletIds = await _ruleWalletIds(db, pkg, effectivePkg);
+      final scoped = wallets
+          .where((w) => ruleWalletIds.contains(w.id) || _walletMatchesTokens(w, knownProvider.walletTokens))
+          .toList();
+      final scopedAcc = _matchAccountNumber(scoped, lowText, txType: txType);
+      if (scopedAcc != null) return scopedAcc;
+    } else if (!isGmail) {
+      final accMatch = _matchAccountNumber(wallets, lowText, txType: txType);
+      if (accMatch != null) return accMatch;
     }
 
-    final generalRule = await db.getNotificationRuleForPackage(pkg);
-    if (generalRule != null) {
-      final matched = wallets.where((w) => w.id == generalRule.walletId).firstOrNull;
+    // Tier 2: Explicit user-configured notification rule (active profile prioritized).
+    for (final candidatePkg in {pkg, effectivePkg}) {
+      if (effectiveProfileId != null) {
+        final rule = await db.getNotificationRuleForPackage(candidatePkg, profileId: effectiveProfileId);
+        final matched = rule == null ? null : wallets.where((w) => w.id == rule.walletId).firstOrNull;
+        if (matched != null) return matched;
+      }
+      final general = await db.getNotificationRuleForPackage(candidatePkg);
+      final matched = general == null ? null : wallets.where((w) => w.id == general.walletId).firstOrNull;
       if (matched != null) return matched;
     }
 
-    // 3. Tier 3: Keyword / Provider Heuristic (prioritizing active profile)
+    // Tier 3: Provider token heuristic derived from NotificationProviderCatalog.
     final profileWallets = effectiveProfileId != null
         ? wallets.where((w) => w.profileId == effectiveProfileId).toList()
         : <WalletEntry>[];
     final searchPool = profileWallets.isNotEmpty ? profileWallets : wallets;
 
-    final providerMatch = _matchProvider(pkg, lowText, searchPool);
+    final providerMatch = _matchProvider(effectivePkg, lowText, searchPool);
     if (providerMatch != null) return providerMatch;
-
-    // Fallback search across all wallets if not found in profileWallets
     if (profileWallets.isNotEmpty) {
-      final globalProviderMatch = _matchProvider(pkg, lowText, wallets);
-      if (globalProviderMatch != null) return globalProviderMatch;
+      final globalMatch = _matchProvider(effectivePkg, lowText, wallets);
+      if (globalMatch != null) return globalMatch;
     }
 
-    // If the package belongs to a known provider (e.g. ShopeePay, BCA, GoPay)
-    // and the user has no matching wallet or rule for it, do NOT auto-create
-    // a wallet or fall back to an unrelated wallet (e.g. via counterparty text).
-    if (_isKnownProviderPackage(pkg)) {
-      return null;
-    }
+    if (knownProvider != null || isGmail) return null;
 
-    // 4. For unmapped custom packages, check if notification text names a wallet
-    for (final w in searchPool) {
-      if (lowText.contains(w.name.toLowerCase())) return w;
-    }
-    for (final w in wallets) {
-      if (lowText.contains(w.name.toLowerCase())) return w;
-    }
-
-    return null;
+    // Tier 4: Unmapped custom packages require a whole-word wallet name match.
+    return _matchWalletNameBoundary(searchPool, lowText) ?? _matchWalletNameBoundary(wallets, lowText);
   }
 
-  static bool _isKnownProviderPackage(String pkg) {
-    final lowPkg = pkg.toLowerCase();
-    return _kProviders.any((entry) => entry.$1.any(lowPkg.contains));
+  static Future<Set<String>> _ruleWalletIds(AppDatabase db, String pkg, String effectivePkg) async {
+    final ids = <String>{};
+    for (final candidate in {pkg, effectivePkg}) {
+      final r = await db.getNotificationRuleForPackage(candidate);
+      if (r != null) ids.add(r.walletId);
+    }
+    final lowCandidates = {pkg.toLowerCase(), effectivePkg.toLowerCase()};
+    final allRules = await (db.select(db.notificationRules)
+          ..where((t) => t.isEnabled.equals(true) & t.isDeleted.equals(false)))
+        .get();
+    for (final r in allRules) {
+      if (lowCandidates.contains(r.packageName.toLowerCase())) ids.add(r.walletId);
+    }
+    return ids;
   }
 
-  static WalletEntry? _matchAccountNumber(List<WalletEntry> wallets, String lowText) {
-    for (final w in wallets) {
-      final acc = w.accountNumber?.replaceAll(RegExp(r'[^0-9]'), '') ?? '';
-      if (acc.length >= 3) {
-        // Full exact account number match
-        if (acc.length >= 5 && lowText.contains(acc)) {
-          return w;
-        }
-        // Last 4 digits suffix match (e.g. *1234, ...1234, rek 1234)
-        final suffix = acc.length >= 4 ? acc.substring(acc.length - 4) : acc;
-        final patterns = [
-          RegExp('(?:rekening|rek\\.?|a\\/c|account|no\\.?\\s*rek)\\s*(?:\\*+|\\.{2,}|x+)?\\s*$suffix'),
-          RegExp('(?:\\*+|\\.{2,}|x+)$suffix'),
-        ];
-        for (final p in patterns) {
-          if (p.hasMatch(lowText)) return w;
-        }
-      }
+  static WalletEntry? _matchWalletNameBoundary(List<WalletEntry> list, String lowText) {
+    for (final w in list) {
+      final name = w.name.trim().toLowerCase();
+      if (name.length < 2) continue;
+      final rx = _wordBoundaryCache.putIfAbsent(
+        name,
+        () => RegExp(r'(?:^|\b)' + RegExp.escape(name) + r'(?:\b|$)', caseSensitive: false),
+      );
+      if (rx.hasMatch(lowText)) return w;
     }
     return null;
   }
 
-  static const List<(List<String>, List<String>)> _kProviders = [
-    (['seabank', 'bke', 'digitalbank', 'sea.bank'], ['seabank', 'sea bank']),
-    (['bcadigital', 'blu'], ['blu']),
-    (['mybca'], ['mybca', 'bca']),
-    (['bca'], ['bca']),
-    (['mandiri', 'livin'], ['mandiri', 'livin']),
-    (['jago'], ['jago']),
-    (['krom'], ['krom']),
-    (['brimo', 'bri'], ['bri', 'brimo']),
-    (['wondr', 'bni'], ['bni', 'wondr']),
-    (['bsi', 'byond'], ['bsi', 'byond']),
-    (['bnc', 'neobank', 'bankneo'], ['neo', 'bnc']),
-    (['btpn', 'jenius'], ['jenius', 'btpn']),
-    (['allo'], ['allo']),
-    (['linebank'], ['line']),
-    (['superbank', 'bankfama'], ['superbank']),
-    (['cimb', 'octo'], ['cimb', 'octo']),
-    (['permata'], ['permata']),
-    (['danamon', 'dbank'], ['danamon', 'd-bank', 'dbank']),
-    (['banksaqu'], ['saqu']),
-    (['flip'], ['flip']),
-    (['ovo'], ['ovo']),
-    (['dana'], ['dana']),
-    (['gojek', 'gopay'], ['gopay', 'gojek']),
-    (['shopee'], ['shopee']),
-    (['mwallet', 'linkaja'], ['linkaja']),
-  ];
+  /// Matches explicit account number/suffix while rejecting counterparty-side accounts
+  /// (never debit a `ke rekening` target on expense or credit a `dari rekening` sender on income).
+  static WalletEntry? _matchAccountNumber(List<WalletEntry> wallets, String lowText, {String? txType}) {
+    for (final w in wallets) {
+      final acc = w.accountNumber?.replaceAll(_nonDigitRx, '') ?? '';
+      if (acc.length < 3) continue;
+      final hit = _findAccountHit(acc, lowText);
+      if (hit == null) continue;
+      final before = lowText.substring(0, hit.start);
+      if (txType == 'expense' && _destPrefixRx.hasMatch(before)) continue;
+      if (txType == 'income' && _srcPrefixRx.hasMatch(before)) continue;
+      if (txType == null && _destPrefixRx.hasMatch(before)) continue;
+      return w;
+    }
+    return null;
+  }
+
+  static RegExpMatch? _findAccountHit(String acc, String lowText) {
+    if (acc.length >= 5) {
+      final idx = lowText.indexOf(acc);
+      if (idx != -1) return RegExp(RegExp.escape(acc)).firstMatch(lowText);
+    }
+    final suffix = acc.length >= 4 ? acc.substring(acc.length - 4) : acc;
+    if (!lowText.contains(suffix)) return null;
+    return RegExp('(?:rekening|rek\\.?|a\\/c|account|no\\.?\\s*rek)\\s*(?:\\*+|\\.{2,}|x+)?\\s*$suffix').firstMatch(lowText) ??
+        RegExp('(?:\\*+|\\.{2,}|x+)$suffix').firstMatch(lowText);
+  }
+
+  static bool _walletMatchesTokens(WalletEntry w, List<String> walletTokens) {
+    final low = w.name.toLowerCase();
+    final compact = low.replaceAll(' ', '');
+    return walletTokens.any((k) => low.contains(k) || compact.contains(k));
+  }
 
   static WalletEntry? _matchProvider(String pkg, String lowText, List<WalletEntry> list) {
-    final lowPkg = pkg.toLowerCase();
-    for (final (pkgTokens, walletTokens) in _kProviders) {
-      if (pkgTokens.any(lowPkg.contains)) {
-        return list.where((w) => walletTokens.any((k) => w.name.toLowerCase().contains(k) || w.name.toLowerCase().replaceAll(' ', '').contains(k))).firstOrNull;
-      }
-    }
-    for (final (_, walletTokens) in _kProviders) {
-      if (walletTokens.any(lowText.contains)) {
-        final match = list.where((w) => walletTokens.any((k) => w.name.toLowerCase().contains(k))).firstOrNull;
+    final spec = NotificationProviderCatalog.findByPackage(pkg);
+    if (spec != null) return list.where((w) => _walletMatchesTokens(w, spec.walletTokens)).firstOrNull;
+    for (final entry in NotificationProviderCatalog.entries) {
+      if (entry.walletTokens.any(lowText.contains)) {
+        final match = list.where((w) => _walletMatchesTokens(w, entry.walletTokens)).firstOrNull;
         if (match != null) return match;
       }
     }

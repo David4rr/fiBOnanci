@@ -16,11 +16,7 @@ class SettingsVoiceAiLocalSection extends StatefulWidget {
   final String modelPath;
   final ValueChanged<String> onModelPathChanged;
 
-  const SettingsVoiceAiLocalSection({
-    super.key,
-    required this.modelPath,
-    required this.onModelPathChanged,
-  });
+  const SettingsVoiceAiLocalSection({super.key, required this.modelPath, required this.onModelPathChanged});
 
   @override
   State<SettingsVoiceAiLocalSection> createState() => _SettingsVoiceAiLocalSectionState();
@@ -29,38 +25,57 @@ class SettingsVoiceAiLocalSection extends StatefulWidget {
 class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSection> {
   late final TextEditingController _urlCtrl;
   String _selectedPresetId = LocalLlmModelManager.presets.first.id;
-  bool _downloading = false;
-  bool _cancelled = false;
+  bool _downloading = false, _cancelled = false, _hasFile = false, _showAdvancedUrl = false;
   double _progress = 0.0;
   String _progressLabel = '';
   DeviceLlmSpecs? _specs;
+  String? _sizeMb;
 
   @override
   void initState() {
     super.initState();
     _urlCtrl = TextEditingController(text: LocalLlmModelManager.presets.first.defaultUrl);
-    _loadSpecs();
-  }
-
-  Future<void> _loadSpecs() async {
-    final specs = await LocalLlmCompatibility.fetchDeviceSpecs();
-    if (!mounted || specs == null) return;
-    final recId = specs.totalRamMb >= 5500 ? 'qwen25_15b' : 'qwen25_05b';
-    final recPreset = LocalLlmModelManager.presets.firstWhere((e) => e.id == recId);
-    setState(() {
-      _specs = specs;
-      if (widget.modelPath.isEmpty) {
-        _selectedPresetId = recPreset.id;
-        _urlCtrl.text = recPreset.defaultUrl;
-      }
-    });
+    _specs = LocalLlmCompatibility.instantSpecs;
+    if (_specs != null && widget.modelPath.isEmpty) _applyRecommendedPreset(_specs!);
+    _refreshFileInfo();
+    _loadSpecsAfterTransition();
   }
 
   @override
-  void dispose() {
-    _urlCtrl.dispose();
-    super.dispose();
+  void didUpdateWidget(covariant SettingsVoiceAiLocalSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.modelPath != widget.modelPath) _refreshFileInfo();
   }
+
+  Future<void> _refreshFileInfo() async {
+    final path = widget.modelPath;
+    if (path.isEmpty) {
+      if (mounted) setState(() { _hasFile = false; _sizeMb = null; });
+      return;
+    }
+    final f = File(path);
+    final exists = await f.exists();
+    final size = exists ? (await f.length() / (1024 * 1024)).toStringAsFixed(1) : null;
+    if (mounted) setState(() { _hasFile = exists; _sizeMb = size; });
+  }
+
+  void _applyRecommendedPreset(DeviceLlmSpecs specs) {
+    final recId = specs.totalRamMb >= 5500 ? 'qwen25_15b' : 'qwen25_05b';
+    final recPreset = LocalLlmModelManager.presets.firstWhere((e) => e.id == recId);
+    _selectedPresetId = recPreset.id;
+    _urlCtrl.text = recPreset.defaultUrl;
+  }
+
+  Future<void> _loadSpecsAfterTransition() async {
+    if (_specs == null) await Future<void>.delayed(SmoothPageView.defaultDuration);
+    if (!mounted) return;
+    final specs = await LocalLlmCompatibility.fetchDeviceSpecs();
+    if (!mounted || specs == null) return;
+    setState(() { _specs = specs; if (widget.modelPath.isEmpty) _applyRecommendedPreset(specs); });
+  }
+
+  @override
+  void dispose() { _urlCtrl.dispose(); super.dispose(); }
 
   Future<void> _startDownload() async {
     final l10n = AppL10n.of(context);
@@ -78,7 +93,7 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
     setState(() { _downloading = true; _cancelled = false; _progress = 0.0; _progressLabel = l10n.settingsVoiceAiConnecting; });
 
     final savedPath = await LocalLlmModelManager.downloadModel(
-      url: url, fileName: preset.fileName, isCancelled: () => _cancelled,
+      url: url, fileName: preset.fileName, expectedSha256: url == preset.defaultUrl ? preset.expectedSha256 : null, isCancelled: () => _cancelled,
       onProgress: (prog, recv, total) {
         if (!mounted) return;
         final recvMb = (recv / (1024 * 1024)).toStringAsFixed(1);
@@ -103,49 +118,28 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
     final path = files.firstOrNull?.path;
     if (path == null) return;
     final imported = await LocalLlmModelManager.importLocalFile(path);
-    if (!mounted || imported == null) return;
+    if (!mounted) return;
+    if (imported == null) {
+      AppSnackBar.showWarning(context, l10n.settingsVoiceAiDownloadErrTitle, message: LocalLlmModelManager.lastDownloadError ?? l10n.settingsVoiceAiDownloadErrMsg);
+      return;
+    }
     widget.onModelPathChanged(imported);
     AppSnackBar.showSuccess(context, l10n.settingsVoiceAiImportedTitle, message: p.basename(imported));
   }
 
-  Future<void> _deleteCurrentModel() async {
-    await LocalLlmModelManager.deleteModel(widget.modelPath);
-    widget.onModelPathChanged('');
-  }
+  Future<void> _deleteCurrentModel() async { await LocalLlmModelManager.deleteModel(widget.modelPath); widget.onModelPathChanged(''); }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
-    final hasFile = widget.modelPath.isNotEmpty && File(widget.modelPath).existsSync();
-    final sizeMb = hasFile ? (File(widget.modelPath).lengthSync() / (1024 * 1024)).toStringAsFixed(1) : null;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: AppColors.canvasInputSearch, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.canvasBorder)),
-          child: Row(
-            children: [
-              Icon(hasFile ? Icons.check_circle_rounded : Icons.memory_rounded, size: 20, color: hasFile ? AppColors.textIncome : AppColors.textMuted),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(hasFile ? p.basename(widget.modelPath) : l10n.settingsVoiceAiNoModel, style: SettingsStyle.title.copyWith(fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(hasFile ? l10n.settingsVoiceAiModelReadySub(sizeMb!) : l10n.settingsVoiceAiModelEmptySub, style: SettingsStyle.sub.copyWith(fontSize: 11)),
-                  ],
-                ),
-              ),
-              if (hasFile) IconButton(icon: Icon(Icons.delete_outline_rounded, color: AppColors.neoCoral, size: 20), onPressed: _deleteCurrentModel),
-            ],
-          ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        LlmInstalledModelCard(modelPath: widget.modelPath, hasFile: _hasFile, sizeMb: _sizeMb, onDelete: _deleteCurrentModel),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          child: _specs == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: 12), child: SettingsVoiceAiCompatBanner(specs: _specs!)),
         ),
-        if (_specs != null) ...[
-          const SizedBox(height: 12),
-          SettingsVoiceAiCompatBanner(specs: _specs!),
-        ],
         const SizedBox(height: 14),
         Text(l10n.settingsVoiceAiPresetHeader, style: SettingsStyle.sub.copyWith(fontSize: 12)),
         const SizedBox(height: 6),
@@ -155,42 +149,51 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
               rec: _specs == null ? null : LocalLlmCompatibility.evaluatePreset(preset: preset, specs: _specs!),
               onTap: _downloading ? null : () => setState(() { _selectedPresetId = preset.id; _urlCtrl.text = preset.defaultUrl; }),
             )),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _urlCtrl,
-          style: SettingsStyle.sub.copyWith(fontSize: 11.5, color: AppColors.textWhite),
-          decoration: InputDecoration(
-            labelText: l10n.settingsVoiceAiUrlLabel,
-            labelStyle: SettingsStyle.sub.copyWith(fontSize: 11.5),
-            filled: true,
-            fillColor: AppColors.canvasInputSearch,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.canvasBorder)),
+        const SizedBox(height: 6),
+        GestureDetector(
+          key: const Key('voice_ai_advanced_url_toggle'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _showAdvancedUrl = !_showAdvancedUrl),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Text(l10n.localeName.startsWith('en') ? 'Custom download URL' : 'URL unduhan kustom', style: SettingsStyle.sub.copyWith(fontSize: 11.5)),
+              const SizedBox(width: 4),
+              Icon(_showAdvancedUrl ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, size: 16, color: AppColors.textMuted),
+            ]),
           ),
         ),
+        if (_showAdvancedUrl)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: TextField(
+              key: const Key('voice_ai_custom_url_field'), controller: _urlCtrl,
+              style: SettingsStyle.sub.copyWith(fontSize: 11.5, color: AppColors.textWhite),
+              decoration: InputDecoration(
+                labelText: l10n.settingsVoiceAiUrlLabel, labelStyle: SettingsStyle.sub.copyWith(fontSize: 11.5),
+                filled: true, fillColor: AppColors.canvasInputSearch,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              ),
+            ),
+          ),
         const SizedBox(height: 12),
         if (_downloading) ...[
           LinearProgressIndicator(value: _progress > 0 ? _progress : null, color: AppColors.textAccent),
           const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(_progressLabel, style: SettingsStyle.sub.copyWith(fontSize: 11.5)),
-              TextButton(onPressed: () => setState(() => _cancelled = true), child: Text(l10n.settingsVoiceAiCancelBtn, style: TextStyle(color: AppColors.neoCoral))),
-            ],
-          ),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text(_progressLabel, style: SettingsStyle.sub.copyWith(fontSize: 11.5)),
+            TextButton(onPressed: () => setState(() => _cancelled = true), child: Text(l10n.settingsVoiceAiCancelBtn, style: TextStyle(color: AppColors.neoCoral))),
+          ]),
         ] else
-          Row(
-            children: [
-              Expanded(child: PrimaryActionButton(text: l10n.settingsVoiceAiDownloadBtn, onPressed: _startDownload)),
-              const SizedBox(width: 8),
-              OutlinedButton(
-                onPressed: _pickLocalFile,
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52), side: BorderSide(color: AppColors.canvasBorder), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                child: Text(l10n.settingsVoiceAiPickFileBtn, style: SettingsStyle.title.copyWith(fontSize: 12.5)),
-              ),
-            ],
-          ),
-      ],
-    );
+          Row(children: [
+            Expanded(child: PrimaryActionButton(text: l10n.settingsVoiceAiDownloadBtn, onPressed: _startDownload)),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              onPressed: _pickLocalFile,
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52), side: BorderSide(color: AppColors.canvasBorder), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              child: Text(l10n.settingsVoiceAiPickFileBtn, style: SettingsStyle.title.copyWith(fontSize: 12.5)),
+            ),
+          ]),
+      ]);
   }
 }

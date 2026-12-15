@@ -54,6 +54,7 @@ extension TransactionBlocHandlers on FinanceBloc {
   Future<void> handleDeleteTransaction(DeleteTransactionEvent event, Emitter<FinanceState> emit) async {
     try {
       await repository.deleteTransaction(event.transactionId);
+      NotificationInbox.removeByTransactionId(event.transactionId);
     } catch (e) {
       emit(state.copyWith(errorMessage: 'Gagal hapus transaksi: $e'));
     }

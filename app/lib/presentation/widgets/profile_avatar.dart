@@ -105,29 +105,31 @@ class ProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 1. Check if avatarPath points to an existing local file
-    if (avatarPath != null &&
-        !avatarPath!.startsWith('preset:') &&
-        avatarPath!.isNotEmpty) {
-      final file = File(avatarPath!);
-      if (file.existsSync()) {
-        return Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: border ?? Border.all(color: AppColors.canvasBorder, width: 1.5),
-            image: DecorationImage(image: FileImage(file), fit: BoxFit.cover),
+    // 1. Local file avatar (async decode with graceful fallback via errorBuilder)
+    final path = avatarPath;
+    if (path != null && !path.startsWith('preset:') && path.isNotEmpty) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: border ?? Border.all(color: AppColors.canvasBorder, width: 1.5),
+        ),
+        child: ClipOval(
+          child: Image.file(
+            File(path),
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => _buildFallback(includeBorder: false),
           ),
-        );
-      }
+        ),
+      );
     }
 
     // 2. Preset avatar
-    final isPreset = avatarPath != null && avatarPath!.startsWith('preset:');
-    final preset = ProfileAvatarPresets.getById(avatarPath);
-
-    if (isPreset) {
+    if (path != null && path.startsWith('preset:')) {
+      final preset = ProfileAvatarPresets.getById(path);
       return Container(
         width: size,
         height: size,
@@ -141,13 +143,17 @@ class ProfileAvatar extends StatelessWidget {
     }
 
     // 3. Fallback: default person icon
+    return _buildFallback(includeBorder: true);
+  }
+
+  Widget _buildFallback({required bool includeBorder}) {
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: AppColors.canvasCardSurface,
-        border: border ?? Border.all(color: AppColors.canvasBorder, width: 1.5),
+        border: includeBorder ? (border ?? Border.all(color: AppColors.canvasBorder, width: 1.5)) : null,
       ),
       child: Center(
         child: Icon(
@@ -157,7 +163,7 @@ class ProfileAvatar extends StatelessWidget {
         ),
       ),
     );
-    }
+  }
   }
 
 /// Reusable smooth flight shuttle for profile avatar shared element transitions.

@@ -71,11 +71,12 @@ class _ProfileShareSheetState extends State<ProfileShareSheet> {
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final state = context.watch<FinanceBloc>().state;
-    final streak = CashflowCalendarService.calculateCurrentStreak(
-      transactions: state.transactions,
-      dailySafePace: state.metrics.safeToSpendDaily,
-      trackingStartDate: widget.profile.createdAt,
-    );
+    final streak = state.resolvedCurrentStreak ??
+        CashflowCalendarService.calculateCurrentStreak(
+          transactions: state.transactions,
+          dailySafePace: state.metrics.safeToSpendDaily,
+          trackingStartDate: widget.profile.createdAt,
+        );
 
     return SafeArea(
       child: SingleChildScrollView(

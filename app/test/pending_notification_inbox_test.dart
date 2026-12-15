@@ -50,7 +50,7 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
         (MethodCall methodCall) async {
-          if (methodCall.method == 'getPendingNotifications') {
+          if (methodCall.method == 'peekPendingNotifications') {
             return [rawNotification];
           }
           if (methodCall.method == 'updateAllowedPackages') {
@@ -119,7 +119,7 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
         (MethodCall methodCall) async {
-          if (methodCall.method == 'getPendingNotifications') {
+          if (methodCall.method == 'peekPendingNotifications') {
             return [rawNotification];
           }
           if (methodCall.method == 'updateAllowedPackages') {
@@ -186,7 +186,7 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
-        (MethodCall methodCall) async => methodCall.method == 'getPendingNotifications' ? [rawNotification] : null,
+        (MethodCall methodCall) async => methodCall.method == 'peekPendingNotifications' ? [rawNotification] : null,
       );
 
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
@@ -236,7 +236,7 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
-        (MethodCall methodCall) async => methodCall.method == 'getPendingNotifications' ? [rawNotification] : null,
+        (MethodCall methodCall) async => methodCall.method == 'peekPendingNotifications' ? [rawNotification] : null,
       );
 
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
@@ -285,7 +285,7 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
-        (MethodCall methodCall) async => methodCall.method == 'getPendingNotifications' ? [rawNotification] : null,
+        (MethodCall methodCall) async => methodCall.method == 'peekPendingNotifications' ? [rawNotification] : null,
       );
 
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
@@ -325,7 +325,7 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
-        (MethodCall methodCall) async => methodCall.method == 'getPendingNotifications' ? [rawNotification] : null,
+        (MethodCall methodCall) async => methodCall.method == 'peekPendingNotifications' ? [rawNotification] : null,
       );
 
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
@@ -364,7 +364,7 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
-        (MethodCall methodCall) async => methodCall.method == 'getPendingNotifications' ? [rawNotification] : null,
+        (MethodCall methodCall) async => methodCall.method == 'peekPendingNotifications' ? [rawNotification] : null,
       );
 
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
@@ -399,7 +399,7 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
-        (MethodCall methodCall) async => methodCall.method == 'getPendingNotifications' ? [] : null,
+        (MethodCall methodCall) async => methodCall.method == 'peekPendingNotifications' ? [] : null,
       );
 
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
@@ -481,7 +481,7 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
-        (MethodCall methodCall) async => methodCall.method == 'getPendingNotifications' ? multiNotifications : null,
+        (MethodCall methodCall) async => methodCall.method == 'peekPendingNotifications' ? multiNotifications : null,
       );
 
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
@@ -514,7 +514,7 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
-        (MethodCall methodCall) async => methodCall.method == 'getPendingNotifications' ? [rawNotification] : null,
+        (MethodCall methodCall) async => methodCall.method == 'peekPendingNotifications' ? [rawNotification] : null,
       );
 
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
@@ -569,7 +569,7 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('com.fibonanci.app/notification_service'),
-        (MethodCall methodCall) async => methodCall.method == 'getPendingNotifications' ? [rawNotification] : null,
+        (MethodCall methodCall) async => methodCall.method == 'peekPendingNotifications' ? [rawNotification] : null,
       );
 
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
@@ -687,6 +687,74 @@ void main() {
       expect(tx.transactionDate.day, 10);
       expect(tx.transactionDate.hour, historicalDate.hour);
       expect(tx.transactionDate.minute, historicalDate.minute);
+    });
+
+    test('Deleting auto-logged transaction in history prunes inbox item and double-delete does not double-refund', () async {
+      final wallets = await db.select(db.wallets).get();
+      final wallet = wallets.first;
+      final initialBal = wallet.balance;
+
+      await NotificationBridge.handleRawNotification(
+        {
+          'package': 'com.bca',
+          'title': 'BCA mobile',
+          'text': 'Transfer keluar Rp 80.000 ke Andi berhasil.',
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+        },
+        db,
+      );
+
+      final pending = await NotificationBridge.getPendingRawNotifications(db: db);
+      expect(pending.length, 1);
+      final txId = pending.first['transactionId'] as String;
+
+      // Delete from history first
+      await db.deleteTransactionWithBalanceReversal(txId);
+      // Calling delete twice (race with inbox reject) must NOT double-refund
+      await db.deleteTransactionWithBalanceReversal(txId);
+
+      final wAfter = await (db.select(db.wallets)..where((w) => w.id.equals(wallet.id))).getSingle();
+      expect(wAfter.balance, initialBal);
+
+      // Syncing inbox with db prunes the deleted transaction's notification card
+      final pruned = await NotificationBridge.getPendingRawNotifications(db: db);
+      expect(pruned, isEmpty);
+      expect(NotificationBridge.pendingCount, 0);
+    });
+
+    test('confirmNotification restores soft-deleted tx if accepted in a race condition so history and balance stay synced', () async {
+      final wallets = await db.select(db.wallets).get();
+      final wallet = wallets.first;
+      final initialBal = wallet.balance;
+
+      await NotificationBridge.handleRawNotification(
+        {
+          'package': 'com.bca',
+          'title': 'BCA mobile',
+          'text': 'Transfer keluar Rp 60.000 ke Toko Buku berhasil.',
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+        },
+        db,
+      );
+
+      final pending = await NotificationBridge.getPendingRawNotifications(db: db);
+      final item = pending.first;
+      final txId = item['transactionId'] as String;
+
+      // Simulate user deleted tx in history while inbox sheet was already open
+      await db.deleteTransactionWithBalanceReversal(txId);
+      var wAfterDelete = await (db.select(db.wallets)..where((w) => w.id.equals(wallet.id))).getSingle();
+      expect(wAfterDelete.balance, initialBal);
+
+      // User taps Accept in the already-open inbox sheet
+      await NotificationBridge.confirmNotification(item, db: db);
+
+      // Transaction is restored in history AND balance reflects it accurately
+      final txRow = await (db.select(db.transactions)..where((t) => t.id.equals(txId))).getSingle();
+      expect(txRow.isDeleted, isFalse);
+      final wAfterConfirm = await (db.select(db.wallets)..where((w) => w.id.equals(wallet.id))).getSingle();
+      expect(wAfterConfirm.balance, initialBal - 60000.0);
+      expect(NotificationBridge.pendingCount, 0);
     });
   });
 }

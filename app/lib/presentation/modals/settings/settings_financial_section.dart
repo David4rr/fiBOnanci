@@ -20,19 +20,18 @@ class SettingsFinancialSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final profile = state.profile;
-    final target = profile.monthlyIncomeTarget;
-    final hasTarget = target != null && target > 0;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SettingsStyle.sectionHeader(l10n.settingsProfileHeader(profile.username.toUpperCase())),
       const SizedBox(height: 6),
       SettingsStyle.menuRow(
-        key: const Key('settings_currency_menu_row'), title: l10n.profilePrimaryCurrency,
-        valueText: profile.currency, onTap: () => onNavigate(SettingsSubRoute.currency),
+        key: const Key('settings_currency_menu_row'),
+        title: l10n.profilePrimaryCurrency,
+        onTap: () => onNavigate(SettingsSubRoute.currency),
       ),
       SettingsStyle.menuRow(
-        key: const Key('settings_income_target_row'), title: l10n.settingsIncomeTargetTitle,
-        valueText: hasTarget ? AppCurrency.forCode(profile.currency).format(target) : l10n.settingsSetAction,
+        key: const Key('settings_income_target_row'),
+        title: l10n.settingsIncomeTargetTitle,
         onTap: () => onNavigate(SettingsSubRoute.incomeTarget),
       ),
     ]);

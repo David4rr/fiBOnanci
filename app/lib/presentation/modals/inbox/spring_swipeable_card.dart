@@ -61,11 +61,13 @@ class _SpringSwipeableCardState extends State<SpringSwipeableCard> with SingleTi
   void _onHorizontalDragEnd(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0.0;
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final threshold = screenWidth * 0.50;
+    final threshold = screenWidth * 0.34;
+    final flingRight = velocity > 700 && _dragOffset > 24;
+    final flingLeft = velocity < -700 && _dragOffset < -24;
 
-    if (widget.allowRightSwipe && _dragOffset >= threshold) {
+    if (widget.allowRightSwipe && (_dragOffset >= threshold || flingRight)) {
       _dismissRight();
-    } else if (_dragOffset <= -threshold) {
+    } else if (_dragOffset <= -threshold || flingLeft) {
       _dismissLeft();
     } else {
       _snapBackWithSpring(velocity);

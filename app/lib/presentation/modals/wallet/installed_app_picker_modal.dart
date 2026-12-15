@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/l10n/locale_notifier.dart';
 import '../../../core/native_bridge/notification_bridge.dart';
@@ -94,6 +93,36 @@ class _InstalledAppPickerModalState extends State<InstalledAppPickerModal>
     });
   }
 
+  Color _accentFor(String pkg) {
+    final preset = findBankPresetByPackage(pkg);
+    final hex = preset == null ? null : int.tryParse(preset.colorHex.replaceFirst('#', ''), radix: 16);
+    return hex != null ? Color(hex | 0xFF000000) : AppColors.textAccent;
+  }
+
+  Widget _buildAppRow(Map<String, String> app) {
+    final name = app['appName'] ?? 'App';
+    final pkg = app['packageName'] ?? '';
+    final accent = _accentFor(pkg);
+    final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?';
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => widget.onAppSelected != null ? widget.onAppSelected!(pkg) : Navigator.of(context).pop(pkg),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(children: [
+          Container(
+            width: 28, height: 28, alignment: Alignment.center,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: accent.withValues(alpha: 0.16)),
+            child: Text(initial, style: AppTypography.listTitle.copyWith(fontSize: 12, fontWeight: FontWeight.w700, color: accent)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(name, style: AppTypography.listTitle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Icon(Icons.chevron_right_rounded, size: 17, color: AppColors.textSubtle),
+        ]),
+      ),
+    );
+  }
+
   Widget _buildContent(BuildContext context) {
     return Column(
       children: [
@@ -131,43 +160,9 @@ class _InstalledAppPickerModalState extends State<InstalledAppPickerModal>
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                       physics: const BouncingScrollPhysics(),
-                      itemExtent: 64,
+                      itemExtent: 52,
                       itemCount: _filteredApps.length,
-                      itemBuilder: (context, index) {
-                        final app = _filteredApps[index];
-                        final name = app['appName'] ?? 'App';
-                        final pkg = app['packageName'] ?? '';
-                        return DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border(bottom: BorderSide(color: AppColors.canvasBorder, width: 0.8)),
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                              leading: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: AppColors.neoChartreuse.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(Icons.android_rounded, color: AppColors.neoChartreuse, size: 20),
-                              ),
-                              title: Text(name, style: AppTypography.listTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              subtitle: Text(pkg, style: GoogleFonts.plusJakartaSans(color: AppColors.textMuted, fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
-                              trailing: Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
-                              onTap: () {
-                                if (widget.onAppSelected != null) {
-                                  widget.onAppSelected!(pkg);
-                                } else {
-                                  Navigator.of(context).pop(pkg);
-                                }
-                              },
-                            ),
-                          ),
-                        );
-                      },
+                      itemBuilder: (_, index) => _buildAppRow(_filteredApps[index]),
                     ),
         ),
       ],

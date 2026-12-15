@@ -59,9 +59,10 @@ class _SettingsAboutAppSubPageState extends State<SettingsAboutAppSubPage> {
     if (_isStartingDownload) return;
     _isStartingDownload = true;
     try {
-      final targetUrl = info.apkUrl ?? info.htmlUrl;
-      final isApk = targetUrl.toLowerCase().contains('.apk');
-      if (!isApk) {
+      final apkUrl = info.apkUrl;
+      final targetUrl = apkUrl ?? info.htmlUrl;
+      if (!AppUpdateService.isTrustedReleaseUrl(targetUrl)) return;
+      if (apkUrl == null) {
         await NotificationBridge.openUrl(targetUrl);
         return;
       }
@@ -81,7 +82,7 @@ class _SettingsAboutAppSubPageState extends State<SettingsAboutAppSubPage> {
       _downloadSub = AppUpdateDownloader.trackProgress(id).listen((p) {
         if (!mounted) return;
         setState(() => _progressInfo = p);
-        if (p.isCompleted) AppUpdateDownloader.install(id);
+        if (p.isCompleted) AppUpdateDownloader.install(id, expectedSha256: info.apkSha256);
       });
     } finally {
       _isStartingDownload = false;
@@ -148,7 +149,7 @@ class _SettingsAboutAppSubPageState extends State<SettingsAboutAppSubPage> {
               InAppUpdateProgressCard(
                 version: _updateInfo!.latestVersion,
                 progressInfo: _progressInfo,
-                onInstall: () => AppUpdateDownloader.install(_downloadId!),
+                onInstall: () => AppUpdateDownloader.install(_downloadId!, expectedSha256: _updateInfo?.apkSha256),
                 onRetry: () => _startDownload(_updateInfo!),
               )
             else ...[

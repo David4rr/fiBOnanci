@@ -1,11 +1,27 @@
 part of '../finance_repository.dart';
 
 mixin DriftPocketRepository on DriftRepoBase {
-  Stream<List<PocketEntry>> watchPockets({String? profileId}) =>
-      db.watchActivePockets(profileId: profileId);
+  Stream<List<PocketEntry>> watchPockets({String? profileId}) => db.watchActivePockets(profileId: profileId);
 
-  Future<List<PocketEntry>> getPockets({String? profileId}) =>
-      db.getActivePockets(profileId: profileId);
+  Future<List<PocketEntry>> getPockets({String? profileId}) => db.getActivePockets(profileId: profileId);
+
+  void _validatePocketFields({required String name, required String type, double? targetAmount}) {
+    if (name.trim().isEmpty) throw ArgumentError('Nama kantong tidak boleh kosong.');
+    PocketLedgerMatcher.validateType(type);
+    if (targetAmount != null && (!targetAmount.isFinite || targetAmount <= 0)) {
+      throw ArgumentError('Target tabungan harus berupa angka valid lebih dari 0.');
+    }
+  }
+
+  Future<void> _verifyLinkedWallet(String walletId, String profileId) async {
+    final wallet = await (db.select(db.wallets)
+          ..where((w) => w.id.equals(walletId) & w.isDeleted.equals(false)))
+        .getSingleOrNull();
+    if (wallet == null) throw StateError('Rekening tertaut tidak ditemukan atau sudah dihapus.');
+    if (wallet.profileId != profileId) {
+      throw StateError('Rekening tertaut harus berada di profil yang sama dengan kantong.');
+    }
+  }
 
   Future<void> addPocket({
     required String name,
@@ -22,67 +38,60 @@ mixin DriftPocketRepository on DriftRepoBase {
     bool autoSweepSurplus = false,
     bool reminderEnabled = true,
   }) async {
+    _validatePocketFields(name: name, type: type, targetAmount: targetAmount);
+    if (!initialAmount.isFinite || initialAmount < 0) {
+      throw ArgumentError('Setoran awal kantong harus berupa angka valid >= 0.');
+    }
+    if (initialAmount > 0 && (linkedWalletId == null || linkedWalletId.trim().isEmpty)) {
+      throw ArgumentError('Rekening sumber wajib dipilih jika terdapat setoran awal.');
+    }
     return db.transaction(() async {
+      final String effProfileId;
+      if (profileId != null) {
+        final profile = await (db.select(db.profiles)
+              ..where((p) => p.id.equals(profileId) & p.isDeleted.equals(false)))
+            .getSingleOrNull();
+        if (profile == null) throw StateError('Profil kantong tidak ditemukan atau sudah dihapus.');
+        effProfileId = profile.id;
+      } else {
+        final active = await db.getActiveProfile();
+        if (active == null) throw StateError('Profil aktif tidak ditemukan.');
+        effProfileId = active.id;
+      }
+      if (linkedWalletId != null) await _verifyLinkedWallet(linkedWalletId, effProfileId);
+
       final now = DateTime.now().toUtc();
       final pocketId = uuid.v4();
-      final effProfileId = profileId ?? (await db.getActiveProfile())?.id ?? 'default_profile_1';
-      String? effectiveWalletId = linkedWalletId;
-      if (initialAmount > 0 && effectiveWalletId == null) {
-        final existingWallets = await (db.select(db.wallets)
-              ..where((t) => t.isDeleted.equals(false) & db.profileFilter(t.profileId, effProfileId)))
-            .get();
-        if (existingWallets.isNotEmpty) {
-          effectiveWalletId = existingWallets.first.id;
-        }
-      }
-
+      final cleanName = name.trim();
       await db.createPocket(
         PocketsCompanion(
           id: drift.Value(pocketId),
           profileId: drift.Value(effProfileId),
-          name: drift.Value(name),
+          name: drift.Value(cleanName),
           type: drift.Value(type),
           targetAmount: drift.Value(targetAmount),
-          currentAmount: drift.Value(initialAmount),
+          currentAmount: const drift.Value(0.0),
           colorHex: drift.Value(colorHex),
           iconName: drift.Value(iconName),
           targetDate: drift.Value(targetDate),
-          linkedWalletId: drift.Value(effectiveWalletId),
+          linkedWalletId: drift.Value(linkedWalletId),
           notes: drift.Value(notes),
           imagePath: drift.Value(imagePath),
           autoSweepSurplus: drift.Value(autoSweepSurplus),
           reminderEnabled: drift.Value(reminderEnabled),
           createdAt: drift.Value(now),
           updatedAt: drift.Value(now),
+          isSynced: const drift.Value(false),
         ),
       );
 
-      if (initialAmount > 0 && effectiveWalletId != null) {
-        final sourceWallet = await (db.select(db.wallets)..where((t) => t.id.equals(effectiveWalletId!))).getSingleOrNull();
-        if (sourceWallet != null) {
-          await (db.update(db.wallets)..where((t) => t.id.equals(sourceWallet.id))).write(
-            WalletsCompanion(
-              balance: drift.Value(sourceWallet.balance - initialAmount),
-              updatedAt: drift.Value(now),
-              isSynced: const drift.Value(false),
-            ),
-          );
-        }
-        await db.into(db.transactions).insert(
-          TransactionsCompanion(
-            id: drift.Value(uuid.v4()),
-            profileId: drift.Value(effProfileId),
-            walletId: drift.Value(effectiveWalletId),
-            categoryId: const drift.Value('11111111-1111-4111-8111-111111111111'),
-            amount: drift.Value(initialAmount),
-            type: const drift.Value('transfer'),
-            notes: drift.Value('Setoran ke Kantong $name (Awal)'),
-            externalRef: drift.Value('pocket_$pocketId'),
-            transactionDate: drift.Value(now),
-            createdAt: drift.Value(now),
-            updatedAt: drift.Value(now),
-            isSynced: const drift.Value(false),
-          ),
+      if (initialAmount > 0) {
+        await db.transferPocketFunds(
+          pocketId: pocketId,
+          walletId: linkedWalletId!,
+          amount: initialAmount,
+          isDepositToPocket: true,
+          notes: 'Setoran ke Kantong $cleanName (Awal)',
         );
       }
     });
@@ -99,28 +108,37 @@ mixin DriftPocketRepository on DriftRepoBase {
     String? linkedWalletId,
     String? notes,
     String? imagePath,
-    bool autoSweepSurplus = false,
-    bool reminderEnabled = true,
-  }) {
-    final now = DateTime.now().toUtc();
-    return db.updatePocket(
-      PocketsCompanion(
-        id: drift.Value(pocketId),
-        name: drift.Value(name),
-        type: drift.Value(type),
-        targetAmount: drift.Value(targetAmount),
-        colorHex: drift.Value(colorHex),
-        iconName: drift.Value(iconName),
-        targetDate: drift.Value(targetDate),
-        linkedWalletId: drift.Value(linkedWalletId),
-        notes: drift.Value(notes),
-        imagePath: drift.Value(imagePath),
-        autoSweepSurplus: drift.Value(autoSweepSurplus),
-        reminderEnabled: drift.Value(reminderEnabled),
-        updatedAt: drift.Value(now),
-        isSynced: const drift.Value(false),
-      ),
-    );
+    bool? autoSweepSurplus,
+    bool? reminderEnabled,
+  }) async {
+    _validatePocketFields(name: name, type: type, targetAmount: targetAmount);
+    return db.transaction(() async {
+      final existing = await (db.select(db.pockets)
+            ..where((p) => p.id.equals(pocketId) & p.isDeleted.equals(false)))
+          .getSingleOrNull();
+      if (existing == null) throw StateError('Kantong tidak ditemukan atau sudah dihapus.');
+      if (linkedWalletId != null && existing.profileId != null) {
+        await _verifyLinkedWallet(linkedWalletId, existing.profileId!);
+      }
+      await db.updatePocket(
+        PocketsCompanion(
+          id: drift.Value(pocketId),
+          name: drift.Value(name.trim()),
+          type: drift.Value(type),
+          targetAmount: drift.Value(targetAmount),
+          colorHex: drift.Value(colorHex),
+          iconName: drift.Value(iconName),
+          targetDate: drift.Value(targetDate),
+          linkedWalletId: drift.Value(linkedWalletId),
+          notes: drift.Value(notes),
+          imagePath: drift.Value(imagePath),
+          autoSweepSurplus: autoSweepSurplus != null ? drift.Value(autoSweepSurplus) : const drift.Value.absent(),
+          reminderEnabled: reminderEnabled != null ? drift.Value(reminderEnabled) : const drift.Value.absent(),
+          updatedAt: drift.Value(DateTime.now().toUtc()),
+          isSynced: const drift.Value(false),
+        ),
+      );
+    });
   }
 
   Future<void> deletePocket(String pocketId) => db.deletePocket(pocketId);
@@ -131,11 +149,25 @@ mixin DriftPocketRepository on DriftRepoBase {
     required double amount,
     required bool isDepositToPocket,
     String? notes,
-  }) => db.transferPocketFunds(
-    pocketId: pocketId,
-    walletId: walletId,
-    amount: amount,
-    isDepositToPocket: isDepositToPocket,
-    notes: notes,
-  );
+  }) =>
+      db.transferPocketFunds(
+        pocketId: pocketId,
+        walletId: walletId,
+        amount: amount,
+        isDepositToPocket: isDepositToPocket,
+        notes: notes,
+      );
+
+  Future<PocketSweepExecutionResult> executeDailySurplusSweep({
+    required String profileId,
+    required DateTime referenceDate,
+    required int cycleDay,
+    Set<String>? allowedWalletIds,
+  }) =>
+      db.executeDailySurplusSweepMutation(
+        profileId: profileId,
+        referenceDate: referenceDate,
+        cycleDay: cycleDay,
+        allowedWalletIds: allowedWalletIds,
+      );
 }

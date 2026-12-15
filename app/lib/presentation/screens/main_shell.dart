@@ -1,3 +1,4 @@
+import 'dart:developer' as dev;
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,9 +9,11 @@ import '../../bloc/finance/finance_state.dart';
 import '../../core/native_bridge/notification_bridge.dart';
 import '../../core/notifications/local_notification_service.dart';
 import '../../core/storage/kofi_prompt_storage.dart';
+import '../../core/storage/notification_preferences_storage.dart';
 import '../../core/storage/profile_preferences_storage.dart';
 import '../../core/update/app_update_service.dart';
-import '../../domain/services/subscription_auto_deduct_runner.dart';
+import '../../core/services/runtime_env.dart';
+import '../../core/services/subscription_auto_deduct_runner.dart';
 import '../../data/database/app_database.dart';
 import '../modals/app_update_modal.dart';
 import '../modals/kofi_support_modal.dart';
@@ -30,7 +33,6 @@ class MainShell extends StatefulWidget {
   final AppDatabase db;
 
   const MainShell({super.key, required this.db});
-
   @override
   State<MainShell> createState() => _MainShellState();
 }
@@ -60,18 +62,24 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     super.initState();
     _isOnboarding = !ProfilePreferencesStorage.isOnboardingCompleted();
     WidgetsBinding.instance.addObserver(this);
-    LocalNotificationService.instance.initialize();
-    NotificationInbox.init();
-    _bridge.startListening(widget.db, onAutoLogged: _showAutoLoggedSnackBar);
-    SubscriptionAutoDeductRunner.runAutoDeduct(db: widget.db);
+    _initNotifications();
+    _initAutoDeduct();
     _checkPermissionsAndUpdates();
+  }
+
+  Future<void> _initAutoDeduct() async { await LocalNotificationService.instance.initialize(); await SubscriptionAutoDeductRunner.runAutoDeduct(db: widget.db); }
+
+  Future<void> _initNotifications() async {
+    await NotificationPreferencesStorage.load();
+    await NotificationInbox.init();
+    await _bridge.startListening(widget.db, onAutoLogged: _showAutoLoggedSnackBar);
   }
 
   bool _hasCheckedPermissions = false;
 
   Future<void> _checkPermissionsAndUpdates() async {
     if (_hasCheckedPermissions || _isOnboarding) return;
-    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (RuntimeEnv.isFlutterTest) return;
     _hasCheckedPermissions = true;
     await KofiPromptStorage.recordAppOpen();
     await Future.delayed(const Duration(milliseconds: 1200));
@@ -91,7 +99,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           showedBlockingModal = true;
           await AppUpdateModal.show(context, update);
         }
-      } catch (_) {}
+      } catch (e) { dev.log('Update check failed: ${e.runtimeType}', name: 'fibonanci.main_shell'); }
     }
     if (!showedBlockingModal && mounted && KofiPromptStorage.shouldShowPrompt()) {
       await Future.delayed(const Duration(milliseconds: 600));
@@ -104,9 +112,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _bridge.onAppResumed(widget.db, onAutoLogged: _showAutoLoggedSnackBar);
       SubscriptionAutoDeductRunner.runAutoDeduct(db: widget.db);
-      if (mounted && !_isOnboarding) {
-        context.read<FinanceBloc>().add(const TriggerDailySurplusSweepEvent());
-      }
+      if (mounted && !_isOnboarding) context.read<FinanceBloc>().add(const TriggerDailySurplusSweepEvent());
       setState(() {});
     }
   }
@@ -119,9 +125,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   void _onAddAction() {
-    if (_currentIndex == 0) {
-      QuickTransactionInputSheet.show(context);
-    } else if (_currentIndex == 1) {
+    if (_currentIndex == 1) {
       AddSubscriptionModal.show(context);
     } else if (_currentIndex == 2) {
       _walletSegment == 1 ? WalletScreen.showAddPocketModal(context) : WalletScreen.showAddWalletModal(context);
@@ -136,9 +140,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (_isOnboarding && (ProfilePreferencesStorage.isOnboardingCompleted() ||
         (financeState.status == FinanceStatus.success && financeState.wallets.isNotEmpty))) {
       _isOnboarding = false;
-      if (!ProfilePreferencesStorage.isOnboardingCompleted()) {
-        ProfilePreferencesStorage.setOnboardingCompleted(true);
-      }
+      if (!ProfilePreferencesStorage.isOnboardingCompleted()) ProfilePreferencesStorage.setOnboardingCompleted(true);
     }
 
     if (_isOnboarding) {

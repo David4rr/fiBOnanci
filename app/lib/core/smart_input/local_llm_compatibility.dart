@@ -1,8 +1,10 @@
+import 'dart:developer' as dev;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
 import '../native_bridge/notification_bridge.dart';
+import '../storage/atomic_json_file.dart';
 import 'local_llm_model_manager.dart';
 
 enum LlmCompatibilityTier { recommended, compatible, limited, incompatible }
@@ -51,22 +53,56 @@ class LlmOverallAdvice {
 }
 
 class LocalLlmCompatibility {
+  static const _logName = 'fibonanci.smart_input.compat';
+
   @visibleForTesting
   static DeviceLlmSpecs? overrideSpecsForTest;
 
+  @visibleForTesting
+  static bool Function()? isAndroidOverride;
+
+  static DeviceLlmSpecs? cachedSpecs;
+  static DeviceLlmSpecs? get instantSpecs => overrideSpecsForTest ?? cachedSpecs;
+
+  @visibleForTesting
+  static void resetForTest() {
+    overrideSpecsForTest = null;
+    isAndroidOverride = null;
+    cachedSpecs = null;
+  }
+
   static Future<DeviceLlmSpecs?> fetchDeviceSpecs() async {
     if (overrideSpecsForTest != null) return overrideSpecsForTest;
-    if (kIsWeb || !Platform.isAndroid || Platform.environment.containsKey('FLUTTER_TEST')) {
+    final isAndroid = isAndroidOverride?.call() ?? (!kIsWeb && Platform.isAndroid);
+    if (!isAndroid || AtomicJsonFile.isDiskIoDisabled) {
       return null;
     }
     final raw = await NotificationBridge.getDeviceSpecs();
     if (raw == null) return null;
-    return DeviceLlmSpecs(
-      abi: (raw['abi'] ?? 'unknown').toString(),
-      is64Bit: raw['is64Bit'] == true,
-      totalRamMb: (raw['totalRamMb'] as num?)?.toInt() ?? 0,
-      freeStorageMb: (raw['freeStorageMb'] as num?)?.toInt() ?? 0,
+    final abi = raw['abi'];
+    final is64Bit = raw['is64Bit'];
+    final ram = raw['totalRamMb'];
+    final storage = raw['freeStorageMb'];
+    if (abi is! String ||
+        abi.trim().isEmpty ||
+        is64Bit is! bool ||
+        ram is! num ||
+        !ram.isFinite ||
+        ram <= 0 ||
+        storage is! num ||
+        !storage.isFinite ||
+        storage < 0) {
+      dev.log('Rejected malformed device specs payload', name: _logName);
+      return null;
+    }
+    final specs = DeviceLlmSpecs(
+      abi: abi.trim(),
+      is64Bit: is64Bit,
+      totalRamMb: ram.toInt(),
+      freeStorageMb: storage.toInt(),
     );
+    cachedSpecs = specs;
+    return specs;
   }
 
   static LlmPresetRecommendation evaluatePreset({

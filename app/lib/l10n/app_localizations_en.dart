@@ -47,8 +47,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTitle => 'Settings';
 
   @override
-  String get settingsSubtitle =>
-      'Financial preferences, categories, automation, & local data';
+  String get settingsSubtitle => 'Preferences, categories, & data';
 
   @override
   String get settingsGlobalHeader => 'GLOBAL SETTINGS • ALL PROFILES';
@@ -2427,7 +2426,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsVoiceAiOffline => 'Offline';
 
   @override
-  String get settingsVoiceAiEnable => 'Enable AI Fallback';
+  String get settingsVoiceAiEnable => 'Enable Tier-2 AI';
 
   @override
   String get settingsVoiceAiModeLocal => 'Local LLM (Offline)';
@@ -2476,7 +2475,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsVoiceAiHint =>
-      'Tier 1 (Fuzzy & Phonetic) always runs 100% offline. Tier 2 is only invoked when offline parser confidence is low (< 75%).';
+      'When enabled, voice & OCR input is processed directly by Tier 2 (Local LLM / Gemini) with zero fallback. When disabled, only the Tier-1 offline parser (Fuzzy & Phonetic) is used.';
 
   @override
   String get settingsVoiceAiNoModel => 'No model installed';
@@ -2624,4 +2623,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String notifBillDaysBeforeBody(String amount, int days) {
     return 'Prepare $amount for due date in $days days.';
   }
+
+  @override
+  String get reportAskAiBtn => 'Ask AI';
+
+  @override
+  String get reportAiTitle => 'AI Consultation';
+
+  @override
+  String get reportAiSubLocal => 'Offline analysis via Local LLM';
+
+  @override
+  String get reportAiSubGemini => 'Analysis via Gemini Flash';
+
+  @override
+  String get reportAiInputHint =>
+      'Ask about your finances or a planned purchase...';
+
+  @override
+  String get reportAiQuickEval => 'Evaluate this month';
+
+  @override
+  String get reportAiQuickLeak => 'Check spending leaks';
+
+  @override
+  String get reportAiQuickBills => 'Audit bills';
+
+  @override
+  String get reportAiEmptyPrompt =>
+      'Pick a quick prompt above or type your own question.';
+
+  @override
+  String get reportAiErr => 'Failed to generate AI response. Please try again.';
 }

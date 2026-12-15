@@ -1,3 +1,4 @@
+import 'dart:developer' as dev;
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
@@ -6,23 +7,33 @@ import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
 
 class BackupExportCompletedView extends StatelessWidget {
+  static const _logName = 'fibonanci.backup.share';
+
   final FinanceState state;
   final String savedPath;
-  final String? jsonPayload;
   final bool isEncrypted;
+  final int? walletsCount;
+  final int? transactionsCount;
+  final int? subscriptionsCount;
 
   const BackupExportCompletedView({
     super.key,
     required this.state,
     required this.savedPath,
-    this.jsonPayload,
     this.isEncrypted = false,
+    this.walletsCount,
+    this.transactionsCount,
+    this.subscriptionsCount,
   });
 
   Widget _buildStatChip(IconData icon, String text) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: AppColors.canvasBg, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.canvasBorder)),
+      decoration: BoxDecoration(
+        color: AppColors.canvasBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.canvasBorder),
+      ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, color: AppColors.neoChartreuse, size: 14),
         const SizedBox(width: 6),
@@ -31,19 +42,33 @@ class BackupExportCompletedView extends StatelessWidget {
     );
   }
 
-  Future<void> _shareFile() async {
+  Future<void> _shareFile(BuildContext context) async {
+    final trimmed = savedPath.trim();
+    if (trimmed.isEmpty || trimmed == '-') return;
     try {
-      if (savedPath.isNotEmpty && File(savedPath).existsSync()) {
-        await SharePlus.instance.share(
-          ShareParams(files: [XFile(savedPath)], subject: 'Cadangan Data fiBOnanci'),
-        );
+      final file = File(trimmed);
+      if (!await file.exists()) {
+        if (context.mounted) {
+          AppSnackBar.showWarning(context, 'Berkas Tidak Ditemukan', message: 'Berkas cadangan sudah dipindahkan atau dihapus.');
+        }
+        return;
       }
-    } catch (_) {}
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], subject: 'Cadangan Data fiBOnanci'),
+      );
+    } on Object catch (e, st) {
+      dev.log('Share backup failed: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
+      if (context.mounted) {
+        AppSnackBar.showWarning(context, 'Gagal Membagikan', message: 'Tidak dapat membuka dialog bagikan berkas.');
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = state;
+    final wCount = walletsCount ?? state.wallets.length;
+    final tCount = transactionsCount ?? state.totalTransactionCount;
+    final sCount = subscriptionsCount ?? state.subscriptions.length;
     final fileName = savedPath.split(Platform.pathSeparator).last;
     final friendlyLocation = Platform.isIOS
         ? 'Aplikasi Files > Di iPhone Saya > Fibonanci App'
@@ -70,7 +95,7 @@ class BackupExportCompletedView extends StatelessWidget {
                 child: Row(children: [
                   Icon(Icons.lock_rounded, color: AppColors.textIncome, size: 12),
                   const SizedBox(width: 4),
-                  Text('Terenkripsi AES-256', style: TextStyle(color: AppColors.textIncome, fontSize: 11, fontWeight: FontWeight.bold)),
+                  Text('Terenkripsi', style: TextStyle(color: AppColors.textIncome, fontSize: 11, fontWeight: FontWeight.bold)),
                 ]),
               ),
               const SizedBox(width: 6),
@@ -82,41 +107,24 @@ class BackupExportCompletedView extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: AppColors.canvasBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.canvasBorder)),
+          decoration: BoxDecoration(color: AppColors.surfaceSubtle, borderRadius: BorderRadius.circular(14)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Icon(Icons.folder_outlined, color: AppColors.textAccent, size: 16),
               const SizedBox(width: 6),
               Text('LOKASI PENYIMPANAN:', style: TextStyle(color: AppColors.textMuted, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(color: AppColors.textIncome.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(4)),
-                child: Text('Otomatis Tersimpan', style: TextStyle(color: AppColors.textIncome, fontSize: 9.5, fontWeight: FontWeight.bold)),
-              ),
             ]),
             const SizedBox(height: 8),
             Text(fileName, style: TextStyle(color: AppColors.textAccent, fontSize: 12.5, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.subdirectory_arrow_right_rounded, color: AppColors.textMuted, size: 14),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  friendlyLocation,
-                  style: TextStyle(color: AppColors.textWhite, fontSize: 11, fontWeight: FontWeight.w600, height: 1.3),
-                ),
-              ),
-            ]),
-            const SizedBox(height: 4),
-            Text(savedPath, style: TextStyle(color: AppColors.textSubtle, fontSize: 9.5, fontFamily: 'monospace')),
+            Text(friendlyLocation, style: TextStyle(color: AppColors.textMuted, fontSize: 11.5, height: 1.35)),
           ]),
         ),
         const SizedBox(height: 12),
         Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
-          _buildStatChip(Icons.account_balance_wallet_outlined, '${s.wallets.length} Rekening'),
-          _buildStatChip(Icons.receipt_long_outlined, '${s.transactions.length} Transaksi'),
-          if (s.subscriptions.isNotEmpty) _buildStatChip(Icons.subscriptions_outlined, '${s.subscriptions.length} Tagihan'),
+          _buildStatChip(Icons.account_balance_wallet_outlined, '$wCount Rekening'),
+          _buildStatChip(Icons.receipt_long_outlined, '$tCount Transaksi'),
+          if (sCount > 0) _buildStatChip(Icons.subscriptions_outlined, '$sCount Tagihan'),
         ]),
         const SizedBox(height: 16),
         PrimaryActionButton(
@@ -131,7 +139,7 @@ class BackupExportCompletedView extends StatelessWidget {
             key: const Key('export_share_btn'),
             icon: Icon(Icons.folder_shared_outlined, color: AppColors.textAccent, size: 16),
             label: Text('Pilih Lokasi Lain / Bagikan Berkas', style: TextStyle(color: AppColors.textAccent, fontSize: 12.5, fontWeight: FontWeight.w600)),
-            onPressed: _shareFile,
+            onPressed: () => _shareFile(context),
           ),
         ),
       ],

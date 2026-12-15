@@ -11,7 +11,7 @@ extension DatabaseSeeder on AppDatabase {
       await into(categories).insertOnConflictUpdate(cat);
     }
 
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
+    final isTest = RuntimeEnv.isFlutterTest;
     if (isTest) {
       final walletSeed = getDefaultWalletsSeed(now, profileId: 'default_profile_1');
       for (final wallet in walletSeed.wallets) {
@@ -25,7 +25,7 @@ extension DatabaseSeeder on AppDatabase {
 
   Future<void> _seedDefaultProfile() async {
     final now = DateTime.now().toUtc();
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
+    final isTest = RuntimeEnv.isFlutterTest;
     await into(profiles).insertOnConflictUpdate(
       ProfilesCompanion(
         id: const Value('default_profile_1'),

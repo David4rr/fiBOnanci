@@ -6,6 +6,7 @@ import 'package:fibonanci_app/bloc/finance/finance_state.dart';
 import 'package:fibonanci_app/core/storage/profile_preferences_storage.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
 import 'package:fibonanci_app/data/repositories/finance_repository.dart';
+import 'package:fibonanci_app/presentation/modals/settings/settings_backup_helper.dart';
 import 'package:fibonanci_app/presentation/screens/onboarding/onboarding_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -164,10 +165,15 @@ void main() {
       }
       ''';
 
-      final tempFile = File('${Directory.systemTemp.path}/fibonanci_test_backup.json');
+      final tempDir = Directory.systemTemp.createTempSync('fibonanci_vault_act_');
+      SettingsBackupHelper.candidateDirsOverride = () async => [tempDir];
+      SettingsBackupHelper.ioRunnerOverride = <T>(fn) async => fn();
+      final tempFile = File('${tempDir.path}/fibonanci_test_backup.json');
       tempFile.writeAsStringSync(sampleJson);
       addTearDown(() {
-        if (tempFile.existsSync()) tempFile.deleteSync();
+        SettingsBackupHelper.candidateDirsOverride = null;
+        SettingsBackupHelper.ioRunnerOverride = null;
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
       });
 
       await tester.pumpWidget(
@@ -202,7 +208,11 @@ void main() {
       expect(find.text('fibonanci_test_backup.json'), findsOneWidget);
 
       await tester.tap(find.text('fibonanci_test_backup.json'));
+      await tester.pumpAndSettle();
+      expect(find.text('Impor Cadangan Tanpa Enkripsi?'), findsOneWidget);
+      await tester.tap(find.text('Lanjutkan Impor'));
       for (int i = 0; i < 10; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
         await tester.pump(const Duration(milliseconds: 30));
       }
       await tester.pumpAndSettle();

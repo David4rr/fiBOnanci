@@ -56,17 +56,27 @@ class _PendingInboxSheetState extends State<PendingInboxSheet> {
     }
   }
 
-  void _confirmItem(Map<String, dynamic> item) {
-    NotificationBridge.confirmNotification(item);
+  void _confirmItem(Map<String, dynamic> item) async {
+    final ok = await NotificationBridge.confirmNotification(item, db: _resolveDb());
+    if (!mounted) return;
+    if (!ok) {
+      _showSnack(AppL10n.of(context).inboxSnackRejected, AppColors.neoCoral);
+      return;
+    }
     setState(() => _pending.remove(item));
     _showSnack(AppL10n.of(context).inboxSnackConfirmed, AppColors.neoMint);
   }
 
   void _rejectItem(Map<String, dynamic> item) async {
     final db = _resolveDb();
-    if (db != null) await NotificationBridge.rejectNotification(item, db);
+    if (db != null) {
+      await NotificationBridge.rejectNotification(item, db);
+    } else {
+      NotificationBridge.removePendingNotification(item);
+    }
+    if (!mounted) return;
     setState(() => _pending.remove(item));
-    if (mounted) _showSnack(AppL10n.of(context).inboxSnackRejected, AppColors.neoCoral);
+    _showSnack(AppL10n.of(context).inboxSnackRejected, AppColors.neoCoral);
   }
 
   void _reassignWallet(Map<String, dynamic> item) async {
@@ -81,18 +91,12 @@ class _PendingInboxSheetState extends State<PendingInboxSheet> {
 
   void _editItem(Map<String, dynamic> item) {
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      _editingItem = item;
-      _isEditing = true;
-    });
+    setState(() { _editingItem = item; _isEditing = true; });
   }
 
   void _cancelEdit() {
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      _editingItem = null;
-      _isEditing = false;
-    });
+    setState(() { _editingItem = null; _isEditing = false; });
   }
 
   void _saveEdit(Map<String, dynamic> res) async {
@@ -107,25 +111,20 @@ class _PendingInboxSheetState extends State<PendingInboxSheet> {
     final txId = item['transactionId'] as String?;
     if (txId != null && db != null) {
       final tx = await (db.select(db.transactions)..where((t) => t.id.equals(txId))).getSingleOrNull();
-      if (tx != null) {
-        await db.updateTransactionWithWalletReassignment(
-          txId: txId,
-          newWalletId: tx.walletId,
-          newAmount: newAmt,
-          newType: newType,
-          newCategoryId: tx.categoryId,
-          newDestinationWalletId: tx.destinationWalletId,
-          newNotes: newNotes,
-        );
+      if (tx == null || tx.isDeleted) {
+        NotificationInbox.removePendingNotification(item);
+        if (mounted) setState(() { _pending.remove(item); _editingItem = null; _isEditing = false; });
+        return;
       }
+      await db.updateTransactionWithWalletReassignment(
+        txId: txId, newWalletId: tx.walletId, newAmount: newAmt, newType: newType,
+        newCategoryId: tx.categoryId, newDestinationWalletId: tx.destinationWalletId, newNotes: newNotes,
+      );
     }
 
     setState(() {
-      item['amount'] = newAmt;
-      item['type'] = newType;
-      item['counterparty'] = newNotes;
-      _editingItem = null;
-      _isEditing = false;
+      item['amount'] = newAmt; item['type'] = newType; item['counterparty'] = newNotes;
+      _editingItem = null; _isEditing = false;
     });
     NotificationInbox.updatePending(item);
     if (mounted) _showSnack(AppL10n.of(context).inboxSnackEdited, AppColors.neoMint);
@@ -166,6 +165,11 @@ class _PendingInboxSheetState extends State<PendingInboxSheet> {
                     firstCurve: Curves.easeOutCubic,
                     secondCurve: Curves.easeInCubic,
                     crossFadeState: _isEditing ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                    layoutBuilder: (top, topKey, bottom, bottomKey) => Stack(
+                      fit: StackFit.expand,
+                      clipBehavior: Clip.none,
+                      children: [Positioned.fill(key: bottomKey, child: bottom), Positioned.fill(key: topKey, child: top)],
+                    ),
                     firstChild: InboxReviewDeckView(
                       pending: _pending,
                       onConfirm: _confirmItem,
@@ -186,12 +190,9 @@ class _PendingInboxSheetState extends State<PendingInboxSheet> {
     final item = _editingItem;
     if (item == null) return const SizedBox.shrink();
     return InboxInlineEditForm(
-      initialAmount: (item['amount'] as num?)?.toDouble() ?? 0.0,
-      initialType: (item['type'] as String?) ?? 'expense',
-      initialCounterparty: (item['counterparty'] as String?) ?? '',
-      walletName: item['walletName'] as String?,
-      onSave: _saveEdit,
-      onCancel: _cancelEdit,
+      initialAmount: (item['amount'] as num?)?.toDouble() ?? 0.0, initialType: (item['type'] as String?) ?? 'expense',
+      initialCounterparty: (item['counterparty'] as String?) ?? '', walletName: item['walletName'] as String?,
+      onSave: _saveEdit, onCancel: _cancelEdit,
     );
   }
 }

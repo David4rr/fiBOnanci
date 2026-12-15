@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../core/services/runtime_env.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/native_bridge/notification_bridge.dart';
@@ -78,19 +78,18 @@ class NotificationPermissionModal extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.canvasBg,
+              color: AppColors.surfaceSubtle,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.canvasBorder),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline, color: AppColors.neoChartreuse, size: 18),
+                Icon(Icons.info_outline_rounded, color: AppColors.textAccent, size: 17),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Tips Android 13+: Jika tombol izin abu-abu di setelan, buka Info Aplikasi fiBOnanci > titik tiga (⋮) pojok kanan atas > pilih "Izinkan setelan yang dibatasi".',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 11, height: 1.4),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 11, height: 1.45),
                   ),
                 ),
               ],
@@ -103,11 +102,11 @@ class NotificationPermissionModal extends StatelessWidget {
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
               Navigator.pop(context);
-              if (!Platform.isAndroid && !Platform.environment.containsKey('FLUTTER_TEST')) {
+              if (!RuntimeEnv.isAndroidOrTest) {
                 AppSnackBar.showWithMessenger(
                   messenger,
                   title: 'Fitur Khusus Android',
-                  message: 'NotificationListenerService hanya didukung di perangkat native Android.',
+                  message: 'Pencatatan otomatis notifikasi hanya tersedia di perangkat Android.',
                   type: AppSnackBarType.info,
                   tag: 'INFO',
                 );
@@ -115,7 +114,7 @@ class NotificationPermissionModal extends StatelessWidget {
               }
               await LocalNotificationService.instance.requestPermissions();
               final opened = await NotificationBridge.openPermissionSettings();
-              if (!opened && !Platform.environment.containsKey('FLUTTER_TEST')) {
+              if (!opened && !RuntimeEnv.isFlutterTest) {
                 AppSnackBar.showWithMessenger(
                   messenger,
                   title: 'Buka Setelan Manual',
@@ -139,25 +138,20 @@ class NotificationPermissionModal extends StatelessWidget {
   }
 
   Widget _buildInfoTile({required IconData icon, required String title, required String subtitle}) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.canvasBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.canvasBorder),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: AppColors.textWhite, size: 20),
+          Icon(icon, color: AppColors.textMuted, size: 19),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(color: AppColors.textWhite, fontSize: 13, fontWeight: FontWeight.bold)),
+                Text(title, style: TextStyle(color: AppColors.textWhite, fontSize: 13, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                Text(subtitle, style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.35)),
+                Text(subtitle, style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.4)),
               ],
             ),
           ),

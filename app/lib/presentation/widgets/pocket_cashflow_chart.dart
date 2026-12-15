@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/database/app_database.dart';
+import '../../domain/services/pocket_ledger_matcher.dart';
 import '../theme/app_colors.dart';
 import 'painters/pocket_cashflow_painter.dart';
 
@@ -109,11 +110,10 @@ class _PocketCashflowChartState extends State<PocketCashflowChart> with SingleTi
       final next = sampleDates[i + 1];
       double netDelta = 0.0;
       for (final tx in sorted) {
-        final d = tx.transactionDate;
+        if (tx.isDeleted || !tx.amount.isFinite || tx.amount <= 0) continue;
+        final d = tx.transactionDate.toLocal();
         if (d.isAfter(after) && !d.isAfter(next)) {
-          final n = (tx.notes ?? '').toLowerCase();
-          final isDep = n.contains('setoran') || tx.type == 'transfer';
-          netDelta += isDep ? tx.amount : -tx.amount;
+          netDelta += PocketLedgerMatcher.isDeposit(tx) ? tx.amount : -tx.amount;
         }
       }
       vals[i] = (vals[i + 1] - netDelta).clamp(0.0, double.infinity);
@@ -125,9 +125,8 @@ class _PocketCashflowChartState extends State<PocketCashflowChart> with SingleTi
   Widget build(BuildContext context) {
     double totalIn = 0.0, totalOut = 0.0;
     for (final tx in widget.transactions) {
-      final n = (tx.notes ?? '').toLowerCase();
-      final isDep = n.contains('setoran') || tx.type == 'transfer';
-      if (isDep) {
+      if (tx.isDeleted || !tx.amount.isFinite || tx.amount <= 0) continue;
+      if (PocketLedgerMatcher.isDeposit(tx)) {
         totalIn += tx.amount;
       } else {
         totalOut += tx.amount;

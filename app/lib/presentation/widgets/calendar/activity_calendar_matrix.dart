@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/formatters/app_currency.dart';
 import '../../../data/database/app_database.dart';
 import '../../../domain/services/cashflow_calendar_service.dart';
+import '../common/transaction_window_loader.dart';
 import 'activity_calendar_day_cell.dart';
 import 'activity_calendar_detail_peek.dart';
 import 'activity_calendar_header.dart';
@@ -42,6 +43,8 @@ class _ActivityCalendarMatrixState extends State<ActivityCalendarMatrix> {
   late int _selectedMonth;
   late int _selectedDay;
   int _slideDirection = 1;
+  int _monthGen = 0;
+  final Map<String, List<TransactionEntry>> _monthCache = {};
 
   @override
   void initState() {
@@ -53,6 +56,28 @@ class _ActivityCalendarMatrixState extends State<ActivityCalendarMatrix> {
     _selectedMonth = now.month;
     _selectedDay = now.day;
     _monthPageController = PageController(initialPage: _centerIndex, viewportFraction: 0.42);
+    _ensureMonthLoaded(_selectedYear, _selectedMonth);
+  }
+
+  @override
+  void didUpdateWidget(covariant ActivityCalendarMatrix oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.allTransactions, widget.allTransactions)) {
+      _monthCache.clear();
+      _ensureMonthLoaded(_selectedYear, _selectedMonth);
+    }
+  }
+
+  void _ensureMonthLoaded(int year, int month) {
+    final key = '$year-$month';
+    final state = TransactionWindowLoader.maybeBloc(context)?.state;
+    final start = DateTime(year, month, 1);
+    if (_monthCache.containsKey(key) || !TransactionWindowLoader.needsOlderRange(state, start)) return;
+    final gen = ++_monthGen;
+    TransactionWindowLoader.loadRange(context, startInclusive: start, endExclusive: DateTime(year, month + 1, 1)).then((rows) {
+      if (!mounted || gen != _monthGen || rows == null) return;
+      setState(() => _monthCache[key] = rows);
+    });
   }
 
   @override
@@ -71,13 +96,15 @@ class _ActivityCalendarMatrixState extends State<ActivityCalendarMatrix> {
       _selectedMonth = target.month;
       _selectedDay = (target.year == now.year && target.month == now.month) ? now.day : 1;
     });
+    _ensureMonthLoaded(target.year, target.month);
   }
 
   @override
   Widget build(BuildContext context) {
     final currencyFormatter = AppCurrency.of(context);
+    final txs = _monthCache['$_selectedYear-$_selectedMonth'] ?? widget.allTransactions;
     final report = CashflowCalendarService.calculate(
-      transactions: widget.allTransactions,
+      transactions: txs,
       year: _selectedYear,
       month: _selectedMonth,
       dailySafePace: widget.dailySafePace,
@@ -91,21 +118,14 @@ class _ActivityCalendarMatrixState extends State<ActivityCalendarMatrix> {
 
     final now = DateTime.now();
     final activeSummary = report.dailySummaries[_selectedDay];
-
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ActivityCalendarMonthNavigator(
-            controller: _monthPageController,
-            anchorMonth: _anchorMonth,
-            centerIndex: _centerIndex,
-            totalMonths: _totalMonths,
-            selectedIndex: _selectedMonthIndex,
-            onPageChanged: _onCarouselPageChanged,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ActivityCalendarMonthNavigator(controller: _monthPageController, anchorMonth: _anchorMonth, centerIndex: _centerIndex, totalMonths: _totalMonths, selectedIndex: _selectedMonthIndex, onPageChanged: _onCarouselPageChanged),
+          ActivityCalendarStreakSummaryBar(
+            report: report,
+            streakOverride: TransactionWindowLoader.maybeBloc(context)?.state.resolvedCurrentStreak,
           ),
-          ActivityCalendarStreakSummaryBar(report: report),
           const SizedBox(height: 8),
           const ActivityCalendarWeekdayHeader(),
           const SizedBox(height: 6),
@@ -117,42 +137,21 @@ class _ActivityCalendarMatrixState extends State<ActivityCalendarMatrix> {
               switchOutCurve: Curves.easeInCubic,
               transitionBuilder: (child, animation) {
                 final isIncoming = child.key == ValueKey('$_selectedYear-$_selectedMonth');
-                final offset = isIncoming
-                    ? Offset(0.08 * _slideDirection, 0)
-                    : Offset(-0.08 * _slideDirection, 0);
-                return FadeTransition(
-                  opacity: animation,
-                  child: SlideTransition(
-                    position: Tween<Offset>(begin: offset, end: Offset.zero).animate(animation),
-                    child: child,
-                  ),
-                );
+                final offset = isIncoming ? Offset(0.08 * _slideDirection, 0) : Offset(-0.08 * _slideDirection, 0);
+                return FadeTransition(opacity: animation, child: SlideTransition(position: Tween<Offset>(begin: offset, end: Offset.zero).animate(animation), child: child));
               },
               child: GridView.builder(
-                key: ValueKey('$_selectedYear-$_selectedMonth'),
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 7,
-                  crossAxisSpacing: 5,
-                  mainAxisSpacing: 5,
-                  childAspectRatio: 0.95,
-                ),
+                key: ValueKey('$_selectedYear-$_selectedMonth'), shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 7, crossAxisSpacing: 5, mainAxisSpacing: 5, childAspectRatio: 0.95),
                 itemCount: totalCells,
                 itemBuilder: (context, idx) {
-                  if (idx < emptyOffset) {
-                    return const SizedBox.shrink();
-                  }
+                  if (idx < emptyOffset) return const SizedBox.shrink();
                   final dayNumber = idx - emptyOffset + 1;
-                  final summary = report.dailySummaries[dayNumber];
-                  final isToday = now.year == _selectedYear && now.month == _selectedMonth && now.day == dayNumber;
-                  final isSelected = _selectedDay == dayNumber;
-
                   return ActivityCalendarDayCell(
                     dayNumber: dayNumber,
-                    summary: summary,
-                    isSelected: isSelected,
-                    isToday: isToday,
+                    summary: report.dailySummaries[dayNumber],
+                    isSelected: _selectedDay == dayNumber,
+                    isToday: now.year == _selectedYear && now.month == _selectedMonth && now.day == dayNumber,
                     onTap: () => setState(() => _selectedDay = dayNumber),
                   );
                 },
@@ -161,16 +160,8 @@ class _ActivityCalendarMatrixState extends State<ActivityCalendarMatrix> {
           ),
           const SizedBox(height: 12),
           if (activeSummary != null)
-            ActivityCalendarDetailPeek(
-              summary: activeSummary,
-              currencyFormatter: currencyFormatter,
-              wallets: widget.wallets,
-              categories: widget.categories,
-              pockets: widget.pockets,
-              onTapTransaction: widget.onManageTransaction,
-            ),
-        ],
-      ),
+            ActivityCalendarDetailPeek(summary: activeSummary, currencyFormatter: currencyFormatter, wallets: widget.wallets, categories: widget.categories, pockets: widget.pockets, onTapTransaction: widget.onManageTransaction),
+      ]),
     );
   }
 }

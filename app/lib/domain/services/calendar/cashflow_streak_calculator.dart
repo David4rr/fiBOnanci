@@ -1,24 +1,32 @@
+import '../cashflow_analytics_service.dart';
 import 'cashflow_calendar_models.dart';
 
 class CashflowStreakCalculator {
+  static DateTime _dayOnly(DateTime d) {
+    final l = d.toLocal();
+    return DateTime(l.year, l.month, l.day);
+  }
+
   static (int current, int longest) calculateGlobalStreaks({
     required Map<DateTime, double> allDailyExpenses,
     required DateTime? effectiveTrackingStart,
     required DateTime today,
     required double dailySafePace,
   }) {
-    if (effectiveTrackingStart == null || effectiveTrackingStart.isAfter(today)) {
-      return (0, 0);
-    }
+    if (effectiveTrackingStart == null) return (0, 0);
+    final start = _dayOnly(effectiveTrackingStart);
+    final end = _dayOnly(today);
+    if (start.isAfter(end)) return (0, 0);
+    final safePace = (dailySafePace.isFinite && dailySafePace > 0) ? dailySafePace : 0.0;
 
     bool isDayHemat(DateTime d) {
       final exp = allDailyExpenses[DateTime(d.year, d.month, d.day)] ?? 0.0;
-      return dailySafePace > 0 ? (exp <= dailySafePace) : (exp == 0.0);
+      return safePace > 0 ? (exp <= safePace) : (exp == 0.0);
     }
 
     int currentStreak = 0;
-    DateTime cursor = today;
-    while (!cursor.isBefore(effectiveTrackingStart)) {
+    var cursor = end;
+    while (!cursor.isBefore(start)) {
       if (isDayHemat(cursor)) {
         currentStreak++;
         cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
@@ -29,8 +37,8 @@ class CashflowStreakCalculator {
 
     int longestStreak = 0;
     int running = 0;
-    cursor = effectiveTrackingStart;
-    while (!cursor.isAfter(today)) {
+    cursor = start;
+    while (!cursor.isAfter(end)) {
       if (isDayHemat(cursor)) {
         running++;
         if (running > longestStreak) longestStreak = running;
@@ -39,7 +47,6 @@ class CashflowStreakCalculator {
       }
       cursor = DateTime(cursor.year, cursor.month, cursor.day + 1);
     }
-
     return (currentStreak, longestStreak);
   }
 
@@ -50,31 +57,27 @@ class CashflowStreakCalculator {
     required double dailySafePace,
     required int currentStreak,
   }) {
-    // Current week: Monday to Sunday (S, S, R, K, J, S, M in Duolingo style)
-    final monday = today.subtract(Duration(days: today.weekday - 1));
+    final end = _dayOnly(today);
+    final start = effectiveTrackingStart != null ? _dayOnly(effectiveTrackingStart) : null;
+    final safePace = (dailySafePace.isFinite && dailySafePace > 0) ? dailySafePace : 0.0;
+    final monday = DateTime(end.year, end.month, end.day - (end.weekday - 1));
     const labels = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
 
     return List.generate(7, (i) {
       final d = DateTime(monday.year, monday.month, monday.day + i);
-      final isToday = d.year == today.year && d.month == today.month && d.day == today.day;
-      final isFuture = d.isAfter(today);
-      final isBefore = effectiveTrackingStart != null && d.isBefore(effectiveTrackingStart);
+      final isToday = d.year == end.year && d.month == end.month && d.day == end.day;
+      final isFuture = d.isAfter(end);
+      final isBefore = start != null && d.isBefore(start);
 
-      bool isStreakDay = false;
+      var isStreakDay = false;
       if (!isFuture && !isBefore) {
         final exp = allDailyExpenses[d] ?? 0.0;
-        final isHemat = dailySafePace > 0 ? (exp <= dailySafePace) : (exp == 0.0);
-        final diffDays = today.difference(d).inDays;
-        isStreakDay = isHemat && (diffDays >= 0 && diffDays < currentStreak);
+        final isHemat = safePace > 0 ? (exp <= safePace) : (exp == 0.0);
+        final diffDays = CashflowAnalyticsService.calendarDayDiff(d, end);
+        isStreakDay = isHemat && diffDays >= 0 && diffDays < currentStreak;
       }
 
-      return WeekStreakDay(
-        date: d,
-        dayLabel: labels[i],
-        isStreakDay: isStreakDay,
-        isToday: isToday,
-        isFuture: isFuture,
-      );
+      return WeekStreakDay(date: d, dayLabel: labels[i], isStreakDay: isStreakDay, isToday: isToday, isFuture: isFuture);
     });
   }
 }

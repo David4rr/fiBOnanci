@@ -16,19 +16,20 @@ IconData getPocketIcon(String type) => switch (type) {
   'savings' => Icons.savings_outlined,
   'retirement' => Icons.elderly_outlined,
   'emergency' => Icons.shield_outlined,
-  _ => Icons.flag_outlined,
+  'goal' => Icons.flag_outlined,
+  _ => throw ArgumentError.value(type, 'type', 'Tipe kantong tidak valid.'),
 };
 
 String getPocketTypeLabel(String type, AppLocalizations l10n) => switch (type) {
   'savings' => l10n.pocketTypeSavings,
   'retirement' => l10n.pocketTypeRetirement,
   'emergency' => l10n.pocketTypeEmergency,
-  _ => l10n.pocketTypeGoal,
+  'goal' => l10n.pocketTypeGoal,
+  _ => throw ArgumentError.value(type, 'type', 'Tipe kantong tidak valid.'),
 };
 
 class PocketDetailHeader extends StatelessWidget {
   final PocketEntry pocket;
-  final Color pocketColor;
   final PocketCardThemeConfig? themeConfig;
   final NumberFormat currencyFormatter;
   final List<TransactionEntry> transactions;
@@ -36,7 +37,6 @@ class PocketDetailHeader extends StatelessWidget {
   const PocketDetailHeader({
     super.key,
     required this.pocket,
-    required this.pocketColor,
     this.themeConfig,
     required this.currencyFormatter,
     this.transactions = const [],
@@ -46,8 +46,8 @@ class PocketDetailHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final config = themeConfig ?? PocketCardThemeConfig.resolve(pocket, 0);
     final double? target = pocket.targetAmount;
-    final latestCurrent = pocket.currentAmount;
-    final hasTarget = target != null && target > 0;
+    final latestCurrent = pocket.currentAmount.isFinite && pocket.currentAmount > 0 ? pocket.currentAmount : 0.0;
+    final hasTarget = target != null && target.isFinite && target > 0;
     final latestProgress = hasTarget ? (latestCurrent / target).clamp(0.0, 1.0) : null;
 
     final isNeoPastel = config.backgroundColor == AppColors.neoCoral ||

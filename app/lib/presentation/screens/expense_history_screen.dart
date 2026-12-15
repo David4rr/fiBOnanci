@@ -11,6 +11,7 @@ import '../widgets/transaction_detail_modal.dart';
 import 'history/daily_calendar_bar.dart';
 import 'history/expense_history_deck_tab.dart';
 import 'history/expense_history_app_bar.dart';
+import 'history/history_window_scope.dart';
 export 'history/daily_calendar_bar.dart';
 export 'history/expense_history_deck_tab.dart';
 export 'history/expense_history_app_bar.dart';
@@ -94,14 +95,9 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
   Widget build(BuildContext context) {
     final currencyFormatter = AppCurrency.of(context);
     final blocState = context.watch<FinanceBloc?>()?.state;
-    final liveTxs = (blocState != null && blocState.transactions.isNotEmpty) ? blocState.transactions : widget.allTransactions;
     final liveWallets = (blocState != null && blocState.wallets.isNotEmpty) ? blocState.wallets : widget.wallets;
-    final scopedTxs = _dateRange == null
-        ? liveTxs
-        : liveTxs.where((t) {
-            final d = t.transactionDate.toLocal();
-            return !d.isBefore(_dateRange!.start) && !d.isAfter(_dateRange!.end);
-          }).toList();
+    return HistoryWindowScope(initialTransactions: widget.allTransactions, dateRange: _dateRange, isSearching: _searchQuery.isNotEmpty, builder: (ctx, liveTxs) {
+    final scopedTxs = _dateRange == null ? liveTxs : liveTxs.where((t) { final d = t.transactionDate.toLocal(); return !d.isBefore(_dateRange!.start) && !d.isAfter(_dateRange!.end); }).toList();
     final filtered = CashflowAnalyticsService.filterTransactions(
       transactions: scopedTxs, wallets: liveWallets, query: _searchQuery, typeFilter: _typeFilter, walletFilter: _walletFilter,
     );
@@ -195,5 +191,6 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
         );
       },
     );
+    });
   }
 }

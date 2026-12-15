@@ -47,7 +47,7 @@ class ProfileHeaderCard extends StatelessWidget {
     final metrics = state.metrics;
     final healthScore = state.healthReport.overallScore;
     final wallets = walletCount ?? state.wallets.length;
-    final txs = txCount ?? state.transactions.length;
+    final txs = txCount ?? state.totalTransactionCount;
     final subs = state.subscriptions.length;
     final sym = state.profile.currency == 'IDR' ? '' : AppCurrency.symbolFor(state.profile.currency);
     final convertedBurn = AppCurrency.fromBaseIdr(metrics.safeToSpendDaily, state.profile.currency);
@@ -118,8 +118,10 @@ class ProfileHeaderCard extends StatelessWidget {
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  const SizedBox(height: 1),
-                                  Text(profile.email?.isNotEmpty == true ? profile.email! : '—', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis),
+                                  if (profile.email?.isNotEmpty == true) ...[
+                                    const SizedBox(height: 1),
+                                    Text(profile.email!, style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis),
+                                  ],
                                   const SizedBox(height: 1),
                                   Text('@${profile.username}', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis),
                                 ],

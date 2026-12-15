@@ -78,12 +78,14 @@ class ActivityCalendarMonthNavigator extends StatelessWidget {
 
 class ActivityCalendarStreakSummaryBar extends StatelessWidget {
   final MonthCashflowReport report;
+  final int? streakOverride;
 
-  const ActivityCalendarStreakSummaryBar({super.key, required this.report});
+  const ActivityCalendarStreakSummaryBar({super.key, required this.report, this.streakOverride});
 
   @override
   Widget build(BuildContext context) {
-    final hasStreak = report.currentStreak > 0;
+    final effectiveStreak = streakOverride ?? report.currentStreak;
+    final hasStreak = effectiveStreak > 0;
     final accent = AppColors.textAccent;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -101,7 +103,7 @@ class ActivityCalendarStreakSummaryBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${report.currentStreak} Streak',
+                  '$effectiveStreak Streak',
                   textAlign: TextAlign.center,
                   style: AppTypography.tabularFigures.copyWith(
                     color: hasStreak ? accent : AppColors.textMuted,

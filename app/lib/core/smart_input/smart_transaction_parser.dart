@@ -18,12 +18,14 @@ class _WalletMatchResult {
   final String? destinationWalletId;
   final List<String> matchedTokens;
   final bool isExplicit;
+  final bool usedDefault;
 
   const _WalletMatchResult({
     this.sourceWalletId,
     this.destinationWalletId,
     this.matchedTokens = const [],
     this.isExplicit = false,
+    this.usedDefault = false,
   });
 }
 
@@ -82,6 +84,7 @@ class SmartTransactionParser {
       rawText: cleaned,
       source: source,
       confidence: confidence,
+      usedDefaultWallet: walletMatch.usedDefault,
     );
   }
 
@@ -113,43 +116,32 @@ class SmartTransactionParser {
 
     if (type == 'transfer') {
       final hints = SmartInputRules.matchTransferWallets(low);
-      if (hints.$1 != null && hints.$2 != null) {
-        final fromMatch = SmartWalletMatcher.findBestWallet(hints.$1!, wallets);
-        final toMatch = SmartWalletMatcher.findBestWallet(
-          hints.$2!,
-          wallets,
-          excludeId: fromMatch.wallet?.id,
-        );
-        final srcId = fromMatch.wallet?.id ??
-            ((preferredWalletId != null && wallets.any((w) => w.id == preferredWalletId))
-                ? preferredWalletId
-                : (wallets.length == 1 ? wallets.first.id : null));
-        final dstId = toMatch.wallet?.id ??
-            (srcId != null && wallets.length == 2
-                ? wallets.where((w) => w.id != srcId).map((w) => w.id).firstOrNull
-                : null);
+      // Transfers NEVER inherit default/preferred wallets or guess a sibling account.
+      if (hints.$1 != null || hints.$2 != null) {
+        final fromMatch = hints.$1 != null ? SmartWalletMatcher.findBestWallet(hints.$1!, wallets) : const WalletMatchOutcome();
+        final toMatch = hints.$2 != null
+            ? SmartWalletMatcher.findBestWallet(hints.$2!, wallets, excludeId: fromMatch.wallet?.id)
+            : const WalletMatchOutcome();
         return _WalletMatchResult(
-          sourceWalletId: srcId,
-          destinationWalletId: dstId,
+          sourceWalletId: fromMatch.wallet?.id,
+          destinationWalletId: toMatch.wallet?.id,
           matchedTokens: [...fromMatch.matchedTokens, ...toMatch.matchedTokens],
           isExplicit: fromMatch.isExplicit && toMatch.isExplicit,
         );
       }
+      return const _WalletMatchResult();
     }
 
     final matched = SmartWalletMatcher.findBestWallet(low, wallets);
+    final hasValidPref = preferredWalletId != null && wallets.any((w) => w.id == preferredWalletId);
     final primaryId = matched.wallet?.id ??
-        (preferredWalletId != null && wallets.any((w) => w.id == preferredWalletId)
-            ? preferredWalletId
-            : (wallets.length == 1 ? wallets.first.id : null));
-    final secondaryId = (type == 'transfer' && primaryId != null && wallets.length == 2)
-        ? wallets.where((w) => w.id != primaryId).map((w) => w.id).firstOrNull
-        : null;
+        (hasValidPref ? preferredWalletId : (wallets.length == 1 ? wallets.first.id : null));
+    final usedDefault = matched.wallet == null && hasValidPref;
     return _WalletMatchResult(
       sourceWalletId: primaryId,
-      destinationWalletId: secondaryId,
       matchedTokens: matched.matchedTokens,
       isExplicit: matched.isExplicit,
+      usedDefault: usedDefault,
     );
   }
 }

@@ -294,5 +294,152 @@ void main() {
       final updatedWallet = (await repo.getWallets()).single;
       expect(updatedWallet.balance, 300000.0);
     });
+
+    test('Pressing Pay first then receiving bank notification within 30 min drops duplicate notification', () async {
+      await db.delete(db.notificationRules).go();
+      await db.delete(db.wallets).go();
+
+      await repo.addWallet(
+        name: 'SeaBank',
+        type: 'bank',
+        initialBalance: 1000000.0,
+        colorHex: '#FF5722',
+        iconName: 'landmark',
+        boundPackageName: 'com.seabank.id',
+      );
+      final seabank = (await repo.getWallets()).single;
+      final cat = (await (db.select(db.categories)..where((c) => c.type.equals('expense'))).get()).first;
+      final now = DateTime.now();
+
+      await db.into(db.subscriptions).insert(SubscriptionsCompanion(
+        id: const drift.Value('sub-pay-first'),
+        profileId: drift.Value(seabank.profileId),
+        walletId: drift.Value(seabank.id),
+        categoryId: drift.Value(cat.id),
+        title: const drift.Value('IndiHome'),
+        cost: const drift.Value(350000.0),
+        billingCycle: const drift.Value('monthly'),
+        dueDay: drift.Value(now.day),
+        nextDueDate: drift.Value(DateTime(now.year, now.month, now.day)),
+        createdAt: drift.Value(now.toUtc()),
+        updatedAt: drift.Value(now.toUtc()),
+      ));
+
+      // 1. User presses Bayar in fiBOnanci first
+      await repo.markSubscriptionAsPaid('sub-pay-first', paymentDate: now);
+
+      // 2. 5 minutes later, bank notification arrives (even with generic VA counterparty)
+      await NotificationBridge.handleRawNotification(
+        {
+          'package': 'com.seabank.id',
+          'title': 'SeaBank',
+          'text': 'Pembayaran QRIS sebesar Rp350.000 kepada Merchant VA berhasil.',
+          'timestamp': now.add(const Duration(minutes: 5)).millisecondsSinceEpoch,
+        },
+        db,
+      );
+
+      final txs = await (db.select(db.transactions)..where((t) => t.isDeleted.equals(false))).get();
+      expect(txs.length, 1);
+      expect(txs.single.source, 'subscription_recurring');
+      final updatedWallet = (await repo.getWallets()).single;
+      expect(updatedWallet.balance, 650000.0);
+    });
+
+    test('Pressing Pay first then receiving matching title notification 3 hours later drops duplicate', () async {
+      await db.delete(db.notificationRules).go();
+      await db.delete(db.wallets).go();
+
+      await repo.addWallet(
+        name: 'SeaBank',
+        type: 'bank',
+        initialBalance: 1000000.0,
+        colorHex: '#FF5722',
+        iconName: 'landmark',
+        boundPackageName: 'com.seabank.id',
+      );
+      final seabank = (await repo.getWallets()).single;
+      final cat = (await (db.select(db.categories)..where((c) => c.type.equals('expense'))).get()).first;
+      final now = DateTime.now();
+
+      await db.into(db.subscriptions).insert(SubscriptionsCompanion(
+        id: const drift.Value('sub-pay-first-3h'),
+        profileId: drift.Value(seabank.profileId),
+        walletId: drift.Value(seabank.id),
+        categoryId: drift.Value(cat.id),
+        title: const drift.Value('SPinjam'),
+        cost: const drift.Value(200000.0),
+        billingCycle: const drift.Value('monthly'),
+        dueDay: drift.Value(now.day),
+        nextDueDate: drift.Value(DateTime(now.year, now.month, now.day)),
+        createdAt: drift.Value(now.toUtc()),
+        updatedAt: drift.Value(now.toUtc()),
+      ));
+
+      await repo.markSubscriptionAsPaid('sub-pay-first-3h', paymentDate: now);
+
+      await NotificationBridge.handleRawNotification(
+        {
+          'package': 'com.seabank.id',
+          'title': 'SeaBank',
+          'text': 'Kamu telah melakukan transfer virtual account sebesar Rp200.000 kepada SPinjam berhasil.',
+          'timestamp': now.add(const Duration(hours: 3)).millisecondsSinceEpoch,
+        },
+        db,
+      );
+
+      final txs = await (db.select(db.transactions)..where((t) => t.isDeleted.equals(false))).get();
+      expect(txs.length, 1);
+      final updatedWallet = (await repo.getWallets()).single;
+      expect(updatedWallet.balance, 800000.0);
+    });
+
+    test('Pressing Pay for Spotify 100k then receiving unrelated Warung Kopi 100k notif 2 hours later keeps both', () async {
+      await db.delete(db.notificationRules).go();
+      await db.delete(db.wallets).go();
+
+      await repo.addWallet(
+        name: 'SeaBank',
+        type: 'bank',
+        initialBalance: 500000.0,
+        colorHex: '#FF5722',
+        iconName: 'landmark',
+        boundPackageName: 'com.seabank.id',
+      );
+      final seabank = (await repo.getWallets()).single;
+      final cat = (await (db.select(db.categories)..where((c) => c.type.equals('expense'))).get()).first;
+      final now = DateTime.now();
+
+      await db.into(db.subscriptions).insert(SubscriptionsCompanion(
+        id: const drift.Value('sub-spotify-first'),
+        profileId: drift.Value(seabank.profileId),
+        walletId: drift.Value(seabank.id),
+        categoryId: drift.Value(cat.id),
+        title: const drift.Value('Spotify'),
+        cost: const drift.Value(100000.0),
+        billingCycle: const drift.Value('monthly'),
+        dueDay: drift.Value(now.day),
+        nextDueDate: drift.Value(DateTime(now.year, now.month, now.day)),
+        createdAt: drift.Value(now.toUtc()),
+        updatedAt: drift.Value(now.toUtc()),
+      ));
+
+      await repo.markSubscriptionAsPaid('sub-spotify-first', paymentDate: now);
+
+      await NotificationBridge.handleRawNotification(
+        {
+          'package': 'com.seabank.id',
+          'title': 'SeaBank',
+          'text': 'Pembayaran QRIS sebesar Rp100.000 kepada Warung Kopi berhasil.',
+          'timestamp': now.add(const Duration(hours: 2)).millisecondsSinceEpoch,
+        },
+        db,
+      );
+
+      final txs = await (db.select(db.transactions)..where((t) => t.isDeleted.equals(false))).get();
+      expect(txs.length, 2);
+      final updatedWallet = (await repo.getWallets()).single;
+      expect(updatedWallet.balance, 300000.0);
+    });
   });
 }

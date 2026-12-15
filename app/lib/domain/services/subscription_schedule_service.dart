@@ -5,27 +5,36 @@ import '../../data/database/app_database.dart';
 /// Pure deterministic calendar and budget-cycle math for subscriptions and installments.
 /// Single source of truth used by UI selectors, Safe-to-Spend, Auto-Deduct, notifications, and DB v7 migration.
 class SubscriptionScheduleService {
-  /// Strips time components to local calendar date (00:00:00).
-  static DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+  static const Set<String> validBillingCycles = {'weekly', 'monthly', 'yearly'};
+
+  static void validateBillingCycle(String cycle) {
+    if (!validBillingCycles.contains(cycle)) {
+      throw ArgumentError.value(cycle, 'billingCycle', 'Siklus tagihan tidak valid.');
+    }
+  }
+
+  /// Strips time components to local calendar date (00:00:00), normalizing UTC instants first.
+  static DateTime dateOnly(DateTime d) {
+    final local = d.toLocal();
+    return DateTime(local.year, local.month, local.day);
+  }
 
   /// Resolves a valid calendar date for [year] and [month] (handles month > 12 or < 1)
   /// clamping [dueDay] to the month's maximum day (e.g., 31 -> 28 in Feb).
   static DateTime clampedMonthDate(int year, int month, int dueDay) {
     final normalized = DateTime(year, month, 1);
     final maxDays = DateTime(normalized.year, normalized.month + 1, 0).day;
-    final clampedDay = dueDay.clamp(1, maxDays);
-    return DateTime(normalized.year, normalized.month, clampedDay);
+    return DateTime(normalized.year, normalized.month, dueDay.clamp(1, maxDays));
   }
 
   /// Default month offset when adding a new subscription:
-  /// If [dueDay] has already passed in [referenceDate]'s month, defaults to next month (1);
+  /// If [dueDay] has already passed in [referenceDate]'s local month, defaults to next month (1);
   /// otherwise defaults to current month (0).
   static int defaultMonthOffset({
     required int dueDay,
     required DateTime referenceDate,
-  }) {
-    return referenceDate.day > dueDay ? 1 : 0;
-  }
+  }) =>
+      referenceDate.toLocal().day > dueDay ? 1 : 0;
 
   /// Computes the explicit first due date given [dueDay], [monthOffset], and [referenceDate].
   static DateTime resolveFirstDueDate({
@@ -34,11 +43,12 @@ class SubscriptionScheduleService {
     required DateTime referenceDate,
     String billingCycle = 'monthly',
   }) {
+    validateBillingCycle(billingCycle);
     final today = dateOnly(referenceDate);
     if (billingCycle == 'weekly') {
       final targetWeekday = dueDay.clamp(1, 7);
       final daysAhead = (targetWeekday - today.weekday) % 7;
-      return dateOnly(today.add(Duration(days: daysAhead + (monthOffset * 7))));
+      return DateTime(today.year, today.month, today.day + daysAhead + (monthOffset * 7));
     }
     if (billingCycle == 'yearly') {
       return clampedMonthDate(today.year + monthOffset, today.month, dueDay);
@@ -52,28 +62,39 @@ class SubscriptionScheduleService {
     required int newDueDay,
     required bool preserveMonth,
     required DateTime referenceDate,
+    String billingCycle = 'monthly',
   }) {
+    validateBillingCycle(billingCycle);
+    final base = dateOnly(currentNextDueDate);
     if (preserveMonth) {
-      return clampedMonthDate(currentNextDueDate.year, currentNextDueDate.month, newDueDay);
+      if (billingCycle == 'weekly') {
+        final targetWeekday = newDueDay.clamp(1, 7);
+        return DateTime(base.year, base.month, base.day + (targetWeekday - base.weekday));
+      }
+      return clampedMonthDate(base.year, base.month, newDueDay);
     }
-    final offset = defaultMonthOffset(dueDay: newDueDay, referenceDate: referenceDate);
-    return resolveFirstDueDate(dueDay: newDueDay, monthOffset: offset, referenceDate: referenceDate);
+    final offset = billingCycle == 'weekly'
+        ? 0
+        : defaultMonthOffset(dueDay: newDueDay, referenceDate: referenceDate);
+    return resolveFirstDueDate(
+      dueDay: newDueDay,
+      monthOffset: offset,
+      referenceDate: referenceDate,
+      billingCycle: billingCycle,
+    );
   }
 
   /// Advances [currentNextDueDate] by exactly one [billingCycle] while preserving [dueDay]
-  /// (so day 31 recovers from Feb 28 -> Mar 31).
+  /// using calendar arithmetic so DST shifts never lose or duplicate a day.
   static DateTime advanceNextDueDate({
     required DateTime currentNextDueDate,
     required int dueDay,
     required String billingCycle,
   }) {
+    validateBillingCycle(billingCycle);
     final base = dateOnly(currentNextDueDate);
-    if (billingCycle == 'weekly') {
-      return dateOnly(base.add(const Duration(days: 7)));
-    }
-    if (billingCycle == 'yearly') {
-      return clampedMonthDate(base.year + 1, base.month, dueDay);
-    }
+    if (billingCycle == 'weekly') return DateTime(base.year, base.month, base.day + 7);
+    if (billingCycle == 'yearly') return clampedMonthDate(base.year + 1, base.month, dueDay);
     return clampedMonthDate(base.year, base.month + 1, dueDay);
   }
 
@@ -83,34 +104,20 @@ class SubscriptionScheduleService {
     required int dueDay,
     required String billingCycle,
   }) {
+    validateBillingCycle(billingCycle);
     final base = dateOnly(currentNextDueDate);
-    if (billingCycle == 'weekly') {
-      return dateOnly(base.subtract(const Duration(days: 7)));
-    }
-    if (billingCycle == 'yearly') {
-      return clampedMonthDate(base.year - 1, base.month, dueDay);
-    }
+    if (billingCycle == 'weekly') return DateTime(base.year, base.month, base.day - 7);
+    if (billingCycle == 'yearly') return clampedMonthDate(base.year - 1, base.month, dueDay);
     return clampedMonthDate(base.year, base.month - 1, dueDay);
   }
 
   /// Exclusive upper bound of the active budget cycle for [referenceDate] and [cycleDay].
-  /// For cycleDay <= 1: first day of next calendar month.
-  /// For cycleDay > 1: next occurrence of cycleDay (clamped to month length).
-  static DateTime nextCutoffDate({
-    required DateTime referenceDate,
-    int cycleDay = 1,
-  }) {
+  static DateTime nextCutoffDate({required DateTime referenceDate, int cycleDay = 1}) {
     final now = dateOnly(referenceDate);
-    if (cycleDay <= 1) {
-      return DateTime(now.year, now.month + 1, 1);
-    }
-    final curMax = DateTime(now.year, now.month + 1, 0).day;
-    final curCut = min(cycleDay, curMax);
-    if (now.day < curCut) {
-      return DateTime(now.year, now.month, curCut);
-    }
-    final nxtMax = DateTime(now.year, now.month + 2, 0).day;
-    final nxtCut = min(cycleDay, nxtMax);
+    if (cycleDay <= 1) return DateTime(now.year, now.month + 1, 1);
+    final curCut = min(cycleDay, DateTime(now.year, now.month + 1, 0).day);
+    if (now.day < curCut) return DateTime(now.year, now.month, curCut);
+    final nxtCut = min(cycleDay, DateTime(now.year, now.month + 2, 0).day);
     return DateTime(now.year, now.month + 1, nxtCut);
   }
 
@@ -122,14 +129,11 @@ class SubscriptionScheduleService {
     int cycleDay = 1,
   }) {
     if (sub.isDeleted || sub.status != 'active') return false;
-    if (sub.isInstallment && sub.totalCycles != null && sub.paidCycles >= sub.totalCycles!) {
+    if (sub.isInstallment && sub.totalCycles != null && sub.paidCycles >= sub.totalCycles!) return false;
+    if (sub.isInstallment && sub.deadlineDate != null && dateOnly(referenceDate).isAfter(dateOnly(sub.deadlineDate!))) {
       return false;
     }
-    if (sub.isInstallment && sub.deadlineDate != null && referenceDate.isAfter(sub.deadlineDate!)) {
-      return false;
-    }
-    final cutoff = nextCutoffDate(referenceDate: referenceDate, cycleDay: cycleDay);
-    return dateOnly(sub.nextDueDate).isBefore(cutoff);
+    return dateOnly(sub.nextDueDate).isBefore(nextCutoffDate(referenceDate: referenceDate, cycleDay: cycleDay));
   }
 
   /// Computes the explicit [deadlineDate] (end of final installment cycle) starting from [firstDueDate].
@@ -138,49 +142,45 @@ class SubscriptionScheduleService {
     required int dueDay,
     required int totalCycles,
     int paidCycles = 0,
+    String billingCycle = 'monthly',
   }) {
+    validateBillingCycle(billingCycle);
+    if (totalCycles <= 0 || paidCycles < 0) {
+      throw ArgumentError('Jumlah siklus cicilan tidak valid.');
+    }
+    final first = dateOnly(firstDueDate);
     final remaining = (totalCycles - paidCycles).clamp(1, 120);
-    final end = clampedMonthDate(
-      firstDueDate.year,
-      firstDueDate.month + remaining - 1,
-      dueDay,
-    );
+    final DateTime end;
+    if (billingCycle == 'weekly') {
+      end = DateTime(first.year, first.month, first.day + (remaining - 1) * 7);
+    } else if (billingCycle == 'yearly') {
+      end = clampedMonthDate(first.year + remaining - 1, first.month, dueDay);
+    } else {
+      end = clampedMonthDate(first.year, first.month + remaining - 1, dueDay);
+    }
     return DateTime(end.year, end.month, end.day, 23, 59, 59);
   }
 
-  /// Converts a legacy Drift v6 row (which lacked nextDueDate) into an explicit v7 nextDueDate
-  /// during database schema migration or v6 JSON backup import.
+  /// Converts a legacy Drift v6 row (which lacked nextDueDate) into an explicit v7 nextDueDate.
   static DateTime migrateLegacyNextDueDate({
     required int dueDay,
     required String billingCycle,
     required DateTime createdAt,
     DateTime? lastPaidDate,
   }) {
+    validateBillingCycle(billingCycle);
     if (lastPaidDate != null) {
-      return advanceNextDueDate(
-        currentNextDueDate: lastPaidDate,
-        dueDay: dueDay,
-        billingCycle: billingCycle,
-      );
+      if (billingCycle == 'weekly') {
+        final paid = dateOnly(lastPaidDate);
+        final diff = (dueDay.clamp(1, 7) - paid.weekday) % 7;
+        return DateTime(paid.year, paid.month, paid.day + (diff == 0 ? 7 : diff));
+      }
+      return advanceNextDueDate(currentNextDueDate: lastPaidDate, dueDay: dueDay, billingCycle: billingCycle);
     }
-    final created = dateOnly(createdAt.toLocal());
-    if (billingCycle == 'weekly') {
-      final targetWeekday = dueDay.clamp(1, 7);
-      final daysAhead = (targetWeekday - created.weekday) % 7;
-      return dateOnly(created.add(Duration(days: daysAhead)));
-    }
-    if (billingCycle == 'yearly') {
-      final candidate = clampedMonthDate(created.year, created.month, dueDay);
-      return created.isAfter(candidate)
-          ? clampedMonthDate(created.year + 1, created.month, dueDay)
-          : candidate;
-    }
-    final offset = defaultMonthOffset(dueDay: dueDay, referenceDate: created);
-    return resolveFirstDueDate(
-      dueDay: dueDay,
-      monthOffset: offset,
-      referenceDate: created,
-      billingCycle: billingCycle,
-    );
+    final created = dateOnly(createdAt);
+    final offset = billingCycle == 'weekly'
+        ? 0
+        : (created.isAfter(clampedMonthDate(created.year, created.month, dueDay)) ? 1 : 0);
+    return resolveFirstDueDate(dueDay: dueDay, monthOffset: offset, referenceDate: created, billingCycle: billingCycle);
   }
 }

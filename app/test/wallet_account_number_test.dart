@@ -340,7 +340,10 @@ void main() {
       final wallet = wallets.firstWhere((w) => w.name == 'BCA Digital Copy');
 
       final bloc = FinanceBloc(repository: repo);
-      addTearDown(bloc.close);
+      addTearDown(() async {
+        await bloc.close();
+        await db.close();
+      });
       bloc.add(const LoadFinanceData());
       await expectLater(
         bloc.stream,
@@ -370,8 +373,6 @@ void main() {
 
       expect(copiedData, testAcc);
       expect(find.text('Nomor rekening $testAcc disalin'), findsOneWidget);
-
-      await db.close();
     });
   });
 }

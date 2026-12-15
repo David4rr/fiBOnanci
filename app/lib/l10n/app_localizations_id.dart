@@ -47,8 +47,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsTitle => 'Pengaturan';
 
   @override
-  String get settingsSubtitle =>
-      'Preferensi finansial, kategori, otomasi, & data lokal';
+  String get settingsSubtitle => 'Preferensi, kategori, & data lokal';
 
   @override
   String get settingsGlobalHeader => 'PENGATURAN GLOBAL • SEMUA PROFIL';
@@ -2429,7 +2428,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsVoiceAiOffline => 'Offline';
 
   @override
-  String get settingsVoiceAiEnable => 'Aktifkan AI Fallback';
+  String get settingsVoiceAiEnable => 'Aktifkan AI Tier 2';
 
   @override
   String get settingsVoiceAiModeLocal => 'Local LLM (Offline)';
@@ -2478,7 +2477,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsVoiceAiHint =>
-      'Tier 1 (Fuzzy & Fonetik) selalu berjalan 100% offline. Tier 2 hanya dipanggil saat tingkat keyakinan parser offline rendah (< 75%).';
+      'Saat aktif, input suara & OCR langsung diproses oleh Tier 2 (Local LLM / Gemini) tanpa fallback. Saat nonaktif, hanya parser offline Tier 1 (Fuzzy & Fonetik) yang digunakan.';
 
   @override
   String get settingsVoiceAiNoModel => 'Belum ada model terpasang';
@@ -2626,4 +2625,35 @@ class AppLocalizationsId extends AppLocalizations {
   String notifBillDaysBeforeBody(String amount, int days) {
     return 'Siapkan $amount untuk jatuh tempo $days hari lagi.';
   }
+
+  @override
+  String get reportAskAiBtn => 'Tanya AI';
+
+  @override
+  String get reportAiTitle => 'Konsultasi AI';
+
+  @override
+  String get reportAiSubLocal => 'Analisis offline via Local LLM';
+
+  @override
+  String get reportAiSubGemini => 'Analisis via Gemini Flash';
+
+  @override
+  String get reportAiInputHint => 'Tanya kondisi keuangan atau rencana beli...';
+
+  @override
+  String get reportAiQuickEval => 'Evaluasi bulan ini';
+
+  @override
+  String get reportAiQuickLeak => 'Cek kebocoran';
+
+  @override
+  String get reportAiQuickBills => 'Audit tagihan';
+
+  @override
+  String get reportAiEmptyPrompt =>
+      'Pilih pertanyaan cepat di atas atau ketik pertanyaanmu.';
+
+  @override
+  String get reportAiErr => 'Gagal memproses jawaban AI. Coba lagi.';
 }

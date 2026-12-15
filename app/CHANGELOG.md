@@ -1,0 +1,26 @@
+# Changelog fiBOnanci
+
+## v1.0.8 (2026-12-15)
+
+Pembaruan besar untuk membuat pencatatan harian jauh lebih cepat, laporan lebih akurat, dan keamanan data di perangkat makin kokoh.
+
+### Fitur Baru
+- **Input Suara 1-Tap & Rekening Default** — Selesai bicara tidak lagi langsung membuka form penuh. Muncul ringkasan ringkas di layar yang sama (ketuk nominal untuk ubah cepat, ketuk kategori atau rekening untuk koreksi langsung, lalu 1 ketuk **Simpan**). Rekening default bisa diatur per profil (misalnya *Kas Tunai*) dan selalu ditampilkan jelas dengan label `default`.
+- **Transfer via Suara Lebih Cerdas & Aman** — Mendukung kata `"tf"` dan kalimat parsial (contoh: `"tf ke seabank 100rb"`). Transfer tidak pernah memakai rekening default maupun menebak rekening lain secara diam-diam — tombol **Simpan** baru aktif setelah rekening asal dan tujuan lengkap.
+- **Alias Suara Bank Indonesia Lebih Luas** — Lebih tahan terhadap salah dengar mikrofon Android (seperti `"be ce a"`, `"b c a"`, `"si bank"`, `"sibeng"`, `"go pe"`, `"so pi pey"`, `"li fin"`, dan `"be es i"`), serta membedakan belanja yang dibayar via transfer (`"beli kopi bayar tf bca 20rb"`) dari transfer antar rekening.
+- **Split Bill & Piutang Talangan** — Catat patungan (*Bagi Rata* atau *Kustom*), pantau piutang yang belum lunas, kirim pengingat lewat WhatsApp, dan catat pelunasan tanpa menggelembungkan pengeluaran atau pemasukan asli.
+- **Tanya AI (Asisten Keuangan)** — Dapatkan analisis dan saran finansial ringkas berbasis angka nyata dari datamu sendiri, tersedia lewat API Gemini atau model AI lokal di perangkat (Indonesia & Inggris).
+- **Diagnosa Pendengar Notifikasi** — Halaman baru di Pengaturan untuk melihat status izin, koneksi listener, optimasi baterai, jumlah antrean notifikasi tertunda, serta tombol *rebind* cepat.
+- **Pengaturan Lebih Bersih & Terstruktur** — Sub-halaman terpisah untuk keamanan & enkripsi, tema, bahasa, sembunyikan saldo, refresh rate, serta daftar bank & e-wallet yang didukung.
+
+### Perbaikan
+- **Notifikasi & Deduplikasi Lebih Akurat** — Mencegah pencatatan ganda saat tagihan sudah masuk lewat notifikasi bank, merapikan pencocokan 25+ bank/e-wallet (termasuk notifikasi email bank), dan menjaga draf di Inbox tidak hilang jika penyimpanan gagal.
+- **Akurasi Laporan, Safe-to-Spend & Kantong** — Perhitungan sisa aman, arus kas, kalender hemat, dan skor kesehatan finansial kini mengecualikan transfer internal, mutasi kantong, reimbursement, dan data terhapus dengan rapi; penghapusan kantong serta pengembalian saldo berjalan konsisten dan aman.
+- **Streak Hemat Tetap Utuh di Atas 120 Hari** — Perhitungan *streak* tetap menelusuri riwayat lebih lama secara bertahap tanpa membebani memori.
+- **Input Nominal Rupiah Lebih Nyaman** — Posisi kursor tetap terjaga saat mengedit angka di tengah, menolak digit berlebih, dan aman dari nilai tidak valid.
+- **Backup, Impor & Pembaruan Aplikasi** — Ekspor cadangan kini menyertakan data piutang/split bill secara utuh, impor memvalidasi file dengan ketat sebelum memulihkan data, dan unduhan pembaruan APK memverifikasi integritas file lebih baik.
+- **Stabilitas Startup & Tampilan Gambar** — Layanan notifikasi lokal kini siap sebelum auto-deduct langganan berjalan, dan gambar profil atau celengan yang hilang tidak lagi menyebabkan error maupun lag saat menggulir.
+
+### Peningkatan Performa & Keamanan
+- **Database Lebih Cepat & Hemat Memori (Schema v10)** — Menambahkan 6 indeks komposit SQLite dan jendela memori 120 hari dengan pemuatan riwayat lama otomatis saat dibutuhkan, sehingga aplikasi tetap gesit walau transaksi sudah ribuan.
+- **Perlindungan Data & Privasi Lebih Ketat** — Enkripsi database & cadangan diperkuat (format backup `v2`), unduhan model AI lokal terverifikasi SHA-256 dan aman dari tautan berbahaya, penyimpanan preferensi memakai penulisan atomik, serta startup membuka database lebih ringan tanpa memblokir tampilan.

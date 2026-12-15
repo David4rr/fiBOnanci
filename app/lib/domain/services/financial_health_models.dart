@@ -1,6 +1,3 @@
-import 'package:flutter/material.dart';
-import '../../presentation/theme/app_colors.dart';
-
 /// Health tier representing general financial vitality
 enum HealthTier {
   excellent, // 85 - 100 (Prima)
@@ -57,19 +54,6 @@ class FinancialHealthReport {
     required this.totalLiquidAssets,
     required this.totalPocketsAmount,
   });
-
-  Color get tierColor {
-    switch (tier) {
-      case HealthTier.excellent:
-        return AppColors.neoMint;
-      case HealthTier.good:
-        return AppColors.neoChartreuse;
-      case HealthTier.caution:
-        return const Color(0xFFFFA439);
-      case HealthTier.deficit:
-        return AppColors.statusDeficit;
-    }
-  }
 
   String get tierLabel {
     switch (tier) {

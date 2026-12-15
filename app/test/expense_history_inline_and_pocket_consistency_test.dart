@@ -62,8 +62,10 @@ void main() {
 
       final allTxs = await (db.select(db.transactions)..where((t) => t.isDeleted.equals(false))).get();
 
-      addTearDown(bloc.close);
-      addTearDown(db.close);
+      addTearDown(() async {
+        await bloc.close();
+        await db.close();
+      });
 
       await tester.pumpWidget(
         BlocProvider<FinanceBloc>.value(
@@ -141,8 +143,10 @@ void main() {
         emitsThrough(predicate<FinanceState>((s) => s.status == FinanceStatus.success && s.wallets.isNotEmpty)),
       );
 
-      addTearDown(bloc.close);
-      addTearDown(db.close);
+      addTearDown(() async {
+        await bloc.close();
+        await db.close();
+      });
 
       // Test DEPOSIT
       await tester.pumpWidget(
@@ -233,7 +237,6 @@ void main() {
           home: Scaffold(
             body: PocketDetailActions(
               pocket: pocketWithFunds,
-              pocketColor: const Color(0xFF3B82F6),
             ),
           ),
         ),
@@ -271,8 +274,10 @@ void main() {
         emitsThrough(predicate<FinanceState>((s) => s.status == FinanceStatus.success && s.wallets.isNotEmpty)),
       );
 
-      addTearDown(bloc.close);
-      addTearDown(db.close);
+      addTearDown(() async {
+        await bloc.close();
+        await db.close();
+      });
 
       await tester.pumpWidget(
         BlocProvider<FinanceBloc>.value(
@@ -382,6 +387,7 @@ void main() {
     testWidgets('Isi Dana and Tarik Dana provide isolated form state, hidden grab handle on sub-tab, and Tarik Semua autofill', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       final repo = DriftFinanceRepository(db);
+      final wallets = await repo.getWallets();
       await repo.addPocket(
         name: 'Dana Liburan',
         targetAmount: 5000000.0,
@@ -389,6 +395,7 @@ void main() {
         colorHex: '#3B82F6',
         iconName: 'flag',
         initialAmount: 250000.0,
+        linkedWalletId: wallets.first.id,
       );
       final pockets = await repo.getPockets();
       final pocket = pockets.first;
@@ -399,8 +406,10 @@ void main() {
         emitsThrough(predicate<FinanceState>((s) => s.status == FinanceStatus.success && s.wallets.isNotEmpty)),
       );
 
-      addTearDown(bloc.close);
-      addTearDown(db.close);
+      addTearDown(() async {
+        await bloc.close();
+        await db.close();
+      });
 
       await tester.pumpWidget(
         BlocProvider<FinanceBloc>.value(
@@ -475,7 +484,7 @@ void main() {
     });
 
 
-    testWidgets('PocketDetailModal deletes pocket using SlideToDeleteButton immediately without confirmation dialog', (tester) async {
+    testWidgets('PocketDetailModal requires confirmation dialog before deleting pocket', (tester) async {
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -500,8 +509,10 @@ void main() {
         emitsThrough(predicate<FinanceState>((s) => s.status == FinanceStatus.success && s.wallets.isNotEmpty)),
       );
 
-      addTearDown(bloc.close);
-      addTearDown(db.close);
+      addTearDown(() async {
+        await bloc.close();
+        await db.close();
+      });
 
       await tester.pumpWidget(
         BlocProvider<FinanceBloc>.value(
@@ -528,17 +539,26 @@ void main() {
       expect(sliderFinder, findsOneWidget);
       expect(find.text('Hapus Kantong'), findsOneWidget);
 
-      // Slide or tap to trigger delete
+      // Slide or tap to open confirmation dialog
       await tester.tap(sliderFinder);
       await tester.pumpAndSettle();
 
-      // Verify no confirmation dialog and modal is immediately dismissed
-      expect(find.text('Hapus Kantong?'), findsNothing);
-      expect(find.byType(PocketDetailSheet), findsNothing);
+      // Verify confirmation dialog appears and pocket is NOT deleted yet
+      expect(find.text('Hapus Kantong?'), findsOneWidget);
+      expect((await repo.getPockets()).length, 1);
 
-      // Verify pocket is deleted from repository
-      final remainingPockets = await repo.getPockets();
-      expect(remainingPockets.isEmpty, isTrue);
+      // Cancel preserves pocket
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect((await repo.getPockets()).length, 1);
+
+      // Trigger again and confirm deletes pocket and closes modal
+      await tester.tap(sliderFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(PocketDetailSheet), findsNothing);
+      expect((await repo.getPockets()).isEmpty, isTrue);
     });
   });
 }

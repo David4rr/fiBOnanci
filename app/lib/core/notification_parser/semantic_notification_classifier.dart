@@ -1,176 +1,132 @@
-import 'parsed_notification.dart';
 import 'notification_text_sanitizer.dart';
+import 'parsed_notification.dart';
 
-/// Fallback semantic classifier handling arbitrary Indonesian financial notifications.
+/// Fallback semantic classifier handling arbitrary ID & EN financial notifications.
 class SemanticNotificationClassifier {
+  static final _explicitAmtRx = RegExp(
+    r'(?:Rp\.?|IDR)\s*([0-9]{1,3}(?:[.,][0-9]{3})*(?:[.,][0-9]{1,2})?|[0-9]+)|'
+    r'(?:sebesar|senilai|amount|nominal)\s+(?:Rp\.?|IDR)?\s*([0-9]{1,3}(?:[.,][0-9]{3})*(?:[.,][0-9]{1,2})?|[0-9]+)',
+    caseSensitive: false,
+  );
+  static final _negativeExplicitAmtRx = RegExp(r'(?:Rp\.?|IDR|sebesar|senilai|amount|nominal)\s*-\s*[0-9]', caseSensitive: false);
+  static final _senderRx = RegExp(
+    r'(?:dari|pengirim|from)\s+([^.,\n]+?)(?:\s+(?:pada|sebesar|senilai|ke\s+rekening|ke\s+kantong|ke\s+saldo|ke\s+tabungan|berhasil|telah|sukses)|$|\.)',
+    caseSensitive: false,
+  );
+  static final _recipientRx = RegExp(
+    r'(?:ke|kepada|di|to)\s+([^.,\n]+?)(?:\s+(?:sebesar|senilai|pada|menggunakan|dari\s+kantong|dari\s+rekening|berhasil|telah|sukses)|$|\.)',
+    caseSensitive: false,
+  );
+  static final _creditCodeRx = RegExp(r'\bcr(?:[.:]|\s|$)', caseSensitive: false);
+  static final _debitCodeRx = RegExp(r'\b(?:db|dr)(?:[.:]|\s|$)', caseSensitive: false);
+  static final _topUpRx = RegExp(r'\b(?:top\s*-?\s*up|isi\s+saldo|pengisian\s+saldo)\b', caseSensitive: false);
+  static final _topUpInCueRx = RegExp(r'\b(?:menerima\s+top\s*-?\s*up|top\s*-?\s*up\s+(?:masuk|dari)|isi\s+saldo\s+dari|dari\s+bank)\b', caseSensitive: false);
+
+  static const _expenseActionTokens = [
+    'pembayaran', 'bayar', 'membayar', 'dibayar', 'debit', 'debited', 'terdebit',
+    'terpotong', 'tarik tunai', 'transfer keluar', 'mengirim', 'berhasil kirim',
+    'baru aja kirim', 'kirim ke', 'berhasil transfer', 'uang keluar', 'kirim uang',
+    'kirim dana', 'pembelian', 'purchase', 'purchased', 'payment', 'paid', 'sent to',
+  ];
+
+  static const _strongIncomeTokens = [
+    'masuk', 'menerima', 'kredit', 'credit', 'setoran', 'setor tunai',
+    'tambah saldo', 'tambah dana', 'penambahan saldo', 'saldo bertambah',
+    'add funds', 'add fund', 'added funds', 'funds added', 'fund added',
+    'added to', 'ditambahkan', 'terima uang', 'terima dana', 'terima transfer',
+    'incoming', 'pemasukan', 'refund', 'pengembalian',
+  ];
+
+  static const _expenseTokens = [
+    'keluar', 'bayar', 'membayar', 'pembayaran', 'dibayar', 'payment', 'paid',
+    'debit', 'debited', 'terdebit', 'terpotong', 'pemotongan', 'potong saldo',
+    'saldo terpotong', 'saldo berkurang', 'transfer ke', 'transfer keluar',
+    'transfer kepada', 'transfer sebesar', 'kirim uang', 'kirim dana',
+    'baru aja kirim', 'kirim rp', 'kirim idr', 'kirim ke', 'mengirim', 'dikirim',
+    'terkirim', 'berhasil kirim', 'berhasil transfer', 'transfer berhasil',
+    'uang keluar', 'dana keluar', 'sent to', 'send to', 'transferred', 'qris',
+    'pembelian', 'purchase', 'purchased', 'belanja di', 'tarik tunai', 'penarikan',
+    'withdrawal', 'withdrawn', 'tagihan', 'autodebet', 'auto debit', 'biaya admin',
+    'admin fee', 'pengeluaran', 'outgoing', 'transaction',
+  ];
+
   static ParsedNotificationResult? classify({
     required String title,
     required String body,
     required double Function(String) parseIdr,
+    bool isBankProvider = false,
   }) {
     final fullText = NotificationTextSanitizer.stripBalance('$title $body');
+    final amount = _extractAmount(fullText, parseIdr);
+    if (amount <= 0) return null;
+    final low = fullText.toLowerCase();
 
-    final explicitMatches = RegExp(
-      r'(?:Rp\.?|IDR)\s*([0-9]{1,3}(?:[.,][0-9]{3})*(?:[.,][0-9]{2})?|[0-9]+)|(?:sebesar|senilai|amount|nominal)\s+(?:Rp\.?|IDR)?\s*([0-9]{1,3}(?:[.,][0-9]{3})*(?:[.,][0-9]{2})?|[0-9]+)',
-      caseSensitive: false,
-    ).allMatches(fullText);
-    double amount = 0;
-    for (final m in explicitMatches) {
+    final hasTopUp = _topUpRx.hasMatch(fullText);
+    final isBankTopUpOut = isBankProvider && hasTopUp && !_topUpInCueRx.hasMatch(fullText) && !low.contains('masuk');
+    final isEwalletTopUpIn = !isBankProvider && hasTopUp;
+
+    final hasExpenseAction = isBankTopUpOut || _expenseActionTokens.any(low.contains);
+    final hasDeposit = low.contains('deposit') && !low.contains('deposito');
+    final hasReceived = !hasExpenseAction && (low.contains('diterima') || low.contains('received'));
+    final hasIncomeSignal = !isBankTopUpOut && (
+      _strongIncomeTokens.any(low.contains) ||
+      hasReceived ||
+      hasDeposit ||
+      isEwalletTopUpIn ||
+      _creditCodeRx.hasMatch(low)
+    );
+    final incomeOverridesExpense = low.contains('menerima') ||
+        low.contains('masuk') ||
+        low.contains('refund') ||
+        isEwalletTopUpIn ||
+        low.contains('tambah dana') ||
+        low.contains('add funds');
+    final isIncome = hasIncomeSignal && (!hasExpenseAction || incomeOverridesExpense);
+    final isExpense = isBankTopUpOut || _expenseTokens.any(low.contains) || _debitCodeRx.hasMatch(low);
+
+    if (isIncome) {
+      return ParsedNotificationResult(
+        amount: amount,
+        type: 'income',
+        counterparty: _extractSender(fullText, low, title),
+        confidence: 0.65,
+      );
+    }
+    if (isExpense) {
+      return ParsedNotificationResult(
+        amount: amount,
+        type: 'expense',
+        counterparty: _extractRecipient(fullText, title, isBankTopUpOut),
+        confidence: 0.65,
+      );
+    }
+    return null;
+  }
+
+  static double _extractAmount(String fullText, double Function(String) parseIdr) {
+    if (_negativeExplicitAmtRx.hasMatch(fullText)) return 0.0;
+    for (final m in _explicitAmtRx.allMatches(fullText)) {
       final raw = m.group(1) ?? m.group(2);
       if (raw != null) {
         final parsed = parseIdr(raw);
-        if (parsed > 0) {
-          amount = parsed;
-          break;
-        }
+        if (parsed > 0) return parsed;
       }
     }
-    if (amount <= 0) {
-      final fallbackMatch = RegExp(r'([0-9]{1,3}(?:[.,][0-9]{3})+)').firstMatch(fullText);
-      if (fallbackMatch != null) amount = parseIdr(fallbackMatch.group(1)!);
-    }
-    if (amount <= 0) return null;
-    final lowText = fullText.toLowerCase();
+    return 0.0;
+  }
 
-    final hasExpenseAction = lowText.contains('pembayaran') ||
-        lowText.contains('bayar') ||
-        lowText.contains('membayar') ||
-        lowText.contains('dibayar') ||
-        lowText.contains('debit') ||
-        lowText.contains('debited') ||
-        lowText.contains('terdebit') ||
-        lowText.contains('terpotong') ||
-        lowText.contains('tagihan') ||
-        lowText.contains('tarik tunai') ||
-        lowText.contains('transfer keluar') ||
-        lowText.contains('mengirim') ||
-        lowText.contains('berhasil kirim') ||
-        lowText.contains('baru aja kirim') ||
-        lowText.contains('kirim ke') ||
-        lowText.contains('berhasil transfer') ||
-        lowText.contains('uang keluar') ||
-        lowText.contains('kirim uang');
-    final isIncome = (lowText.contains('masuk') ||
-        lowText.contains('menerima') ||
-        lowText.contains('kredit') ||
-        lowText.contains('credit') ||
-        (!hasExpenseAction && (lowText.contains('diterima') || lowText.contains('received'))) ||
-        lowText.contains('cr ') ||
-        lowText.contains('cr.') ||
-        lowText.contains('cr:') ||
-        lowText.contains('setoran') ||
-        lowText.contains('setor tunai') ||
-        (lowText.contains('deposit') && !lowText.contains('deposito')) ||
-        lowText.contains('top up') ||
-        lowText.contains('top-up') ||
-        lowText.contains('topup') ||
-        lowText.contains('isi saldo') ||
-        lowText.contains('pengisian saldo') ||
-        lowText.contains('tambah saldo') ||
-        lowText.contains('tambah dana') ||
-        lowText.contains('penambahan saldo') ||
-        lowText.contains('saldo bertambah') ||
-        lowText.contains('add funds') ||
-        lowText.contains('add fund') ||
-        lowText.contains('added funds') ||
-        lowText.contains('funds added') ||
-        lowText.contains('fund added') ||
-        lowText.contains('added to') ||
-        lowText.contains('ditambahkan ke') ||
-        lowText.contains('ditambahkan') ||
-        lowText.contains('terima uang') ||
-        lowText.contains('terima dana') ||
-        lowText.contains('terima transfer') ||
-        lowText.contains('incoming') ||
-        lowText.contains('pemasukan') ||
-        lowText.contains('refund') ||
-        lowText.contains('pengembalian')) &&
-        (!hasExpenseAction || lowText.contains('menerima') || lowText.contains('masuk') || lowText.contains('refund') || lowText.contains('top up') || lowText.contains('isi saldo') || lowText.contains('tambah dana') || lowText.contains('add funds'));
+  static String _extractSender(String fullText, String low, String title) {
+    final sender = _senderRx.firstMatch(fullText)?.group(1)?.trim() ?? '';
+    if (sender.isNotEmpty) return sender;
+    if (low.contains('top up') || low.contains('topup') || low.contains('top-up')) return 'Top Up Saldo';
+    if (low.contains('isi saldo') || low.contains('pengisian saldo')) return 'Isi Saldo';
+    if (low.contains('add funds') || low.contains('add fund') || low.contains('tambah dana')) return 'Add Funds';
+    return title.trim();
+  }
 
-    final isExpense = lowText.contains('keluar') ||
-        lowText.contains('bayar') ||
-        lowText.contains('membayar') ||
-        lowText.contains('pembayaran') ||
-        lowText.contains('dibayar') ||
-        lowText.contains('payment') ||
-        lowText.contains('paid') ||
-        lowText.contains('debit') ||
-        lowText.contains('debited') ||
-        lowText.contains('terdebit') ||
-        lowText.contains('terpotong') ||
-        lowText.contains('pemotongan') ||
-        lowText.contains('potong saldo') ||
-        lowText.contains('saldo terpotong') ||
-        lowText.contains('saldo berkurang') ||
-        lowText.contains('db ') ||
-        lowText.contains('db.') ||
-        lowText.contains('db:') ||
-        lowText.contains('dr ') ||
-        lowText.contains('dr.') ||
-        lowText.contains('dr:') ||
-        lowText.contains('transfer ke') ||
-        lowText.contains('transfer keluar') ||
-        lowText.contains('transfer kepada') ||
-        lowText.contains('transfer sebesar') ||
-        lowText.contains('kirim uang') ||
-        lowText.contains('kirim dana') ||
-        lowText.contains('baru aja kirim') ||
-        lowText.contains('kirim rp') ||
-        lowText.contains('kirim idr') ||
-        lowText.contains('kirim ke') ||
-        lowText.contains('mengirim') ||
-        lowText.contains('dikirim') ||
-        lowText.contains('terkirim') ||
-        lowText.contains('berhasil kirim') ||
-        lowText.contains('berhasil transfer') ||
-        lowText.contains('transfer berhasil') ||
-        lowText.contains('uang keluar') ||
-        lowText.contains('dana keluar') ||
-        lowText.contains('sent to') ||
-        lowText.contains('send to') ||
-        lowText.contains('transferred to') ||
-        lowText.contains('transferred') ||
-        lowText.contains('transaction') ||
-        lowText.contains('qris') ||
-        lowText.contains('pembelian') ||
-        lowText.contains('purchase') ||
-        lowText.contains('purchased') ||
-        lowText.contains('belanja di') ||
-        lowText.contains('tarik tunai') ||
-        lowText.contains('penarikan') ||
-        lowText.contains('withdrawal') ||
-        lowText.contains('withdrawn') ||
-        lowText.contains('tagihan') ||
-        lowText.contains('bill') ||
-        lowText.contains('autodebet') ||
-        lowText.contains('auto debit') ||
-        lowText.contains('biaya admin') ||
-        lowText.contains('admin fee') ||
-        lowText.contains('pengeluaran') ||
-        lowText.contains('outgoing');
-
-    if (isIncome) {
-      final senderRegex = RegExp(r'(?:dari|pengirim|from)\s+([^.,\n]+?)(?:\s+(?:pada|sebesar|senilai|ke\s+rekening|ke\s+kantong|ke\s+saldo|ke\s+tabungan|berhasil|telah|sukses)|$|\.)', caseSensitive: false);
-      final sMatch = senderRegex.firstMatch(fullText);
-      String sender = sMatch != null ? sMatch.group(1)!.trim() : '';
-      if (sender.isEmpty) {
-        if (lowText.contains('top up') || lowText.contains('topup') || lowText.contains('top-up')) {
-          sender = 'Top Up Saldo';
-        } else if (lowText.contains('isi saldo') || lowText.contains('pengisian saldo')) {
-          sender = 'Isi Saldo';
-        } else if (lowText.contains('add funds') || lowText.contains('add fund') || lowText.contains('tambah dana')) {
-          sender = 'Add Funds';
-        } else {
-          sender = title.isNotEmpty ? title.trim() : 'Transfer Masuk';
-        }
-      }
-      return ParsedNotificationResult(amount: amount, type: 'income', counterparty: sender);
-    } else if (isExpense) {
-      final recipientRegex = RegExp(r'(?:ke|kepada|di|to)\s+([^.,\n]+?)(?:\s+(?:sebesar|senilai|pada|menggunakan|dari\s+kantong|dari\s+rekening|berhasil|telah|sukses)|$|\.)', caseSensitive: false);
-      final rMatch = recipientRegex.firstMatch(fullText);
-      final recipient = rMatch != null ? rMatch.group(1)!.trim() : (title.isNotEmpty ? title.trim() : 'Pengeluaran Transaksi');
-      return ParsedNotificationResult(amount: amount, type: 'expense', counterparty: recipient);
-    }
-    return null;
+  static String _extractRecipient(String fullText, String title, bool isBankTopUpOut) {
+    final recipient = _recipientRx.firstMatch(fullText)?.group(1)?.trim() ?? '';
+    if (recipient.isNotEmpty) return isBankTopUpOut && !recipient.toLowerCase().contains('top up') ? 'Top Up $recipient' : recipient;
+    return title.trim();
   }
 }

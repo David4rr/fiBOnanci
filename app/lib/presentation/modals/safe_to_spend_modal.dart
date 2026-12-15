@@ -29,6 +29,11 @@ class SafeToSpendModal {
               FinancialHealthStatus.caution => l10n.healthStatusCaution,
               FinancialHealthStatus.deficit => l10n.healthStatusDeficit,
             };
+            final statusColor = switch (metrics.healthStatus) {
+              FinancialHealthStatus.comfortable => AppColors.statusComfortable,
+              FinancialHealthStatus.caution => AppColors.statusCaution,
+              FinancialHealthStatus.deficit => AppColors.statusDeficit,
+            };
             return Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -39,13 +44,13 @@ class SafeToSpendModal {
                   ModalHeader(
                     title: 'Smart Safe-to-Spend',
                     subtitle: l10n.stsStatusPrefix(statusText),
-                    subtitleStyle: TextStyle(color: metrics.statusColor, fontWeight: FontWeight.bold, fontSize: 12),
+                    subtitleStyle: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 12),
                     onClose: () => Navigator.pop(context),
                   ),
                   const SizedBox(height: 18),
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: AppColors.canvasInputSearch, borderRadius: BorderRadius.circular(16)),
+                    decoration: BoxDecoration(color: AppColors.surfaceSubtle, borderRadius: BorderRadius.circular(16)),
                     child: Column(
                       children: [
                         _buildCalcRow(
@@ -69,16 +74,19 @@ class SafeToSpendModal {
                             ],
                           ),
                         ],
-                        Divider(color: AppColors.canvasBorder),
+                        const SizedBox(height: 6),
                         _buildCalcRow(
                           isAll ? l10n.stsPendingBills : l10n.stsSelectedBills,
                           metrics.pendingBills,
                           (v) => '-${currencyFormatter.format(v)}',
                           AppColors.neoCoral,
                         ),
-                        Divider(color: AppColors.canvasBorder, height: 16),
-                        _buildCalcRow(l10n.stsMonthlySafe, metrics.safeToSpendMonthly, currencyFormatter.format, metrics.statusColor, isBold: true),
-                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Container(height: 0.6, color: AppColors.dividerSubtle),
+                        ),
+                        _buildCalcRow(l10n.stsMonthlySafe, metrics.safeToSpendMonthly, currencyFormatter.format, statusColor, isBold: true),
+                        const SizedBox(height: 6),
                         _buildCalcRow(l10n.stsDailyAllowance(metrics.daysRemainingInMonth), metrics.safeToSpendDaily, (v) => '${currencyFormatter.format(v)} ${l10n.stsPerDaySuffix}', AppColors.isDark ? AppColors.neoCyan : const Color(0xFF0E7490)),
                       ],
                     ),

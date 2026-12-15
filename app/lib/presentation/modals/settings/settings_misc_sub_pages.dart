@@ -13,19 +13,55 @@ export 'settings_delete_profile_sub_page.dart';
 
 class SettingsBankAppsSubPage extends StatelessWidget {
   const SettingsBankAppsSubPage({super.key});
+
+  static Color _dotColor(String hex) {
+    final parsed = int.tryParse(hex.replaceFirst('#', ''), radix: 16);
+    return parsed != null ? Color(parsed | 0xFF000000) : AppColors.textAccent;
+  }
+
+  Widget _buildRow(BankAppPreset preset) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        child: Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _dotColor(preset.colorHex),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                preset.name,
+                style: SettingsStyle.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+
   @override
-  Widget build(BuildContext context) => ListView.builder(
-    physics: const BouncingScrollPhysics(),
-    padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
-    itemCount: kPopularBankAppPresets.length,
-    itemBuilder: (_, i) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(kPopularBankAppPresets[i].name, style: SettingsStyle.title),
-        Text(kPopularBankAppPresets[i].packageName, style: SettingsStyle.sub),
-      ]),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final banks = kPopularBankAppPresets.where((p) => p.type == 'bank');
+    final ewallets = kPopularBankAppPresets.where((p) => p.type != 'bank');
+    return ListView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),
+      children: [
+        SettingsStyle.sectionHeader('BANK'),
+        const SizedBox(height: 6),
+        for (final preset in banks) _buildRow(preset),
+        const SizedBox(height: 24),
+        SettingsStyle.sectionHeader('E-WALLET'),
+        const SizedBox(height: 6),
+        for (final preset in ewallets) _buildRow(preset),
+      ],
+    );
+  }
 }
 
 class SettingsClearTxSubPage extends StatelessWidget {

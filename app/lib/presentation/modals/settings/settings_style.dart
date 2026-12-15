@@ -47,7 +47,8 @@ class SettingsStyle {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(title, style: SettingsStyle.title),
+            Expanded(child: Text(title, style: SettingsStyle.title)),
+            const SizedBox(width: 12),
             Transform.scale(
               scale: 0.85,
               alignment: Alignment.centerRight,
@@ -66,35 +67,40 @@ class SettingsStyle {
   static Widget menuRow({
     Key? key,
     required String title,
-    required String valueText,
+    String? valueText,
     VoidCallback? onTap,
     Color? titleColor,
     Color? valueColor,
     Widget? trailingAction,
-  }) =>
-      GestureDetector(
-        key: key,
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 13),
-          child: Row(
-            children: [
-              Expanded(child: Text(title, style: SettingsStyle.title.copyWith(color: titleColor))),
-              if (trailingAction != null) ...[trailingAction, const SizedBox(width: 10)],
-              Text(valueText, style: value.copyWith(color: valueColor)),
-              if (onTap != null) ...[
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 17,
-                  color: valueColor ?? AppColors.textSubtle,
-                ),
-              ],
+  }) {
+    final hasValue = valueText != null && valueText.isNotEmpty;
+    return GestureDetector(
+      key: key,
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Row(
+          children: [
+            Expanded(child: Text(title, style: SettingsStyle.title.copyWith(color: titleColor))),
+            if (trailingAction != null) ...[
+              trailingAction,
+              if (hasValue || onTap != null) const SizedBox(width: 10),
             ],
-          ),
+            if (hasValue) Text(valueText, style: value.copyWith(color: valueColor)),
+            if (onTap != null) ...[
+              if (hasValue) const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 17,
+                color: valueColor ?? AppColors.textSubtle,
+              ),
+            ],
+          ],
         ),
-      );
+      ),
+    );
+  }
 
   static Widget optionRow({
     Key? key,

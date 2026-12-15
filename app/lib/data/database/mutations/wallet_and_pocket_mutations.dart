@@ -7,52 +7,55 @@ extension WalletAndPocketMutations on AppDatabase {
     required double amount,
     required bool isDepositToPocket,
     String? notes,
+    String source = 'manual',
+    DateTime? transactionDate,
   }) {
     return transaction(() async {
-      if (amount <= 0) throw ArgumentError('Nominal transfer harus lebih besar dari 0');
+      _requireValidAmount(amount, 'Nominal transfer');
       final now = DateTime.now().toUtc();
+      final txDate = (transactionDate ?? now).toUtc();
       final pocket = await (select(pockets)..where((t) => t.id.equals(pocketId) & t.isDeleted.equals(false))).getSingleOrNull();
-      if (pocket == null) throw StateError('Kantong tidak ditemukan atau telah dihapus');
-      final wallet = await (select(wallets)..where((t) => t.id.equals(walletId) & t.isDeleted.equals(false))).getSingleOrNull();
-      if (wallet == null) throw StateError('Rekening tidak ditemukan atau telah dihapus');
-
-      if (isDepositToPocket) {
-        if (wallet.balance < amount) throw StateError('Saldo rekening tidak mencukupi untuk setoran');
-        await (update(wallets)..where((t) => t.id.equals(walletId))).write(
-          WalletsCompanion(balance: Value(wallet.balance - amount), updatedAt: Value(now), isSynced: const Value(false)),
-        );
-        await (update(pockets)..where((t) => t.id.equals(pocketId))).write(
-          PocketsCompanion(
-            currentAmount: Value(pocket.currentAmount + amount),
-            linkedWalletId: pocket.linkedWalletId == null ? Value(walletId) : const Value.absent(),
-            updatedAt: Value(now),
-            isSynced: const Value(false),
-          ),
-        );
-      } else {
-        if (pocket.currentAmount < amount) throw StateError('Saldo kantong tidak mencukupi untuk penarikan');
-        await (update(pockets)..where((t) => t.id.equals(pocketId))).write(
-          PocketsCompanion(
-            currentAmount: Value(pocket.currentAmount - amount),
-            linkedWalletId: pocket.linkedWalletId == null ? Value(walletId) : const Value.absent(),
-            updatedAt: Value(now),
-            isSynced: const Value(false),
-          ),
-        );
-        await (update(wallets)..where((t) => t.id.equals(walletId))).write(
-          WalletsCompanion(balance: Value(wallet.balance + amount), updatedAt: Value(now), isSynced: const Value(false)),
-        );
+      if (pocket == null) throw StateError('Kantong tidak ditemukan atau telah dihapus.');
+      if (!pocket.currentAmount.isFinite || pocket.currentAmount < 0) {
+        throw StateError('Saldo kantong tidak valid.');
       }
+      final wallet = await _requireActiveWallet(walletId, 'Rekening tidak ditemukan atau telah dihapus.');
+      if (!wallet.balance.isFinite) throw StateError('Saldo rekening tidak valid.');
+      if (pocket.profileId == null || wallet.profileId == null || pocket.profileId != wallet.profileId) {
+        throw StateError('Kantong dan rekening harus berada di profil yang sama.');
+      }
+      await _requireActiveCategory(WalletBalanceHelper.canonicalTransferCategoryId);
+
+      final nextWalletBal = isDepositToPocket ? wallet.balance - amount : wallet.balance + amount;
+      final nextPocketBal = isDepositToPocket ? pocket.currentAmount + amount : pocket.currentAmount - amount;
+      if (isDepositToPocket && wallet.balance < amount) {
+        throw StateError('Saldo rekening tidak mencukupi untuk setoran.');
+      }
+      if (!isDepositToPocket && pocket.currentAmount < amount) {
+        throw StateError('Saldo kantong tidak mencukupi untuk penarikan.');
+      }
+      await (update(wallets)..where((t) => t.id.equals(walletId))).write(
+        WalletsCompanion(balance: Value(nextWalletBal), updatedAt: Value(now), isSynced: const Value(false)),
+      );
+      await (update(pockets)..where((t) => t.id.equals(pocketId))).write(
+        PocketsCompanion(
+          currentAmount: Value(nextPocketBal),
+          linkedWalletId: pocket.linkedWalletId == null ? Value(walletId) : const Value.absent(),
+          updatedAt: Value(now),
+          isSynced: const Value(false),
+        ),
+      );
       await into(transactions).insert(TransactionsCompanion(
         id: Value(const Uuid().v4()),
-        profileId: Value(wallet.profileId ?? pocket.profileId),
+        profileId: Value(pocket.profileId),
         walletId: Value(walletId),
-        categoryId: const Value('11111111-1111-4111-8111-111111111111'),
+        categoryId: const Value(WalletBalanceHelper.canonicalTransferCategoryId),
         amount: Value(amount),
-        type: Value(isDepositToPocket ? 'transfer' : 'income'),
+        type: const Value('transfer'),
         notes: Value(notes ?? (isDepositToPocket ? 'Setoran ke Kantong ${pocket.name}' : 'Penarikan dari Kantong ${pocket.name}')),
-        externalRef: Value('pocket_${pocket.id}'),
-        transactionDate: Value(now),
+        externalRef: Value(isDepositToPocket ? PocketLedgerMatcher.depositRef(pocket.id) : PocketLedgerMatcher.withdrawRef(pocket.id)),
+        source: Value(source),
+        transactionDate: Value(txDate),
         createdAt: Value(now),
         updatedAt: Value(now),
         isSynced: const Value(false),
@@ -64,32 +67,33 @@ extension WalletAndPocketMutations on AppDatabase {
     return transaction(() async {
       final sub = await (select(subscriptions)..where((t) => t.id.equals(subscriptionId))).getSingleOrNull();
       if (sub == null || sub.isDeleted || sub.status == 'completed') return;
-      final rawCost = (actualAmount != null && actualAmount > 0) ? actualAmount : sub.cost;
-      final effectiveCost = rawCost > 0 ? rawCost : 0.0;
-      if (effectiveCost <= 0) return;
+      if (actualAmount != null) _requireValidAmount(actualAmount, 'Nominal pembayaran langganan');
+      if (!sub.cost.isFinite || sub.cost <= 0) throw StateError('Nominal tagihan langganan tidak valid.');
+      final effectiveCost = actualAmount ?? sub.cost;
       final now = (paymentDate ?? DateTime.now()).toUtc();
-      final isInstallment = sub.isInstallment;
+      final allTxs = await (select(transactions)..where((t) => t.walletId.equals(sub.walletId) & t.isDeleted.equals(false))).get();
+      final matchedTx = existingTransactionId != null
+          ? allTxs.where((t) =>
+              t.id == existingTransactionId && t.type == 'expense' && t.profileId == sub.profileId &&
+              (t.externalRef == null || !t.externalRef!.startsWith('sub_'))).firstOrNull
+          : SubscriptionPaymentMatcher.findMatchingAutoTx(sub: sub, effectiveCost: effectiveCost, transactions: allTxs, now: now);
+      if (existingTransactionId != null && matchedTx == null) {
+        throw StateError('Transaksi pembanding tidak ditemukan atau sudah terhubung ke tagihan lain.');
+      }
       final newPaidCycles = sub.paidCycles + 1;
-      final isComplete = isInstallment && sub.totalCycles != null && newPaidCycles >= sub.totalCycles!;
+      final isComplete = sub.isInstallment && sub.totalCycles != null && newPaidCycles >= sub.totalCycles!;
       final advancedDueDate = SubscriptionScheduleService.advanceNextDueDate(currentNextDueDate: sub.nextDueDate, dueDay: sub.dueDay, billingCycle: sub.billingCycle);
-
       await (update(subscriptions)..where((t) => t.id.equals(subscriptionId))).write(SubscriptionsCompanion(
         lastPaidDate: Value(now), nextDueDate: Value(advancedDueDate), paidCycles: Value(newPaidCycles),
         status: Value(isComplete ? 'completed' : sub.status), updatedAt: Value(now), isSynced: const Value(false),
       ));
-
-      final allTxs = await (select(transactions)..where((t) => t.walletId.equals(sub.walletId) & t.isDeleted.equals(false))).get();
-      final matchedTx = existingTransactionId != null
-          ? allTxs.where((t) => t.id == existingTransactionId).firstOrNull
-          : SubscriptionPaymentMatcher.findMatchingAutoTx(sub: sub, effectiveCost: effectiveCost, transactions: allTxs, now: now);
       if (matchedTx != null) {
         await (update(transactions)..where((t) => t.id.equals(matchedTx.id))).write(
           TransactionsCompanion(externalRef: Value('sub_${sub.id}'), updatedAt: Value(now), isSynced: const Value(false)),
         );
         return;
       }
-
-      final baseNote = isInstallment && sub.totalCycles != null ? 'Pembayaran Cicilan ($newPaidCycles/${sub.totalCycles}): ${sub.title}' : 'Pembayaran Tagihan: ${sub.title}';
+      final baseNote = sub.isInstallment && sub.totalCycles != null ? 'Pembayaran Cicilan ($newPaidCycles/${sub.totalCycles}): ${sub.title}' : 'Pembayaran Tagihan: ${sub.title}';
       final txNotes = (effectiveCost - sub.cost).abs() > 0.01 ? '$baseNote (Diskon/Penyesuaian dari ${sub.cost.toInt()})' : baseNote;
       await logTransactionWithBalanceMutation(tx: TransactionsCompanion(
         id: Value(const Uuid().v4()), profileId: Value(sub.profileId), walletId: Value(sub.walletId), categoryId: Value(sub.categoryId),
@@ -101,33 +105,27 @@ extension WalletAndPocketMutations on AppDatabase {
 
   Future<void> deleteSubscription(String subscriptionId) {
     return transaction(() async {
-      final now = DateTime.now().toUtc();
       final sub = await (select(subscriptions)..where((t) => t.id.equals(subscriptionId))).getSingleOrNull();
+      if (sub == null || sub.isDeleted) return;
+      final now = DateTime.now().toUtc();
       await (update(subscriptions)..where((t) => t.id.equals(subscriptionId))).write(
         SubscriptionsCompanion(isDeleted: const Value(true), status: const Value('cancelled'), updatedAt: Value(now), isSynced: const Value(false)),
       );
-      if (sub == null) return;
-      final activeTxs = await (select(transactions)..where((t) => t.isDeleted.equals(false))).get();
-      for (final tx in activeTxs) {
-        final n = tx.notes ?? '';
-        final isLinked = tx.externalRef == 'sub_${sub.id}' ||
-            (tx.source == 'subscription_recurring' &&
-                (n == 'Pembayaran Tagihan: ${sub.title}' ||
-                    n.startsWith('Pembayaran Tagihan: ${sub.title} (') ||
-                    (n.startsWith('Pembayaran Cicilan (') && n.contains(': ${sub.title}'))));
-        if (isLinked) await deleteTransactionWithBalanceReversal(tx.id);
+      final linkedTxs = await (select(transactions)
+            ..where((t) => t.externalRef.equals('sub_${sub.id}') & t.isDeleted.equals(false) & profileFilter(t.profileId, sub.profileId)))
+          .get();
+      for (final tx in linkedTxs) {
+        await deleteTransactionWithBalanceReversal(tx.id);
       }
     });
   }
 
-  Future<void> updateWalletBalance(
-    String walletId,
-    double newBalance, {
-    Value<String?> accountNumber = const Value.absent(),
-  }) async {
-    await (update(wallets)..where((t) => t.id.equals(walletId))).write(
+  Future<void> updateWalletBalance(String walletId, double newBalance, {Value<String?> accountNumber = const Value.absent()}) async {
+    if (!newBalance.isFinite) throw ArgumentError('Saldo rekening harus berupa angka valid.');
+    final updated = await (update(wallets)..where((t) => t.id.equals(walletId) & t.isDeleted.equals(false))).write(
       WalletsCompanion(balance: Value(newBalance), accountNumber: accountNumber, updatedAt: Value(DateTime.now().toUtc()), isSynced: const Value(false)),
     );
+    if (updated != 1) throw StateError('Rekening tidak ditemukan atau sudah dihapus.');
   }
 
   Future<void> deleteWallet(String walletId) {
@@ -145,36 +143,47 @@ extension WalletAndPocketMutations on AppDatabase {
   Future<void> deletePocket(String pocketId) {
     return transaction(() async {
       final now = DateTime.now().toUtc();
-      final pocket = await (select(pockets)..where((t) => t.id.equals(pocketId))).getSingleOrNull();
+      final pocket = await (select(pockets)..where((t) => t.id.equals(pocketId) & t.isDeleted.equals(false))).getSingleOrNull();
       if (pocket == null) return;
-
-      if (pocket.currentAmount > 0) {
-        final activeWallets = await (select(wallets)..where((w) => w.isDeleted.equals(false))).get();
-        final targetWallet = activeWallets.where((w) => w.id == pocket.linkedWalletId).firstOrNull ??
-            activeWallets.where((w) => w.profileId == pocket.profileId).firstOrNull ??
-            activeWallets.firstOrNull;
-        if (targetWallet != null) {
-          await (update(wallets)..where((w) => w.id.equals(targetWallet.id))).write(
-            WalletsCompanion(balance: Value(targetWallet.balance + pocket.currentAmount), updatedAt: Value(now), isSynced: const Value(false)),
-          );
-          await into(transactions).insert(TransactionsCompanion(
-            id: Value(const Uuid().v4()),
-            profileId: Value(pocket.profileId ?? targetWallet.profileId),
-            walletId: Value(targetWallet.id),
-            categoryId: const Value('11111111-1111-4111-8111-111111111111'),
-            amount: Value(pocket.currentAmount),
-            type: const Value('income'),
-            notes: Value('Penarikan dari Kantong ${pocket.name} (Penutupan)'),
-            externalRef: Value('pocket_close_${pocket.id}'),
-            transactionDate: Value(now),
-            createdAt: Value(now),
-            updatedAt: Value(now),
-            isSynced: const Value(false),
-          ));
-        }
+      if (!pocket.currentAmount.isFinite || pocket.currentAmount < 0) {
+        throw StateError('Saldo kantong tidak valid.');
       }
 
-      await (update(pockets)..where((t) => t.id.equals(pocketId))).write(
+      if (pocket.currentAmount > 0) {
+        final pid = pocket.profileId;
+        if (pid == null || pid.isEmpty) {
+          throw StateError('Kantong tidak memiliki profil pemilik yang valid untuk pengembalian saldo.');
+        }
+        final profileWallets = await (select(wallets)
+              ..where((w) => w.isDeleted.equals(false) & w.profileId.equals(pid))
+              ..orderBy([(w) => OrderingTerm.asc(w.createdAt)]))
+            .get();
+        final targetWallet = profileWallets.where((w) => w.id == pocket.linkedWalletId).firstOrNull ?? profileWallets.firstOrNull;
+        if (targetWallet == null) {
+          throw StateError('Tidak ada rekening aktif di profil ini untuk mengembalikan saldo kantong.');
+        }
+        if (!targetWallet.balance.isFinite) throw StateError('Saldo rekening tujuan tidak valid.');
+        await _requireActiveCategory(WalletBalanceHelper.canonicalTransferCategoryId);
+        await (update(wallets)..where((w) => w.id.equals(targetWallet.id))).write(
+          WalletsCompanion(balance: Value(targetWallet.balance + pocket.currentAmount), updatedAt: Value(now), isSynced: const Value(false)),
+        );
+        await into(transactions).insert(TransactionsCompanion(
+          id: Value(const Uuid().v4()),
+          profileId: Value(pid),
+          walletId: Value(targetWallet.id),
+          categoryId: const Value(WalletBalanceHelper.canonicalTransferCategoryId),
+          amount: Value(pocket.currentAmount),
+          type: const Value('transfer'),
+          notes: Value('Penarikan dari Kantong ${pocket.name} (Penutupan)'),
+          externalRef: Value(PocketLedgerMatcher.closeRef(pocket.id)),
+          transactionDate: Value(now),
+          createdAt: Value(now),
+          updatedAt: Value(now),
+          isSynced: const Value(false),
+        ));
+      }
+
+      await (update(pockets)..where((t) => t.id.equals(pocketId) & t.isDeleted.equals(false))).write(
         PocketsCompanion(currentAmount: const Value(0.0), isDeleted: const Value(true), updatedAt: Value(now), isSynced: const Value(false)),
       );
     });

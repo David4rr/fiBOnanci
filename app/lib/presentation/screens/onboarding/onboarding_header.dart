@@ -1,11 +1,9 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../core/services/runtime_env.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 
-bool get _isFlutterTest => !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
 class OnboardingHeader extends StatelessWidget {
   final IconData? icon;
@@ -38,7 +36,7 @@ class OnboardingHeader extends StatelessWidget {
               child: Lottie.asset(
                 lottieAsset!,
                 height: 176,
-                animate: !_isFlutterTest,
+                animate: !RuntimeEnv.isFlutterTest,
                 repeat: true,
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => Icon(

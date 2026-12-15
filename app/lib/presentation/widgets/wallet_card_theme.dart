@@ -35,11 +35,15 @@ final List<Color> kWalletColors = kDynamicModernistThemes.map((t) {
       : config.backgroundColor;
 }).toList();
 
+final RegExp _walletHexColorRx = RegExp(r'^#[0-9a-fA-F]{6}$');
+
 Color getWalletColor(int index, [String? colorHex]) {
-  if (colorHex != null && colorHex != '#10B981' && colorHex != '#10b981') {
-    try {
-      return Color(int.parse(colorHex.replaceFirst('#', '0xFF')));
-    } catch (_) {}
+  if (colorHex != null &&
+      colorHex != '#10B981' &&
+      colorHex != '#10b981' &&
+      _walletHexColorRx.hasMatch(colorHex)) {
+    final parsed = int.tryParse('FF${colorHex.substring(1)}', radix: 16);
+    if (parsed != null) return Color(parsed);
   }
   final theme = kDynamicModernistThemes[index.abs() % kDynamicModernistThemes.length];
   final config = ModernistCardConfig.forTheme(theme);

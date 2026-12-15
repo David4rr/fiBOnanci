@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:developer' as dev;
+import '../../../core/services/runtime_env.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../bloc/finance/finance_bloc.dart';
 import '../../../bloc/finance/finance_state.dart';
 import '../../../core/security/backup_cipher.dart';
+import '../../../data/repositories/finance_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
 import 'backup_export_completed_view.dart';
@@ -13,15 +16,22 @@ import 'settings_backup_helper.dart';
 class BackupExportModal extends StatefulWidget {
   final FinanceState state;
   final String? password;
+  final FinanceRepository? repository;
 
-  const BackupExportModal({super.key, required this.state, this.password});
+  const BackupExportModal({super.key, required this.state, this.password, this.repository});
 
-  static Future<void> show(BuildContext context, {required FinanceState state, String? password}) {
+  static Future<void> show(
+    BuildContext context, {
+    required FinanceState state,
+    String? password,
+    FinanceRepository? repository,
+  }) {
+    final repo = repository ?? context.read<FinanceBloc>().repository;
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => BackupExportModal(state: state, password: password),
+      builder: (_) => BackupExportModal(state: state, password: password, repository: repo),
     );
   }
 
@@ -30,83 +40,70 @@ class BackupExportModal extends StatefulWidget {
 }
 
 class _BackupExportModalState extends State<BackupExportModal> {
-  int _step = 1;
+  static const _logName = 'fibonanci.backup.export';
+  static final _unsafeSlugRx = RegExp(r'[^a-z0-9_-]');
+
+  int _step = 1, _walletsCount = 0, _transactionsCount = 0, _subscriptionsCount = 0;
   bool _isComplete = false;
-  String? _savedPath;
-  String? _jsonPayload;
-  String? _errorMessage;
+  String? _savedPath, _errorMessage;
 
   @override
   void initState() {
     super.initState();
+    _walletsCount = widget.state.wallets.length;
+    _transactionsCount = widget.state.totalTransactionCount;
+    _subscriptionsCount = widget.state.subscriptions.length;
     _startExport();
   }
 
   Future<void> _startExport() async {
     final s = widget.state;
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
+    final repo = widget.repository ?? context.read<FinanceBloc>().repository;
+    final isTest = RuntimeEnv.isFlutterTest;
     final stepDelay = isTest ? const Duration(milliseconds: 10) : const Duration(milliseconds: 320);
 
     try {
       await Future.delayed(stepDelay);
       if (!mounted) return;
 
-      final payload = {
-        'exportedAt': DateTime.now().toIso8601String(),
-        'profile': {'id': s.profile.id, 'username': s.profile.username, 'currency': s.profile.currency},
-        'walletsCount': s.wallets.length,
-        'pocketsCount': s.pockets.length,
-        'subscriptionsCount': s.subscriptions.length,
-        'transactionsCount': s.transactions.length,
-        'profiles': s.profiles.map((e) => e.toJson()).toList(),
-        'categories': s.categories.map((e) => e.toJson()).toList(),
-        'wallets': s.wallets.map((e) => e.toJson()).toList(),
-        'pockets': s.pockets.map((e) => e.toJson()).toList(),
-        'subscriptions': s.subscriptions.map((e) => e.toJson()).toList(),
-        'transactions': s.transactions.map((e) => e.toJson()).toList(),
-      };
+      final payload = await repo.exportFullJsonBackup(activeProfile: s.activeProfile);
+      if (!mounted) return;
+      _walletsCount = (payload['walletsCount'] as int?) ?? 0;
+      _transactionsCount = (payload['transactionsCount'] as int?) ?? 0;
+      _subscriptionsCount = (payload['subscriptionsCount'] as int?) ?? 0;
 
       setState(() => _step = 2);
       await Future.delayed(stepDelay);
       if (!mounted) return;
 
-      final Map<String, dynamic> finalPayload;
-      if (widget.password != null && widget.password!.isNotEmpty) {
-        finalPayload = BackupCipher.encrypt(payload, widget.password!);
-      } else {
-        finalPayload = payload;
-      }
+      final password = widget.password;
+      final jsonStr = await SettingsBackupHelper.runBackground(() {
+        final finalPayload = (password != null && password.isNotEmpty)
+            ? BackupCipher.encrypt(payload, password)
+            : payload;
+        return const JsonEncoder.withIndent('  ').convert(finalPayload);
+      });
 
-      final jsonStr = const JsonEncoder.withIndent('  ').convert(finalPayload);
-      _jsonPayload = jsonStr;
-      try {
-        await Clipboard.setData(ClipboardData(text: jsonStr));
-      } catch (_) {}
-
+      if (!mounted) return;
       setState(() => _step = 3);
       await Future.delayed(stepDelay);
       if (!mounted) return;
 
-      final path = await SettingsBackupHelper.saveExportFile(
-        'fibonanci_backup_${s.profile.username}.json',
-        jsonStr,
-      );
+      final rawSlug = s.profile.username.toLowerCase().replaceAll(_unsafeSlugRx, '_');
+      final slug = rawSlug.isNotEmpty ? rawSlug : 'profile';
+      final path = await SettingsBackupHelper.saveExportFile('fibonanci_backup_$slug.json', jsonStr);
 
-      if (mounted) {
-        setState(() {
-          _savedPath = path;
-          _isComplete = true;
-        });
-      }
-    } catch (e) {
-      if (mounted) setState(() => _errorMessage = 'Gagal menyimpan cadangan: $e');
+      if (mounted) setState(() { _savedPath = path; _isComplete = true; });
+    } on Object catch (e, st) {
+      dev.log('Backup export failed: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
+      if (mounted) setState(() => _errorMessage = 'Gagal menyimpan berkas cadangan. Periksa izin dan ruang penyimpanan.');
     }
   }
 
   Widget _buildStepItem(int stepNumber, String title, String subtitle) {
-    final bool isDone = _step > stepNumber || _isComplete;
-    final bool isCurrent = _step == stepNumber && !_isComplete;
-    final Color iconColor = isDone ? AppColors.textIncome : (isCurrent ? AppColors.textAccent : AppColors.textSubtle);
+    final isDone = _step > stepNumber || _isComplete;
+    final isCurrent = _step == stepNumber && !_isComplete;
+    final iconColor = isDone ? AppColors.textIncome : (isCurrent ? AppColors.textAccent : AppColors.textSubtle);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
@@ -164,15 +161,21 @@ class _BackupExportModalState extends State<BackupExportModal> {
             ] else if (!_isComplete) ...[
               ModalHeader(
                 title: isEnc ? 'Menyimpan Cadangan Terenkripsi' : 'Menyimpan Cadangan JSON',
-                subtitle: isEnc ? 'Mengunci data dengan enkripsi AES-256...' : 'Memproses seluruh data keuangan ke berkas offline.',
+                subtitle: isEnc ? 'Mengamankan data dengan kata sandi...' : 'Memproses data keuangan ke berkas offline.',
               ),
               const SizedBox(height: 14),
-              _buildStepItem(1, 'Mengumpulkan Data Akun', '${s.wallets.length} Rekening • ${s.transactions.length} Transaksi • ${s.subscriptions.length} Tagihan'),
-              _buildStepItem(2, isEnc ? 'Mengenkripsi AES-256' : 'Mengemas & Menyalin Teks', isEnc ? 'Mengunci payload dengan salt & HMAC-SHA256' : 'Membuat payload JSON & menyalin ke clipboard'),
+              _buildStepItem(1, 'Mengumpulkan Data Akun', '$_walletsCount Rekening • $_transactionsCount Transaksi • $_subscriptionsCount Tagihan'),
+              _buildStepItem(2, isEnc ? 'Mengamankan Cadangan' : 'Mengemas Berkas Cadangan', isEnc ? 'Mengunci data agar hanya bisa dibuka dengan sandi Anda' : 'Menyiapkan berkas cadangan offline tanpa menyalin ke clipboard'),
               _buildStepItem(3, 'Menulis Berkas Penyimpanan', 'Menyimpan berkas di folder Download perangkat'),
-            ] else ...[
-              BackupExportCompletedView(state: s, savedPath: _savedPath ?? '-', jsonPayload: _jsonPayload, isEncrypted: isEnc),
-            ],
+            ] else
+              BackupExportCompletedView(
+                state: s,
+                savedPath: _savedPath ?? '-',
+                isEncrypted: isEnc,
+                walletsCount: _walletsCount,
+                transactionsCount: _transactionsCount,
+                subscriptionsCount: _subscriptionsCount,
+              ),
             const SizedBox(height: 12),
           ],
         ),

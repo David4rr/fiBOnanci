@@ -172,13 +172,15 @@ void main() {
       final bloc = FinanceBloc(repository: repo);
 
       // Create a test pocket in database
+      final wallets = await repo.getWallets();
       await repo.addPocket(
         name: 'Tabungan Nikah',
-        type: 'dream',
+        type: 'goal',
         targetAmount: 50000000.0,
         initialAmount: 1000000.0,
         colorHex: '#4ECAFF',
-        iconName: 'dream',
+        iconName: 'flag',
+        linkedWalletId: wallets.first.id,
       );
 
       bloc.add(const LoadFinanceData());

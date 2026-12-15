@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as dev;
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -15,33 +18,25 @@ class ConvertedCurrencyFormat implements NumberFormat {
   final NumberFormat _intFormat;
   final NumberFormat _decFormat;
 
-  ConvertedCurrencyFormat({
-    required this.code,
-    this.signPrefix = '',
-  }) : _intFormat = NumberFormat.currency(
-         locale: 'id_ID',
-         symbol: '$signPrefix${AppCurrency.symbolFor(code)}',
-         decimalDigits: 0,
-       ),
-       _decFormat = NumberFormat.currency(
-         locale: 'id_ID',
-         symbol: '$signPrefix${AppCurrency.symbolFor(code)}',
-         decimalDigits: 2,
-       );
+  ConvertedCurrencyFormat({required this.code, this.signPrefix = ''})
+      : _intFormat = NumberFormat.currency(locale: 'id_ID', symbol: '$signPrefix${AppCurrency.symbolFor(code)}', decimalDigits: 0),
+        _decFormat = NumberFormat.currency(locale: 'id_ID', symbol: '$signPrefix${AppCurrency.symbolFor(code)}', decimalDigits: 2);
 
   @override
   String get currencySymbol => _intFormat.currencySymbol;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
   @override
   String format(dynamic number) {
     if (number is! num) return _intFormat.format(number);
-    final converted = AppCurrency.fromBaseIdr(number.toDouble(), code);
+    final raw = number.toDouble();
+    if (!raw.isFinite) return _intFormat.format(0);
+    final converted = AppCurrency.fromBaseIdr(raw, code);
+    if (!converted.isFinite) return _intFormat.format(0);
     final isWhole = (converted - converted.roundToDouble()).abs() < 0.005;
-    if (code == 'IDR' || code == 'JPY' || isWhole) {
-      return _intFormat.format(converted.roundToDouble());
-    }
+    if (code == 'IDR' || code == 'JPY' || isWhole) return _intFormat.format(converted.roundToDouble());
     return _decFormat.format(converted);
   }
 }
@@ -51,23 +46,16 @@ class ConvertedCurrencyFormat implements NumberFormat {
 class AppCurrency {
   AppCurrency._();
 
+  static const _logName = 'fibonanci.currency';
+  static const int maxResponseBytes = 128 * 1024;
+  static const double maxValidRateToIdr = 1e9;
   static const Map<String, String> _symbols = {
-    'IDR': 'Rp ',
-    'USD': r'$ ',
-    'EUR': '€ ',
-    'SGD': r'S$ ',
-    'MYR': 'RM ',
-    'JPY': '¥ ',
+    'IDR': 'Rp ', 'USD': r'$ ', 'EUR': '€ ', 'SGD': r'S$ ', 'MYR': 'RM ', 'JPY': '¥ ',
   };
 
   /// Default offline benchmark rates (1 unit of currency = X IDR).
   static const Map<String, double> defaultRatesToIdr = {
-    'IDR': 1.0,
-    'USD': 16000.0,
-    'EUR': 17500.0,
-    'SGD': 12000.0,
-    'MYR': 3600.0,
-    'JPY': 105.0,
+    'IDR': 1.0, 'USD': 16000.0, 'EUR': 17500.0, 'SGD': 12000.0, 'MYR': 3600.0, 'JPY': 105.0,
   };
 
   static final Map<String, double> _ratesToIdr = Map.of(defaultRatesToIdr);
@@ -75,17 +63,12 @@ class AppCurrency {
   static bool isLiveRate = false;
 
   static String _norm([String? code]) => (code ?? 'IDR').trim().toUpperCase();
-
-  static String symbolFor([String? code]) {
-    final c = _norm(code);
-    return _symbols[c] ?? '$c ';
-  }
-
+  static String symbolFor([String? code]) => _symbols[_norm(code)] ?? '${_norm(code)} ';
   static double rateFor([String? code]) => _ratesToIdr[_norm(code)] ?? 1.0;
 
   static void setRate(String code, double idrPerUnit) {
     final c = _norm(code);
-    if (c == 'IDR' || idrPerUnit <= 0) return;
+    if (c == 'IDR' || !idrPerUnit.isFinite || idrPerUnit <= 0 || idrPerUnit > maxValidRateToIdr) return;
     _ratesToIdr[c] = idrPerUnit;
     isLiveRate = false;
     _cache.clear();
@@ -97,39 +80,67 @@ class AppCurrency {
     _cache.clear();
   }
 
-  /// Fetches live market exchange rates against IDR; silently keeps cached/offline rates if offline.
-  static Future<bool> syncLiveRates() async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+  /// Fetches live market exchange rates against IDR; keeps cached/offline rates on error.
+  static Future<bool> syncLiveRates({HttpClient? client, Duration timeout = const Duration(seconds: 4)}) async {
+    final stopwatch = Stopwatch()..start();
+    Duration remaining() {
+      final left = timeout - stopwatch.elapsed;
+      if (left <= Duration.zero) throw TimeoutException('Exchange rate sync timed out.');
+      return left;
+    }
+
+    final ownsClient = client == null;
+    final httpClient = client ?? (HttpClient()..connectionTimeout = timeout);
     try {
-      final req = await client.getUrl(Uri.parse('https://open.er-api.com/v6/latest/IDR'));
-      final res = await req.close().timeout(const Duration(seconds: 4));
+      final req = await httpClient.getUrl(Uri.https('open.er-api.com', '/v6/latest/IDR')).timeout(remaining());
+      req.followRedirects = false;
+      req.maxRedirects = 0;
+      final res = await req.close().timeout(remaining());
       if (res.statusCode != 200) return false;
-      final decoded = jsonDecode(await res.transform(utf8.decoder).join()) as Map<String, dynamic>;
-      final rates = decoded['rates'] as Map<String, dynamic>?;
-      if (rates == null) return false;
+
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in res.timeout(remaining())) {
+        if (builder.length + chunk.length > maxResponseBytes) {
+          throw const FormatException('Exchange rate response exceeded limit.');
+        }
+        builder.add(chunk);
+      }
+      final decoded = jsonDecode(utf8.decode(builder.takeBytes()));
+      if (decoded is! Map || decoded['rates'] is! Map) return false;
+      final rates = decoded['rates'] as Map;
+
+      final staged = <String, double>{};
       for (final code in defaultRatesToIdr.keys) {
-        final perIdr = (rates[code] as num?)?.toDouble();
-        if (code != 'IDR' && perIdr != null && perIdr > 0) {
-          _ratesToIdr[code] = (1.0 / perIdr).roundToDouble();
+        if (code == 'IDR') continue;
+        final raw = rates[code];
+        if (raw is! num) continue;
+        final perIdr = raw.toDouble();
+        if (!perIdr.isFinite || perIdr <= 0) continue;
+        final inverted = (1.0 / perIdr).roundToDouble();
+        if (inverted.isFinite && inverted >= 1.0 && inverted <= maxValidRateToIdr) {
+          staged[code] = inverted;
         }
       }
+      if (staged.isEmpty) return false;
+      _ratesToIdr.addAll(staged);
       isLiveRate = true;
       _cache.clear();
       return true;
-    } catch (_) {
+    } on Object catch (e, st) {
+      dev.log('syncLiveRates failed: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
       return false;
     } finally {
-      client.close(force: true);
+      if (ownsClient) httpClient.close(force: true);
     }
   }
 
   static double fromBaseIdr(double idrAmount, [String? code]) {
     final rate = rateFor(code);
-    return rate <= 0 ? idrAmount : idrAmount / rate;
+    return !idrAmount.isFinite || rate <= 0 ? 0.0 : idrAmount / rate;
   }
 
   static double toBaseIdr(double amountInCurrency, [String? code]) =>
-      amountInCurrency * rateFor(code);
+      !amountInCurrency.isFinite ? 0.0 : amountInCurrency * rateFor(code);
 
   static String formatIdrForInput(double idrAmount, [String? code]) =>
       RupiahInputFormatter.format(fromBaseIdr(idrAmount, code).roundToDouble());
@@ -151,32 +162,36 @@ class AppCurrency {
   static String codeOf(BuildContext context, {bool listen = true}) {
     try {
       return BlocProvider.of<FinanceBloc>(context, listen: listen).state.profile.currency;
-    } catch (_) {
+    } on FlutterError {
+      return 'IDR';
+    } on AssertionError {
+      return 'IDR'; // Tolerates callers reading AppCurrency.of(context) inside callbacks outside build().
+    } on ProviderNotFoundException {
       return 'IDR';
     }
   }
 
-  static String symbolOf(BuildContext context, {bool listen = true}) =>
-      symbolFor(codeOf(context, listen: listen));
-
+  static String symbolOf(BuildContext context, {bool listen = true}) => symbolFor(codeOf(context, listen: listen));
   static NumberFormat of(BuildContext context, {bool listen = true, String signPrefix = ''}) =>
       forCode(codeOf(context, listen: listen), signPrefix);
+  static NumberFormat read(BuildContext context, {String signPrefix = ''}) => of(context, listen: false, signPrefix: signPrefix);
 
-  static NumberFormat read(BuildContext context, {String signPrefix = ''}) =>
-      of(context, listen: false, signPrefix: signPrefix);
-  /// Formats compact values (Jt / Rb / k / M) after converting from base IDR.
+  /// Formats compact values (Jt / Rb / k / M) symmetrically for positive and negative amounts.
   static String formatCompact(double idrVal, [String? code]) {
     final c = _norm(code);
     final sym = symbolFor(c);
     final val = fromBaseIdr(idrVal, c);
+    if (!val.isFinite) return '${sym}0';
+    final sign = val < 0 ? '-' : '';
+    final abs = val.abs();
     if (c == 'IDR') {
-      if (val >= 1000000) return '$sym${(val / 1000000).toStringAsFixed(1)} Jt';
-      if (val >= 1000) return '$sym${(val / 1000).toStringAsFixed(0)} Rb';
-      return '$sym${val.toStringAsFixed(0)}';
+      if (abs >= 1000000) return '$sign$sym${(abs / 1000000).toStringAsFixed(1)} Jt';
+      if (abs >= 1000) return '$sign$sym${(abs / 1000).toStringAsFixed(0)} Rb';
+      return '$sign$sym${abs.toStringAsFixed(0)}';
     }
-    if (val >= 1000000) return '$sym${(val / 1000000).toStringAsFixed(1)}M';
-    if (val >= 1000) return '$sym${(val / 1000).toStringAsFixed(1)}k';
-    final isWhole = (val - val.roundToDouble()).abs() < 0.005;
-    return '$sym${val.toStringAsFixed(isWhole ? 0 : 1)}';
+    if (abs >= 1000000) return '$sign$sym${(abs / 1000000).toStringAsFixed(1)}M';
+    if (abs >= 1000) return '$sign$sym${(abs / 1000).toStringAsFixed(1)}k';
+    final isWhole = (abs - abs.roundToDouble()).abs() < 0.005;
+    return '$sign$sym${abs.toStringAsFixed(isWhole ? 0 : 1)}';
   }
 }

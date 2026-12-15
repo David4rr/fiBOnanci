@@ -2,7 +2,7 @@ import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
-import 'package:fibonanci_app/domain/services/subscription_auto_deduct_runner.dart';
+import 'package:fibonanci_app/core/services/subscription_auto_deduct_runner.dart';
 
 void main() {
   late AppDatabase db;

@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../core/services/runtime_env.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../bloc/finance/finance_bloc.dart';
@@ -6,9 +6,11 @@ import '../../bloc/finance/finance_state.dart';
 import '../../core/formatters/app_currency.dart';
 import '../../core/native_bridge/notification_bridge.dart';
 import '../../domain/services/cashflow_analytics_service.dart';
+import '../../domain/services/split_bill_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/dashboard_bento_grid.dart';
 import '../widgets/notification_permission_banner.dart';
+import 'wallet/pending_receivables_section.dart';
 import 'dashboard/dashboard_empty_wallet_view.dart';
 import 'dashboard/dashboard_header.dart';
 import 'dashboard/dashboard_history_section.dart';
@@ -64,20 +66,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.dispose();
   }
 
-  void _onNavigateToWallets() {
-    if (widget.onNavigateToWallets != null) {
-      widget.onNavigateToWallets!();
-    }
-  }
+  void _onNavigateToWallets() => widget.onNavigateToWallets?.call();
 
   void _onNavigateToSubscriptions() {
     if (widget.onNavigateToSubscriptions != null) {
       widget.onNavigateToSubscriptions!();
     } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
-      );
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen()));
     }
   }
 
@@ -100,9 +95,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               final n = now.toLocal();
               return d.year == n.year && d.month == n.month && d.day == n.day;
             }).toList();
-            final todayExpense = todayTransactions
-                .where((t) => t.type == 'expense' && !t.isDeleted)
-                .fold<double>(0.0, (sum, t) => sum + t.amount);
+            final recTotals = SplitBillService.totalsByTransaction(state.receivables);
+            final todayExpense = todayTransactions.fold<double>(0.0, (s, t) => s + SplitBillService.effectiveExpenseAmount(t, recTotals));
 
             final isFiltering = _searchQuery.isNotEmpty || _typeFilter != 'all' || _walletFilter != null;
             final baseTransactions = isFiltering ? allTransactions : todayTransactions;
@@ -124,10 +118,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     username: state.profile.username,
                     avatarPath: state.profile.avatarPath,
                     walletCount: wallets.length,
-                    txCount: allTransactions.length,
+                    txCount: state.totalTransactionCount,
                   ),
                 ),
-                if ((Platform.isAndroid || Platform.environment.containsKey('FLUTTER_TEST')) && !_isNotificationGranted)
+                if (RuntimeEnv.isAndroidOrTest && !_isNotificationGranted)
                   SliverToBoxAdapter(
                     child: NotificationPermissionBanner(
                       onDismiss: () => setState(() => _isNotificationGranted = true),
@@ -164,10 +158,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       referenceDate: now,
                       trackingStartDate: state.profile.createdAt,
                       transactions: allTransactions,
+                      streak: state.resolvedCurrentStreak ?? 0,
                       onNavigateToWallets: _onNavigateToWallets,
                       onNavigateToSubscriptions: _onNavigateToSubscriptions,
                     ),
                   ),
+                  if (!isFiltering && state.pendingReceivables.isNotEmpty)
+                    SliverToBoxAdapter(child: PendingReceivablesSection(receivables: state.pendingReceivables, wallets: wallets, padding: const EdgeInsets.fromLTRB(20, 18, 20, 0))),
                   SliverToBoxAdapter(
                     child: DashboardHistorySection(
                       searchQuery: _searchQuery,

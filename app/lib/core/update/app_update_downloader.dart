@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 import 'package:flutter/services.dart';
+
+import 'app_update_service.dart';
 
 class DownloadProgressInfo {
   final String status;
@@ -37,16 +40,24 @@ class DownloadProgressInfo {
 }
 
 class AppUpdateDownloader {
+  static const _logName = 'fibonanci.update.downloader';
   static const _channel = MethodChannel('com.fibonanci.app/notification_service');
 
   static Future<int> startDownload(String url, {String? fileName}) async {
+    if (!AppUpdateService.isTrustedReleaseUrl(url)) {
+      dev.log('Blocked APK download from untrusted URL', name: _logName);
+      return -1;
+    }
     try {
       final res = await _channel.invokeMethod<int>('downloadApk', {
         'url': url,
         'fileName': fileName ?? 'fiBOnanci-update.apk',
       });
       return res ?? -1;
-    } catch (_) {
+    } on PlatformException catch (e, st) {
+      dev.log('downloadApk failed: ${e.code}', name: _logName, error: e, stackTrace: st);
+      return -1;
+    } on MissingPluginException {
       return -1;
     }
   }
@@ -58,31 +69,36 @@ class AppUpdateDownloader {
       });
       if (res == null) return null;
       return DownloadProgressInfo.fromMap(res);
-    } catch (_) {
+    } on PlatformException catch (e, st) {
+      dev.log('getDownloadProgress failed: ${e.code}', name: _logName, error: e, stackTrace: st);
+      return null;
+    } on MissingPluginException {
       return null;
     }
   }
 
-  static Future<bool> install(int downloadId) async {
+  static Future<bool> install(int downloadId, {String? expectedSha256}) async {
     try {
-      return (await _channel.invokeMethod<bool>('installApk', {
+      final args = <String, dynamic>{
         'downloadId': downloadId,
-      })) ?? false;
-    } catch (_) {
+        if (expectedSha256 != null && expectedSha256.trim().isNotEmpty)
+          'expectedSha256': expectedSha256.trim(),
+      };
+      return (await _channel.invokeMethod<bool>('installApk', args)) ?? false;
+    } on PlatformException catch (e, st) {
+      dev.log('installApk failed: ${e.code}', name: _logName, error: e, stackTrace: st);
+      return false;
+    } on MissingPluginException {
       return false;
     }
   }
 
   static Stream<DownloadProgressInfo> trackProgress(int downloadId) async* {
-    var isDone = false;
-    while (!isDone) {
+    while (true) {
       final p = await getProgress(downloadId);
       if (p != null) {
         yield p;
-        if (p.isCompleted || p.isFailed) {
-          isDone = true;
-          break;
-        }
+        if (p.isCompleted || p.isFailed) break;
       }
       await Future.delayed(const Duration(milliseconds: 350));
     }

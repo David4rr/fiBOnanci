@@ -6,21 +6,21 @@ class SmartInputRules {
     'tunai': ['kas tunai', 'gas tunai', 'khas tunai', 'uang tunai', 'tunai', 'kas', 'cash', 'uang cash', 'dompet tunai'],
     'cash': ['uang cash', 'cash', 'kas tunai', 'uang tunai', 'tunai', 'kas', 'dompet tunai'],
     'dompet': ['dompet tunai', 'kas tunai', 'uang tunai', 'tunai', 'cash'],
-    'bca': ['mybca', 'klikbca', 'bca', 'tahapan'],
+    'bca': ['mybca', 'klikbca', 'be ce a', 'b c a', 'be ca', 'bca', 'tahapan'],
     'blu': ['bca digital', 'blu'],
-    'mandiri': ['livin', 'mandiri'],
-    'bri': ['brimo', 'bri'],
-    'bni': ['wondr', 'bni'],
+    'mandiri': ['livin', 'li fin', 'lefin', 'mandiri'],
+    'bri': ['brimo', 'bri mo', 'be er i', 'b r i', 'bri'],
+    'bni': ['wondr', 'be en i', 'b n i', 'bni'],
     'jago': ['bank jago', 'jago'],
-    'seabank': ['sea bank', 'seabank'],
-    'gopay': ['go pay', 'gopay', 'gojek'],
+    'seabank': ['sea bank', 'si bank', 'ce bank', 'sibank', 'sibeng', 'seabank'],
+    'gopay': ['go pay', 'go pe', 'gope', 'gopay', 'gojek'],
     'ovo': ['ovo'],
     'dana': ['dana'],
-    'shopeepay': ['shopee pay', 'shopeepay'],
-    'linkaja': ['link aja', 'linkaja'],
-    'jenius': ['jenius', 'btpn'],
+    'shopeepay': ['shopee pay', 'so pi pey', 'shopi pey', 'shopi', 'shopeepay'],
+    'linkaja': ['link aja', 'link a ja', 'linkaja'],
+    'jenius': ['jeniyus', 'jenius', 'btpn'],
     'allo': ['allo bank', 'allo'],
-    'bsi': ['byond', 'bsi'],
+    'bsi': ['byond', 'be es i', 'b s i', 'bsi'],
   };
 
   static const Map<String, List<String>> categoryRules = {
@@ -44,15 +44,15 @@ class SmartInputRules {
         low.contains('transferan masuk') ||
         low.contains('ada transfer');
 
-    final isTransfer = !hasIncomingNotice &&
+    final hasTwoWayTransfer = !hasIncomingNotice &&
         (low.contains('transfer antar') ||
             low.contains('pindah dana') ||
             low.contains('pindah saldo') ||
-            RegExp(r'\b(transfer|pindah|kirim|tarik|isi\s*saldo|top\s*up|topup)\b.*\bdari\b.*\bke\b').hasMatch(low) ||
-            RegExp(r'\b(transfer|pindah|kirim|tarik|isi\s*saldo|top\s*up|topup)\b.*\bke\b.*\bdari\b').hasMatch(low) ||
-            RegExp(r'\b(?:transfer|pindah(?:\s+saldo|\s+dana)?|kirim)\s+(?!ke\b|dari\b)[a-z0-9\s]+?\s+ke\s+[a-z0-9\s]+').hasMatch(low) ||
+            RegExp(r'\b(transfer|tf|t\s+f|te\s+ef|pindah|kirim|tarik|isi\s*saldo|top\s*up|topup)\b.*\bdari\b.*\bke\b').hasMatch(low) ||
+            RegExp(r'\b(transfer|tf|t\s+f|te\s+ef|pindah|kirim|tarik|isi\s*saldo|top\s*up|topup)\b.*\bke\b.*\bdari\b').hasMatch(low) ||
+            RegExp(r'\b(?:transfer|tf|t\s+f|te\s+ef|pindah(?:\s+saldo|\s+dana)?|kirim)\s+(?!ke\b|dari\b)[a-z0-9\s]+?\s+ke\s+[a-z0-9\s]+').hasMatch(low) ||
             RegExp(r'\b(?:top\s*up|topup|isi\s*(?:saldo)?)\b\s+[a-z0-9]+\s+(?:dari|pakai|lewat|via)\s+[a-z0-9]+').hasMatch(low));
-    if (isTransfer) return 'transfer';
+    if (hasTwoWayTransfer) return 'transfer';
 
     const expenseActions = [
       'pengeluaran', 'keluar', 'uang keluar', 'dana keluar', 'biaya',
@@ -94,6 +94,12 @@ class SmartInputRules {
       }
     }
 
+    final isStandaloneTransfer = !hasIncomingNotice &&
+        !hasExpenseVerb &&
+        !hasIncomeKw &&
+        RegExp(r'\b(?:transfer|tf|t\s+f|te\s+ef)\b').hasMatch(low);
+    if (isStandaloneTransfer) return 'transfer';
+
     return hasIncomeKw ? 'income' : 'expense';
   }
 
@@ -110,8 +116,12 @@ class SmartInputRules {
     if (m2 != null) return (m2.group(2)!, m2.group(1)!);
     final m3 = RegExp(r'\b(?:top\s*up|topup|isi\s*(?:saldo)?)\s+([a-z0-9\s]+?)\s+(?:dari|pakai|lewat|via)\s+([a-z0-9\s]+)').firstMatch(cleaned);
     if (m3 != null) return (m3.group(2)!, m3.group(1)!);
-    final m4 = RegExp(r'\b(?:transfer|pindah(?:\s+saldo|\s+dana)?|kirim)\s+(?!ke\b|dari\b)([a-z0-9\s]+?)\s+ke\s+([a-z0-9\s]+)').firstMatch(cleaned);
+    final m4 = RegExp(r'\b(?:transfer|tf|t\s+f|te\s+ef|pindah(?:\s+saldo|\s+dana)?|kirim)\s+(?!ke\b|dari\b)([a-z0-9\s]+?)\s+ke\s+([a-z0-9\s]+)').firstMatch(cleaned);
     if (m4 != null) return (m4.group(1)!, m4.group(2)!);
+    final mToOnly = RegExp(r'\b(?:transfer|tf|t\s+f|te\s+ef|kirim|pindah(?:\s+saldo|\s+dana)?)\s+ke\s+([a-z0-9\s]+)').firstMatch(cleaned);
+    if (mToOnly != null) return (null, mToOnly.group(1)!);
+    final mFromOnly = RegExp(r'\b(?:transfer|tf|t\s+f|te\s+ef|kirim|pindah(?:\s+saldo|\s+dana)?)\s+dari\s+([a-z0-9\s]+)').firstMatch(cleaned);
+    if (mFromOnly != null) return (mFromOnly.group(1)!, null);
     return (null, null);
   }
 }

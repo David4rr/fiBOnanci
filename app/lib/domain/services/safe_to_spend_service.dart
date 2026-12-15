@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import '../../data/database/app_database.dart';
-import '../../presentation/theme/app_colors.dart';
+import 'cashflow_analytics_service.dart';
 import 'subscription_schedule_service.dart';
+
+bool _setEquals<T>(Set<T> a, Set<T> b) => a.length == b.length && a.every(b.contains);
 
 enum FinancialHealthStatus {
   comfortable, // >= 30% buffer (NeoChartreuse)
@@ -37,12 +37,6 @@ class SafeToSpendMetrics {
     this.selectedWalletsCount = 0,
   }) : operationalBalance = operationalBalance ?? totalRealBalance;
 
-  Color get statusColor => switch (healthStatus) {
-    FinancialHealthStatus.comfortable => AppColors.statusComfortable,
-    FinancialHealthStatus.caution => AppColors.statusCaution,
-    FinancialHealthStatus.deficit => AppColors.statusDeficit,
-  };
-
   String get statusLabel => switch (healthStatus) {
     FinancialHealthStatus.comfortable => 'Sangat Aman',
     FinancialHealthStatus.caution => 'Waspada',
@@ -64,7 +58,7 @@ class SafeToSpendMetrics {
           healthStatus == other.healthStatus &&
           isAllWallets == other.isAllWallets &&
           selectedWalletsCount == other.selectedWalletsCount &&
-          setEquals(selectedWalletIds, other.selectedWalletIds);
+          _setEquals(selectedWalletIds, other.selectedWalletIds);
 
   @override
   int get hashCode => Object.hash(
@@ -78,6 +72,7 @@ class SafeToSpendMetrics {
         healthStatus,
         isAllWallets,
         selectedWalletsCount,
+        selectedWalletIds.length,
       );
 }
 
@@ -90,14 +85,12 @@ class SafeToSpendService {
     DateTime? referenceDate,
     int cycleDay = 1,
   }) {
-    final now = referenceDate ?? DateTime.now();
-
-    final activeWallets = wallets.where((w) => !w.isDeleted).toList();
-    final bool isAll = selectedWalletIds == null ||
-        selectedWalletIds.isEmpty ||
-        selectedWalletIds.length >= activeWallets.length;
-
-    final targetWalletIds = isAll ? <String>{} : selectedWalletIds.toSet();
+    final now = (referenceDate ?? DateTime.now()).toLocal();
+    final activeWallets = wallets.where((w) => !w.isDeleted && w.balance.isFinite).toList();
+    final activeIds = {for (final w in activeWallets) w.id};
+    final intersected = selectedWalletIds?.intersection(activeIds);
+    final bool isAll = intersected == null || intersected.isEmpty || intersected.length == activeIds.length;
+    final targetWalletIds = isAll ? <String>{} : intersected;
 
     // 1. Calculate Grand Total Assets (all active wallets) and Operational Balance (selected wallets)
     double grandTotalBalance = 0.0;
@@ -111,11 +104,11 @@ class SafeToSpendService {
       }
     }
 
-    // 2. Calculate Pending Bills for the active budget cycle using explicit nextDueDate
+    // 2. Calculate Pending Bills for active wallets inside the active budget cycle
     double pendingBills = 0.0;
     int pendingBillsCount = 0;
-
     for (final sub in subscriptions) {
+      if (!sub.cost.isFinite || sub.cost <= 0 || !activeIds.contains(sub.walletId)) continue;
       if (!SubscriptionScheduleService.isPendingInCycle(sub, referenceDate: now, cycleDay: cycleDay)) {
         continue;
       }
@@ -124,23 +117,11 @@ class SafeToSpendService {
         pendingBillsCount++;
       }
     }
-    // 3. Compute Monthly Safe-to-Spend
     final safeToSpendMonthly = operationalBalance - pendingBills;
 
-    // 4. Days remaining in current budget cycle
-    final int daysRemaining;
-    if (cycleDay <= 1) {
-      final lastDayOfMonth = DateTime(now.year, now.month + 1, 0).day;
-      daysRemaining = (lastDayOfMonth - now.day) + 1;
-    } else {
-      final today = DateTime(now.year, now.month, now.day);
-      final curMax = DateTime(now.year, now.month + 1, 0).day;
-      final curCut = cycleDay > curMax ? curMax : cycleDay;
-      final nxtMax = DateTime(now.year, now.month + 2, 0).day;
-      final nxtCut = cycleDay > nxtMax ? nxtMax : cycleDay;
-      final nextCutoff = now.day < curCut ? DateTime(now.year, now.month, curCut) : DateTime(now.year, now.month + 1, nxtCut);
-      daysRemaining = nextCutoff.difference(today).inDays;
-    }
+    // 4. DST-safe calendar days remaining in current budget cycle
+    final nextCutoff = SubscriptionScheduleService.nextCutoffDate(referenceDate: now, cycleDay: cycleDay);
+    final daysRemaining = CashflowAnalyticsService.calendarDayDiff(now, nextCutoff);
     final divisor = daysRemaining > 0 ? daysRemaining : 1;
 
     // 5. Compute Daily Safe-to-Spend Allowance

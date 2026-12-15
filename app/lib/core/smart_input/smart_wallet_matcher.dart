@@ -62,6 +62,14 @@ class SmartWalletMatcher {
             matchedTokens.add(alias);
             break;
           }
+          if (alias.contains(' ')) {
+            final collapsed = alias.replaceAll(' ', '');
+            if (collapsed.length >= 3 && RegExp(r'\b' + RegExp.escape(collapsed) + r'\b').hasMatch(low)) {
+              score += 60 + collapsed.length;
+              matchedTokens.add(collapsed);
+              break;
+            }
+          }
         }
       }
 

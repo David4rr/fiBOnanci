@@ -1,155 +1,193 @@
 part of 'app_database.dart';
 
 extension DatabaseRepair on AppDatabase {
-  Future<void> repairAndMigrateProfiles() async {
-    final davidProfile = await customSelect(
-      "SELECT id FROM profiles WHERE email = 'david@fibonanci.app' OR id = 'default_profile_1' ORDER BY CASE WHEN email = 'david@fibonanci.app' THEN 0 ELSE 1 END, created_at ASC LIMIT 1",
-    ).getSingleOrNull();
+  static const Set<String> _backupTableKeys = {
+    'profiles',
+    'categories',
+    'wallets',
+    'pockets',
+    'subscriptions',
+    'transactions',
+    'receivables',
+  };
 
-    final davidId = davidProfile != null ? davidProfile.data['id'] as String : 'default_profile_1';
-
-    await customStatement("UPDATE wallets SET profile_id = ? WHERE profile_id IS NULL", [davidId]);
-    await customStatement("UPDATE transactions SET profile_id = ? WHERE profile_id IS NULL", [davidId]);
-    await customStatement("UPDATE subscriptions SET profile_id = ? WHERE profile_id IS NULL", [davidId]);
-    await customStatement("UPDATE pockets SET profile_id = ? WHERE profile_id IS NULL", [davidId]);
-    await customStatement("UPDATE notification_rules SET profile_id = ? WHERE profile_id IS NULL", [davidId]);
-
-    if (davidProfile != null) {
-      final davidWallets = await customSelect(
-        "SELECT COUNT(*) as c FROM wallets WHERE profile_id = ? AND is_deleted = 0",
-        variables: [Variable.withString(davidId)],
-      ).getSingle();
-      final count = davidWallets.data['c'] as int? ?? 0;
-      if (count == 0) {
-        await customStatement(
-          "UPDATE wallets SET profile_id = ? WHERE name IN ('BCA Utama', 'blu by BCA', 'SeaBank', 'Livin Mandiri', 'Bank Jago', 'OVO Cash', 'ShopeePay', 'Bank Jago (Kantong Utama)', 'Bibit Reksadana', 'GoPay', 'Dompet Tunai')",
-          [davidId],
-        );
-        await customStatement(
-          "UPDATE transactions SET profile_id = ? WHERE wallet_id IN (SELECT id FROM wallets WHERE profile_id = ?)",
-          [davidId, davidId],
-        );
-        await customStatement(
-          "UPDATE subscriptions SET profile_id = ? WHERE wallet_id IN (SELECT id FROM wallets WHERE profile_id = ?)",
-          [davidId, davidId],
-        );
-        await customStatement(
-          "UPDATE pockets SET profile_id = ? WHERE linked_wallet_id IN (SELECT id FROM wallets WHERE profile_id = ?)",
-          [davidId, davidId],
-        );
-        await customStatement(
-          "UPDATE notification_rules SET profile_id = ? WHERE wallet_id IN (SELECT id FROM wallets WHERE profile_id = ?)",
-          [davidId, davidId],
-        );
-      }
-    }
-
-    final allProfiles = await customSelect("SELECT id, username FROM profiles ORDER BY created_at ASC").get();
-    final seen = <String>{};
-    for (final p in allProfiles) {
-      final pid = p.data['id'] as String;
-      var uname = (p.data['username'] as String? ?? '').trim().replaceAll('@', '');
-      if (uname.isEmpty) uname = 'user';
-      final lower = uname.toLowerCase();
-      if (seen.contains(lower)) {
-        var counter = 2;
-        var uniqueUname = '${uname}_$counter';
-        while (seen.contains(uniqueUname.toLowerCase())) {
-          counter++;
-          uniqueUname = '${uname}_$counter';
-        }
-        seen.add(uniqueUname.toLowerCase());
-        await customStatement("UPDATE profiles SET username = ? WHERE id = ?", [uniqueUname, pid]);
-      } else {
-        seen.add(lower);
-        if (uname != (p.data['username'] as String? ?? '')) {
-          await customStatement("UPDATE profiles SET username = ? WHERE id = ?", [uname, pid]);
-        }
-      }
-    }
-  }
-
-  Future<void> restoreJsonBackup(Map<String, dynamic> data) {
+  Future<void> repairAndMigrateProfiles() {
     return transaction(() async {
-      for (final item in (data['profiles'] as List? ?? const [])) {
-        if (item is Map<String, dynamic>) {
-          await into(profiles).insertOnConflictUpdate(ProfileEntry.fromJson(item));
+      final nowVar = Variable.withDateTime(DateTime.now().toUtc());
+      final primary = await customSelect(
+        'SELECT id FROM profiles WHERE is_deleted = 0 ORDER BY is_active DESC, created_at ASC LIMIT 1',
+      ).getSingleOrNull();
+
+      if (primary != null) {
+        final primaryId = Variable.withString(primary.data['id'] as String);
+        final scopedTables = <String, ResultSetImplementation<HasResultSet, dynamic>>{
+          'wallets': wallets,
+          'transactions': transactions,
+          'subscriptions': subscriptions,
+          'pockets': pockets,
+          'notification_rules': notificationRules,
+          'receivables': receivables,
+        };
+        for (final entry in scopedTables.entries) {
+          await customUpdate(
+            'UPDATE ${entry.key} SET profile_id = ?, updated_at = ?, is_synced = 0 WHERE profile_id IS NULL',
+            variables: [primaryId, nowVar],
+            updates: {entry.value},
+          );
         }
       }
-      for (final item in (data['categories'] as List? ?? const [])) {
-        if (item is Map<String, dynamic>) {
-          await into(categories).insertOnConflictUpdate(CategoryEntry.fromJson(item));
+
+      final activeProfiles = await customSelect(
+        'SELECT id, username FROM profiles WHERE is_deleted = 0 ORDER BY created_at ASC',
+      ).get();
+      final seen = <String>{};
+      for (final p in activeProfiles) {
+        final pid = p.data['id'] as String;
+        final rawUname = p.data['username'] as String? ?? '';
+        var uname = rawUname.trim().replaceAll('@', '');
+        if (uname.isEmpty) {
+          final suffix = pid.length <= 6 ? pid : pid.substring(0, 6);
+          uname = 'profile_$suffix';
         }
-      }
-      for (final item in (data['wallets'] as List? ?? const [])) {
-        if (item is Map<String, dynamic>) {
-          final m = Map<String, dynamic>.from(item);
-          m.putIfAbsent('type', () => 'bank');
-          m.putIfAbsent('currency', () => 'IDR');
-          m.putIfAbsent('colorHex', () => '#0066AE');
-          m.putIfAbsent('iconName', () => 'account_balance');
-          m.putIfAbsent('createdAt', () => DateTime.now().toIso8601String());
-          m.putIfAbsent('updatedAt', () => DateTime.now().toIso8601String());
-          m.putIfAbsent('isSynced', () => false);
-          m.putIfAbsent('isDeleted', () => false);
-          await into(wallets).insertOnConflictUpdate(WalletEntry.fromJson(m));
+        var candidate = uname;
+        var counter = 2;
+        while (seen.contains(candidate.toLowerCase())) {
+          candidate = '${uname}_$counter';
+          counter++;
         }
-      }
-      for (final item in (data['pockets'] as List? ?? const [])) {
-        if (item is Map<String, dynamic>) {
-          await into(pockets).insertOnConflictUpdate(PocketEntry.fromJson(item));
-        }
-      }
-      for (final item in (data['subscriptions'] as List? ?? const [])) {
-        if (item is Map<String, dynamic>) {
-          final m = Map<String, dynamic>.from(item);
-          if (!m.containsKey('nextDueDate') || m['nextDueDate'] == null) {
-            final serializer = driftRuntimeOptions.defaultSerializer;
-            final migrated = SubscriptionScheduleService.migrateLegacyNextDueDate(
-              dueDay: serializer.fromJson<int>(m['dueDay']),
-              billingCycle: serializer.fromJson<String>(m['billingCycle']),
-              createdAt: serializer.fromJson<DateTime>(m['createdAt']),
-              lastPaidDate: serializer.fromJson<DateTime?>(m['lastPaidDate']),
-            );
-            m['nextDueDate'] = serializer.toJson<DateTime>(migrated);
-          }
-          await into(subscriptions).insertOnConflictUpdate(SubscriptionEntry.fromJson(m));
-        }
-      }
-      for (final item in (data['transactions'] as List? ?? const [])) {
-        if (item is Map<String, dynamic>) {
-          await into(transactions).insertOnConflictUpdate(TransactionEntry.fromJson(item));
+        seen.add(candidate.toLowerCase());
+        if (candidate != rawUname) {
+          await customUpdate(
+            'UPDATE profiles SET username = ?, updated_at = ?, is_synced = 0 WHERE id = ?',
+            variables: [Variable.withString(candidate), nowVar, Variable.withString(pid)],
+            updates: {profiles},
+          );
         }
       }
     });
   }
 
-  Future<void> migrateSubscriptionsToV7(Migrator m) async {
-    final subCols = await customSelect("PRAGMA table_info(subscriptions)").get();
-    if (!subCols.any((c) => c.data['name'] == 'next_due_date')) {
-      await customStatement('ALTER TABLE subscriptions ADD COLUMN next_due_date INTEGER');
+  List<Map<String, dynamic>> _requireMapList(Map<String, dynamic> data, String key) {
+    final raw = data[key];
+    if (raw == null) return const [];
+    if (raw is! List) {
+      throw FormatException('Tabel cadangan "$key" harus berupa daftar JSON.');
     }
-    final rows = await customSelect(
-      "SELECT id, due_day, billing_cycle, last_paid_date, created_at FROM subscriptions WHERE next_due_date IS NULL",
-    ).get();
-    for (final row in rows) {
-      final id = row.data['id'] as String;
-      final dueDay = row.data['due_day'] as int;
-      final billingCycle = row.data['billing_cycle'] as String;
-      final createdAt = typeMapping.read(DriftSqlType.dateTime, row.data['created_at'])!;
-      final lastPaidDate = typeMapping.read(DriftSqlType.dateTime, row.data['last_paid_date']);
-      final nextDue = SubscriptionScheduleService.migrateLegacyNextDueDate(
-        dueDay: dueDay,
-        billingCycle: billingCycle,
-        createdAt: createdAt,
-        lastPaidDate: lastPaidDate,
-      );
-      await customUpdate(
-        "UPDATE subscriptions SET next_due_date = ? WHERE id = ?",
-        variables: [Variable.withDateTime(nextDue), Variable.withString(id)],
-        updates: {subscriptions},
-      );
+    final result = <Map<String, dynamic>>[];
+    for (final item in raw) {
+      if (item is! Map) {
+        throw FormatException('Entri pada tabel "$key" harus berupa objek JSON.');
+      }
+      result.add(Map<String, dynamic>.from(item));
     }
-    await m.alterTable(TableMigration(subscriptions));
+    return result;
+  }
+
+  void _requireBackupNumber(
+    Object? raw,
+    String field, {
+    bool positive = false,
+    bool nonNegative = false,
+  }) {
+    if (raw is! num) throw FormatException('Field "$field" wajib berupa angka.');
+    final value = raw.toDouble();
+    if (!value.isFinite) throw FormatException('Field "$field" tidak boleh NaN atau Infinity.');
+    if (positive && value <= 0) throw FormatException('Field "$field" harus lebih besar dari 0.');
+    if (nonNegative && value < 0) throw FormatException('Field "$field" tidak boleh negatif.');
+  }
+
+  T _parseEntry<T>(String table, T Function() parser) {
+    try {
+      return parser();
+    } on FormatException {
+      rethrow;
+    } on Object catch (e) {
+      throw FormatException('Entri cadangan "$table" tidak valid: $e');
+    }
+  }
+
+  Future<void> restoreJsonBackup(Map<String, dynamic> data) async {
+    if (!_backupTableKeys.any(data.containsKey)) {
+      throw const FormatException('Format cadangan tidak valid: tidak ada tabel yang dikenali.');
+    }
+    final serializer = driftRuntimeOptions.defaultSerializer;
+    await transaction(() async {
+      for (final m in _requireMapList(data, 'profiles')) {
+        await into(profiles).insertOnConflictUpdate(_parseEntry('profiles', () => ProfileEntry.fromJson(m)));
+      }
+      for (final m in _requireMapList(data, 'categories')) {
+        await into(categories).insertOnConflictUpdate(_parseEntry('categories', () => CategoryEntry.fromJson(m)));
+      }
+      for (final m in _requireMapList(data, 'wallets')) {
+        _requireBackupNumber(m['balance'], 'wallets.balance');
+        await into(wallets).insertOnConflictUpdate(_parseEntry('wallets', () => WalletEntry.fromJson(m)));
+      }
+      for (final m in _requireMapList(data, 'pockets')) {
+        _requireBackupNumber(m['currentAmount'], 'pockets.currentAmount', nonNegative: true);
+        if (m['targetAmount'] != null) {
+          _requireBackupNumber(m['targetAmount'], 'pockets.targetAmount', positive: true);
+        }
+        await into(pockets).insertOnConflictUpdate(_parseEntry('pockets', () => PocketEntry.fromJson(m)));
+      }
+      for (final m in _requireMapList(data, 'subscriptions')) {
+        _requireBackupNumber(m['cost'], 'subscriptions.cost', positive: true);
+        if (m['nextDueDate'] == null) {
+          final migrated = _parseEntry('subscriptions', () {
+            return SubscriptionScheduleService.migrateLegacyNextDueDate(
+              dueDay: serializer.fromJson<int>(m['dueDay']),
+              billingCycle: serializer.fromJson<String>(m['billingCycle']),
+              createdAt: serializer.fromJson<DateTime>(m['createdAt']),
+              lastPaidDate: serializer.fromJson<DateTime?>(m['lastPaidDate']),
+            );
+          });
+          m['nextDueDate'] = serializer.toJson<DateTime>(migrated);
+        }
+        await into(subscriptions).insertOnConflictUpdate(_parseEntry('subscriptions', () => SubscriptionEntry.fromJson(m)));
+      }
+      for (final m in _requireMapList(data, 'transactions')) {
+        _requireBackupNumber(m['amount'], 'transactions.amount', positive: true);
+        final type = m['type'];
+        if (type is! String || !WalletBalanceHelper.validTxTypes.contains(type)) {
+          throw const FormatException('Field "transactions.type" tidak valid.');
+        }
+        await into(transactions).insertOnConflictUpdate(_parseEntry('transactions', () => TransactionEntry.fromJson(m)));
+      }
+      for (final m in _requireMapList(data, 'receivables')) {
+        _requireBackupNumber(m['amount'], 'receivables.amount', positive: true);
+        await into(receivables).insertOnConflictUpdate(_parseEntry('receivables', () => ReceivableEntry.fromJson(m)));
+      }
+    });
+  }
+
+  Future<void> migrateSubscriptionsToV7(Migrator m) {
+    return transaction(() async {
+      final subCols = await _columnNames('subscriptions');
+      if (!subCols.contains('next_due_date')) {
+        await customStatement('ALTER TABLE subscriptions ADD COLUMN next_due_date INTEGER');
+      }
+      final nowVar = Variable.withDateTime(DateTime.now().toUtc());
+      final rows = await customSelect(
+        'SELECT id, due_day, billing_cycle, last_paid_date, created_at FROM subscriptions WHERE next_due_date IS NULL',
+      ).get();
+      for (final row in rows) {
+        final id = row.data['id'] as String;
+        final dueDay = row.data['due_day'] as int;
+        final billingCycle = row.data['billing_cycle'] as String;
+        final createdAt = typeMapping.read(DriftSqlType.dateTime, row.data['created_at'])!;
+        final lastPaidDate = typeMapping.read(DriftSqlType.dateTime, row.data['last_paid_date']);
+        final nextDue = SubscriptionScheduleService.migrateLegacyNextDueDate(
+          dueDay: dueDay,
+          billingCycle: billingCycle,
+          createdAt: createdAt,
+          lastPaidDate: lastPaidDate,
+        );
+        await customUpdate(
+          'UPDATE subscriptions SET next_due_date = ?, updated_at = ?, is_synced = 0 WHERE id = ?',
+          variables: [Variable.withDateTime(nextDue), nowVar, Variable.withString(id)],
+          updates: {subscriptions},
+        );
+      }
+      await m.alterTable(TableMigration(subscriptions));
+    });
   }
 }

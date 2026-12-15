@@ -146,10 +146,10 @@ class _SubscriptionDetailPayButtonState extends State<SubscriptionDetailPayButto
             : baseLabel;
 
         var allTxs = const <TransactionEntry>[];
-        try { allTxs = context.watch<FinanceBloc>().state.transactions; } catch (_) {}
+        try { allTxs = context.watch<FinanceBloc>().state.transactions; } on ProviderNotFoundException { allTxs = const []; }
         final titleMatchedTx = SubscriptionPaymentMatcher.findMatchingAutoTx(sub: sub, effectiveCost: effectiveCost, transactions: allTxs, now: now);
         final candidateTx = titleMatchedTx ?? SubscriptionPaymentMatcher.findMatchingAutoTx(sub: sub, effectiveCost: effectiveCost, transactions: allTxs, now: now, requireTitleMatch: false);
-        final shouldLink = candidateTx != null && (_linkNotifTx ?? (titleMatchedTx != null));
+        final shouldLink = candidateTx != null && (_linkNotifTx ?? (titleMatchedTx != null || now.difference(candidateTx.transactionDate).abs() <= const Duration(minutes: 30)));
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

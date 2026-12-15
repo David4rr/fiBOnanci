@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
 import 'package:fibonanci_app/domain/services/safe_to_spend_service.dart';
-import 'package:fibonanci_app/domain/services/subscription_auto_deduct_runner.dart';
+import 'package:fibonanci_app/core/services/subscription_auto_deduct_runner.dart';
 import 'package:fibonanci_app/domain/services/subscription_schedule_service.dart';
 import 'package:fibonanci_app/presentation/widgets/subscription_start_cycle_selector.dart';
 import 'package:flutter/material.dart';

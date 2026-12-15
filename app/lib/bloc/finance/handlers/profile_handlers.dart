@@ -42,28 +42,49 @@ extension ProfileBlocHandlers on FinanceBloc {
     }
   }
 
+  Future<void> switchAndEmitProfile(
+    String pId,
+    List<ProfileEntry> profiles,
+    ProfileEntry? active,
+    Emitter<FinanceState> emit,
+  ) async {
+    final gen = _initStreamListeners(pId);
+    final windowStart = _activeWindowStart ?? FinanceBloc.computeWindowStart();
+    final snap = await Future.wait<Object>([
+      repository.getWallets(profileId: pId),
+      repository.getTransactionsSince(profileId: pId, startInclusive: windowStart),
+      repository.getSubscriptions(profileId: pId),
+      repository.getPockets(profileId: pId),
+      repository.getReceivables(profileId: pId),
+      repository.countActiveTransactions(profileId: pId),
+    ]);
+    if (emit.isDone || gen != _streamGen) return;
+    final wallets = snap[0] as List<WalletEntry>;
+    final transactions = snap[1] as List<TransactionEntry>;
+    final subscriptions = snap[2] as List<SubscriptionEntry>;
+    final pockets = snap[3] as List<PocketEntry>;
+    final receivables = snap[4] as List<ReceivableEntry>;
+    final totalCount = snap[5] as int;
+    final cycleDay = _profileCycleDays[pId] ?? ProfilePreferencesStorage.getBudgetCycleDay(pId);
+    final stsWallets = _profileStsWallets[pId] ?? ProfilePreferencesStorage.getSafeToSpendWallets(pId);
+    final metrics = SafeToSpendService.calculate(wallets: wallets, subscriptions: subscriptions, selectedWalletIds: stsWallets, cycleDay: cycleDay);
+    emit(state.copyWith(
+      activeProfile: active, clearActiveProfile: active == null, profiles: profiles, wallets: wallets,
+      transactions: transactions, totalTransactionCount: totalCount, transactionsWindowStart: windowStart,
+      subscriptions: subscriptions, pockets: pockets, receivables: receivables,
+      budgetCycleDay: cycleDay, safeToSpendWalletIds: stsWallets, clearSafeToSpendWallets: stsWallets == null, metrics: metrics,
+    ));
+  }
+
   Future<void> handleDeleteProfile(DeleteProfileEvent event, Emitter<FinanceState> emit) async {
     try {
       _profileCycleDays.remove(event.profileId);
       _profileStsWallets.remove(event.profileId);
-      ProfilePreferencesStorage.removeProfile(event.profileId);
+      await ProfilePreferencesStorage.removeProfile(event.profileId);
       await repository.deleteProfile(event.profileId);
       final profiles = await repository.getProfiles();
       final active = profiles.where((p) => p.isActive).firstOrNull ?? profiles.firstOrNull;
-      final pId = active?.id ?? 'default_profile_1';
-      _initStreamListeners(pId);
-      final wallets = await repository.getWallets(profileId: pId);
-      final transactions = await repository.getTransactions(profileId: pId, limit: 50);
-      final subscriptions = await repository.getSubscriptions(profileId: pId);
-      final pockets = await repository.getPockets(profileId: pId);
-      final cycleDay = _profileCycleDays[pId] ?? ProfilePreferencesStorage.getBudgetCycleDay(pId);
-      final stsWallets = _profileStsWallets[pId] ?? ProfilePreferencesStorage.getSafeToSpendWallets(pId);
-      final metrics = SafeToSpendService.calculate(wallets: wallets, subscriptions: subscriptions, selectedWalletIds: stsWallets, cycleDay: cycleDay);
-      emit(state.copyWith(
-        activeProfile: active, profiles: profiles, wallets: wallets,
-        transactions: transactions, subscriptions: subscriptions, pockets: pockets,
-        budgetCycleDay: cycleDay, safeToSpendWalletIds: stsWallets, clearSafeToSpendWallets: stsWallets == null, metrics: metrics,
-      ));
+      await switchAndEmitProfile(active?.id ?? 'default_profile_1', profiles, active, emit);
     } catch (e) {
       emit(state.copyWith(errorMessage: 'Gagal menghapus profil: $e'));
     }
@@ -72,21 +93,9 @@ extension ProfileBlocHandlers on FinanceBloc {
   Future<void> handleSetActiveProfile(SetActiveProfileEvent event, Emitter<FinanceState> emit) async {
     try {
       await repository.setActiveProfile(event.profileId);
-      _initStreamListeners(event.profileId);
-      final wallets = await repository.getWallets(profileId: event.profileId);
-      final transactions = await repository.getTransactions(profileId: event.profileId, limit: 50);
-      final subscriptions = await repository.getSubscriptions(profileId: event.profileId);
-      final pockets = await repository.getPockets(profileId: event.profileId);
-      final cycleDay = _profileCycleDays[event.profileId] ?? ProfilePreferencesStorage.getBudgetCycleDay(event.profileId);
-      final stsWallets = _profileStsWallets[event.profileId] ?? ProfilePreferencesStorage.getSafeToSpendWallets(event.profileId);
-      final metrics = SafeToSpendService.calculate(wallets: wallets, subscriptions: subscriptions, selectedWalletIds: stsWallets, cycleDay: cycleDay);
       final profiles = await repository.getProfiles();
       final active = profiles.where((p) => p.id == event.profileId).firstOrNull ?? state.activeProfile;
-      emit(state.copyWith(
-        activeProfile: active, profiles: profiles, wallets: wallets,
-        transactions: transactions, subscriptions: subscriptions, pockets: pockets,
-        budgetCycleDay: cycleDay, safeToSpendWalletIds: stsWallets, clearSafeToSpendWallets: stsWallets == null, metrics: metrics,
-      ));
+      await switchAndEmitProfile(event.profileId, profiles, active, emit);
     } catch (e) {
       emit(state.copyWith(errorMessage: 'Gagal mengganti profil aktif: $e'));
     }
@@ -116,20 +125,26 @@ extension ProfileBlocHandlers on FinanceBloc {
         createInitialTransaction: event.createInitialTransaction,
       );
       _initStreamListeners(newProfileId);
+      final windowStart = _activeWindowStart ?? FinanceBloc.computeWindowStart();
       final profiles = await repository.getProfiles();
       final active = profiles.where((p) => p.id == newProfileId).firstOrNull;
       final wallets = await repository.getWallets(profileId: newProfileId);
-      final transactions = await repository.getTransactions(profileId: newProfileId, limit: 5000);
+      final transactions = await repository.getTransactionsSince(profileId: newProfileId, startInclusive: windowStart);
+      final totalCount = await repository.countActiveTransactions(profileId: newProfileId);
       final subscriptions = await repository.getSubscriptions(profileId: newProfileId);
       final pockets = await repository.getPockets(profileId: newProfileId);
+      final receivables = await repository.getReceivables(profileId: newProfileId);
       final metrics = SafeToSpendService.calculate(wallets: wallets, subscriptions: subscriptions);
       emit(state.copyWith(
         activeProfile: active,
         profiles: profiles,
         wallets: wallets,
         transactions: transactions,
+        totalTransactionCount: totalCount,
+        transactionsWindowStart: windowStart,
         subscriptions: subscriptions,
         pockets: pockets,
+        receivables: receivables,
         budgetCycleDay: 1,
         clearSafeToSpendWallets: true,
         metrics: metrics,

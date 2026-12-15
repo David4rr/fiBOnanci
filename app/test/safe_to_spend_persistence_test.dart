@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fibonanci_app/bloc/finance/finance_bloc.dart';
 import 'package:fibonanci_app/bloc/finance/finance_event.dart';
 import 'package:fibonanci_app/bloc/finance/finance_state.dart';
+import 'package:fibonanci_app/core/storage/atomic_json_file.dart';
 import 'package:fibonanci_app/core/storage/profile_preferences_storage.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
 import 'package:fibonanci_app/data/repositories/finance_repository.dart';
@@ -24,6 +25,7 @@ void main() {
   });
 
   tearDown(() async {
+    await AtomicJsonFile.flushPendingForTest();
     ProfilePreferencesStorage.resetForTest();
     await db.close();
     if (await tempDir.exists()) {

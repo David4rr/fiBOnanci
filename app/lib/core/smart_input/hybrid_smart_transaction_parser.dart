@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
+
 import '../../data/database/app_database.dart';
 import 'smart_transaction_parser.dart';
 
 export 'gemini_voice_ai_provider.dart';
 
-/// Pluggable Tier-2 AI parser interface (On-device LLM or Cloud LLM fallback).
+/// Pluggable Tier-2 AI parser interface (On-device LLM or Cloud LLM).
 abstract class SmartVoiceAiProvider {
   Future<SmartTransactionDraft?> parseTransaction({
     required String rawText,
@@ -14,10 +16,21 @@ abstract class SmartVoiceAiProvider {
   });
 }
 
-/// Hybrid 2-Tier Orchestrator: fast on-device Tier 1 + optional Tier 2 AI fallback.
+/// Hybrid 2-Tier Router: uses Tier 2 AI directly when configured, or Tier 1 when off (zero fallback).
+/// Typed provider failures (e.g. [AiProviderException]) propagate to callers instead of being masked.
 class HybridSmartTransactionParser {
-  static SmartVoiceAiProvider? configuredAiProvider;
-  static const double confidenceThreshold = 0.75;
+  static SmartVoiceAiProvider? _configuredAiProvider;
+
+  static SmartVoiceAiProvider? get configuredAiProvider => _configuredAiProvider;
+
+  static void setConfiguredAiProvider(SmartVoiceAiProvider? provider) {
+    _configuredAiProvider = provider;
+  }
+
+  @visibleForTesting
+  static set configuredAiProvider(SmartVoiceAiProvider? provider) {
+    _configuredAiProvider = provider;
+  }
 
   static Future<SmartTransactionDraft> parseAsync({
     required String rawText,
@@ -26,41 +39,46 @@ class HybridSmartTransactionParser {
     required List<CategoryEntry> categories,
     String? preferredWalletId,
     SmartVoiceAiProvider? aiProvider,
-    bool forceAi = false,
   }) async {
-    final tier1 = SmartTransactionParser.parse(
-      rawText: rawText,
-      source: source,
-      wallets: wallets,
-      categories: categories,
-      preferredWalletId: preferredWalletId,
-    );
+    final trimmed = rawText.trim();
+    if (trimmed.isEmpty) {
+      return SmartTransactionDraft(rawText: '', source: source, confidence: 0.0);
+    }
 
-    final provider = aiProvider ?? configuredAiProvider;
-    if (provider == null || (!forceAi && tier1.confidence >= confidenceThreshold)) {
-      return tier1;
+    final provider = aiProvider ?? _configuredAiProvider;
+    if (provider == null) {
+      return SmartTransactionParser.parse(
+        rawText: trimmed,
+        source: source,
+        wallets: wallets,
+        categories: categories,
+        preferredWalletId: preferredWalletId,
+      );
     }
 
     final aiDraft = await provider.parseTransaction(
-      rawText: rawText,
+      rawText: trimmed,
       source: source,
       wallets: wallets,
       categories: categories,
       preferredWalletId: preferredWalletId,
     );
-    if (aiDraft == null || !aiDraft.hasMeaningfulData) return tier1;
+    if (aiDraft == null || !aiDraft.hasMeaningfulData) {
+      return SmartTransactionDraft(rawText: trimmed, source: source, confidence: 0.0);
+    }
 
     return SmartTransactionDraft(
-      amount: aiDraft.amount ?? tier1.amount,
+      amount: aiDraft.amount,
       type: aiDraft.type,
-      walletId: aiDraft.walletId ?? tier1.walletId,
-      destinationWalletId: aiDraft.destinationWalletId ?? tier1.destinationWalletId,
-      categoryId: aiDraft.categoryId ?? tier1.categoryId,
-      notes: aiDraft.notes ?? tier1.notes,
-      rawText: tier1.rawText,
+      walletId: aiDraft.walletId,
+      destinationWalletId: aiDraft.destinationWalletId,
+      categoryId: aiDraft.categoryId,
+      notes: aiDraft.notes,
+      rawText: trimmed,
       source: source,
       confidence: aiDraft.confidence,
-      usedAiFallback: true,
+      usedAiFallback: aiDraft.usedAiFallback,
+      usedDefaultWallet: aiDraft.usedDefaultWallet,
     );
   }
 }

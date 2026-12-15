@@ -50,5 +50,10 @@ void main() {
     expect(find.byKey(const Key('voice_ai_compat_banner')), findsOneWidget);
     expect(find.text('Direkomendasikan'), findsOneWidget);
     expect(find.text('Kurang Disarankan'), findsOneWidget);
+    expect(find.byKey(const Key('voice_ai_custom_url_field')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('voice_ai_advanced_url_toggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('voice_ai_custom_url_field')), findsOneWidget);
   });
 }

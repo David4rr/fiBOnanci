@@ -21,7 +21,6 @@ class DeleteProfileSuccessScreen extends StatelessWidget {
     final subtitle = isMulti
         ? 'Profil @$username dan seluruh datanya telah dihapus bersih dari perangkat.'
         : 'Seluruh data profil @$username telah dikembalikan ke kondisi awal.';
-    final statusLabel = isMulti ? 'Terhapus Permanen' : 'Direset ke Awal';
 
     return Scaffold(
       backgroundColor: AppColors.canvasBg,
@@ -87,23 +86,6 @@ class DeleteProfileSuccessScreen extends StatelessWidget {
                       style: SettingsStyle.sub.copyWith(fontSize: 13.5, height: 1.45),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 28),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.canvasCardSurface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: AppColors.borderSubtle),
-                      ),
-                      child: Column(
-                        children: [
-                          _InfoRow(label: 'Profil', value: '@$username'),
-                          Divider(height: 22, color: AppColors.dividerSubtle),
-                          _InfoRow(label: 'Status', value: statusLabel, highlight: true),
-                        ],
-                      ),
-                    ),
                     const Spacer(),
                     PrimaryActionButton(
                       key: const Key('settings_delete_profile_done_btn'),
@@ -117,36 +99,6 @@ class DeleteProfileSuccessScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool highlight;
-
-  const _InfoRow({
-    required this.label,
-    required this.value,
-    this.highlight = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: SettingsStyle.sub.copyWith(fontSize: 13)),
-        Text(
-          value,
-          style: SettingsStyle.title.copyWith(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: highlight ? AppColors.neoCoral : AppColors.textWhite,
-          ),
-        ),
-      ],
     );
   }
 }

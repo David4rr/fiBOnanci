@@ -48,29 +48,30 @@ void main() {
       expect(biz.username, 'david_bisnis');
     });
 
-    test('repairAndMigrateProfiles reassigns seed data to david@fibonanci.app', () async {
+    test('repairAndMigrateProfiles preserves other profile wallets and backfills orphaned null profile_id rows', () async {
       final profiles = await repo.getProfiles();
-      final david = profiles.firstWhere((p) => p.email == 'david@fibonanci.app');
+      final primary = profiles.firstWhere((p) => p.isActive);
 
-      // Simulate a scenario where seed wallets were mistakenly assigned to another profile
       await repo.addProfile(username: 'other_user', fullName: 'Other');
       final other = (await repo.getProfiles()).firstWhere((p) => p.username == 'other_user');
 
       await db.customStatement(
         "UPDATE wallets SET profile_id = ? WHERE profile_id = ?",
-        [other.id, david.id],
+        [other.id, primary.id],
+      );
+      await db.customStatement(
+        "UPDATE wallets SET profile_id = NULL WHERE id = (SELECT id FROM wallets WHERE profile_id = ? LIMIT 1)",
+        [other.id],
       );
 
-      var davidWallets = await repo.getWallets(profileId: david.id);
-      expect(davidWallets, isEmpty);
-
-      // Run repair
       await db.repairAndMigrateProfiles();
 
-      // David should have his wallets restored
-      davidWallets = await repo.getWallets(profileId: david.id);
-      expect(davidWallets.length, 7);
-      expect(davidWallets.any((w) => w.name == 'BCA Utama'), isTrue);
+      // Must NOT hijack wallets owned by other_user
+      final otherWallets = await repo.getWallets(profileId: other.id);
+      expect(otherWallets.length, 6);
+      // Only the orphaned NULL profile_id wallet is assigned to primary
+      final primaryWallets = await repo.getWallets(profileId: primary.id);
+      expect(primaryWallets.length, 1);
     });
 
     test('repairAndMigrateProfiles deduplicates duplicate usernames in SQLite', () async {

@@ -26,6 +26,13 @@ enum ReportFlowType {
   const ReportFlowType(this.label);
 }
 
+class ReportDateRange {
+  final DateTime start;
+  final DateTime end;
+
+  const ReportDateRange({required this.start, required this.end});
+}
+
 class CategorySpendItem {
   final String categoryId;
   final String name;
@@ -68,6 +75,8 @@ class FinancialReportData {
   final double totalExpense;
   final double netCashflow;
   final double savingsRate;
+  /// Unclamped savings rate percentage, or `null` when [totalIncome] <= 0.
+  final double? savingsRatePercent;
   final double dailyAverageExpense;
   final int totalTxCount;
   final double totalWalletBalance;
@@ -84,6 +93,7 @@ class FinancialReportData {
     required this.totalExpense,
     required this.netCashflow,
     required this.savingsRate,
+    this.savingsRatePercent,
     required this.dailyAverageExpense,
     required this.totalTxCount,
     required this.totalWalletBalance,

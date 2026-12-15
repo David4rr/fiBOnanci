@@ -107,3 +107,15 @@ class Pockets extends Table with SyncableTable {
   BoolColumn get autoSweepSurplus => boolean().withDefault(const Constant(false))();
   BoolColumn get reminderEnabled => boolean().withDefault(const Constant(true))();
 }
+
+@DataClassName('ReceivableEntry')
+class Receivables extends Table with SyncableTable {
+  TextColumn get profileId => text().nullable().references(Profiles, #id)();
+  TextColumn get transactionId => text().references(Transactions, #id)();
+  TextColumn get debtorName => text().withLength(min: 1, max: 64)();
+  RealColumn get amount => real()();
+  BoolColumn get isSettled => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get settledAt => dateTime().nullable()();
+  TextColumn get settlementTransactionId => text().nullable()();
+  TextColumn get note => text().nullable()();
+}

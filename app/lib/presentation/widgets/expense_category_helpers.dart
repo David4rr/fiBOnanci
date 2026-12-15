@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../data/database/app_database.dart';
+import '../../domain/services/pocket_ledger_matcher.dart';
 import '../theme/category_icon_resolver.dart';
 
 class TransactionCardVisuals {
@@ -55,22 +56,23 @@ class TransactionVisualResolver {
     final notes = tx.notes ?? '';
     final lowNotes = notes.toLowerCase();
     final extRef = tx.externalRef ?? '';
-    final isPocketRef = extRef.startsWith('pocket_') || extRef.startsWith('pocket_close_');
-    final isPocket = isPocketRef || lowNotes.contains('kantong');
-
-    if (isPocket) {
-      PocketEntry? pocket;
-      if (isPocketRef) {
-        final pId = extRef.replaceFirst('pocket_close_', '').replaceFirst('pocket_', '');
-        pocket = pockets?.where((p) => p.id == pId).firstOrNull;
-      }
-      pocket ??= pockets?.where((p) => lowNotes.contains(p.name.toLowerCase())).firstOrNull;
-      final isWithdraw = lowNotes.contains('penarikan') || extRef.startsWith('pocket_close_');
+    if (PocketLedgerMatcher.isPocketRef(extRef)) {
+      final pId = PocketLedgerMatcher.extractPocketId(extRef);
+      final pocket = pId == null ? null : pockets?.where((p) => p.id == pId).firstOrNull;
+      final isWithdraw = PocketLedgerMatcher.isWithdrawal(tx);
       return TransactionCardVisuals(
         cardColor: pocket != null ? tintToPastel(pocket.colorHex) : pocketGold,
         iconData: isWithdraw ? Icons.north_east_rounded : Icons.savings_rounded,
         categoryLabel: pocket != null ? 'KANTONG • ${pocket.name.toUpperCase()}' : (isWithdraw ? 'PENARIKAN KANTONG' : 'KANTONG TABUNGAN'),
         title: notes.isNotEmpty ? notes : (isWithdraw ? 'Tarik dari Kantong' : 'Setor ke Kantong'),
+      );
+    }
+    if (tx.source == 'reimbursement' || extRef.startsWith('reimburse_')) {
+      return TransactionCardVisuals(
+        cardColor: const Color(0xFF7DD3C8),
+        iconData: Icons.handshake_outlined,
+        categoryLabel: 'PELUNASAN PATUNGAN',
+        title: notes.isNotEmpty ? notes : 'Pelunasan Patungan',
       );
     }
     if (extRef.startsWith('cross_profile_')) {

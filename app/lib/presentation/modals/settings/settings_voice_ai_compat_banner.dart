@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 
+import '../../../core/l10n/locale_notifier.dart';
 import '../../../core/smart_input/local_llm_compatibility.dart';
 import '../../../core/smart_input/local_llm_model_manager.dart';
 import '../../theme/app_colors.dart';
@@ -31,9 +33,8 @@ class SettingsVoiceAiCompatBanner extends StatelessWidget {
       key: const Key('voice_ai_compat_banner'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.1),
+        color: accent.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: accent.withValues(alpha: 0.38)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,9 +67,8 @@ class LlmPresetBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.14),
+        color: accent.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: accent.withValues(alpha: 0.4)),
       ),
       child: Text(
         rec.badgeText,
@@ -96,9 +96,9 @@ class LlmPresetOptionCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? AppColors.textAccent.withValues(alpha: 0.12) : AppColors.canvasInputSearch,
+            color: selected ? AppColors.textAccent.withValues(alpha: 0.1) : AppColors.surfaceSubtle,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? AppColors.textAccent : AppColors.canvasBorder),
+            border: Border.all(color: selected ? AppColors.textAccent.withValues(alpha: 0.7) : Colors.transparent),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,6 +118,57 @@ class LlmPresetOptionCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class LlmInstalledModelCard extends StatelessWidget {
+  final String modelPath;
+  final bool hasFile;
+  final String? sizeMb;
+  final VoidCallback onDelete;
+
+  const LlmInstalledModelCard({
+    super.key,
+    required this.modelPath,
+    required this.hasFile,
+    required this.sizeMb,
+    required this.onDelete,
+  });
+
+  static String _displayName(String modelPath) {
+    final base = p.basename(modelPath);
+    for (final preset in LocalLlmModelManager.presets) {
+      if (preset.fileName == base) return preset.name;
+    }
+    return base;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(hasFile ? Icons.check_circle_rounded : Icons.memory_rounded, size: 20, color: hasFile ? AppColors.textIncome : AppColors.textMuted),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(hasFile ? _displayName(modelPath) : l10n.settingsVoiceAiNoModel, style: SettingsStyle.title.copyWith(fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(hasFile && sizeMb != null ? l10n.settingsVoiceAiModelReadySub(sizeMb!) : l10n.settingsVoiceAiModelEmptySub, style: SettingsStyle.sub.copyWith(fontSize: 11)),
+              ],
+            ),
+          ),
+          if (hasFile) IconButton(icon: Icon(Icons.delete_outline_rounded, color: AppColors.neoCoral, size: 20), onPressed: onDelete),
+        ],
       ),
     );
   }

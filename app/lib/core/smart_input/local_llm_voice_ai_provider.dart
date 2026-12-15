@@ -1,3 +1,4 @@
+import 'dart:developer' as dev;
 import 'package:flutter/services.dart';
 
 import '../../data/database/app_database.dart';
@@ -7,6 +8,7 @@ import 'voice_ai_json_validator.dart';
 
 /// On-device Local LLM Tier-2 provider backed by Android MediaPipe `tasks-genai`.
 class LocalLlmVoiceAiProvider implements SmartVoiceAiProvider {
+  static const _logName = 'fibonanci.smart_input.local_llm';
   static const MethodChannel _channel = MethodChannel('com.fibonanci.app/local_llm');
   final String modelPath;
 
@@ -32,17 +34,18 @@ class LocalLlmVoiceAiProvider implements SmartVoiceAiProvider {
         'prompt': prompt,
       });
       if (response == null || response.trim().isEmpty) return null;
-
       return VoiceAiJsonValidator.parseAndValidate(
         response,
         rawText: rawText,
         source: source,
         wallets: wallets,
         categories: categories,
-        preferredWalletId: preferredWalletId,
       );
-    } catch (_) {
-      return null;
+    } on PlatformException catch (e, st) {
+      dev.log('Local LLM invoke failed: ${e.code}', name: _logName, error: e, stackTrace: st);
+      throw AiProviderException(e.code, 'Local LLM inference failed.');
+    } on MissingPluginException {
+      throw const AiProviderException('plugin_unavailable', 'Local LLM runtime is unavailable.');
     }
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:developer' as dev;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -27,7 +29,11 @@ void setAppThemeMode(ThemeMode mode, {Offset? origin}) {
     return;
   }
   themeModeNotifier.value = mode;
-  ProfilePreferencesStorage.setThemeMode(mode.name);
+  unawaited(
+    ProfilePreferencesStorage.setThemeMode(mode.name).catchError((Object e, StackTrace st) {
+      dev.log('setThemeMode persistence failed: ${e.runtimeType}', name: 'fibonanci.theme', error: e, stackTrace: st);
+    }),
+  );
 }
 
 class AppTheme {

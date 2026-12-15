@@ -3,61 +3,84 @@ import 'package:crypto/crypto.dart';
 import 'bank_notification_parsers.dart';
 import 'gmail_bank_detector.dart';
 import 'notification_blacklist.dart';
+import 'notification_provider_catalog.dart';
+import 'notification_text_sanitizer.dart';
 import 'parsed_notification.dart';
 import 'semantic_notification_classifier.dart';
-import 'notification_text_sanitizer.dart';
 
 export 'parsed_notification.dart';
 
-/// Orchestrates zero-latency on-device push notification parsing with
-/// blacklist filtering, bank-specific rules, semantic classification,
-/// and SHA-256 deduplication windows.
+/// Deterministic on-device push notification parser enforcing control-char
+/// scrubbing, blacklist/non-final guards, explicit bounds, and UTC epoch fingerprints.
 class NotificationParser {
-  /// Main entry point: Parses incoming push notification on-device
+  NotificationParser._();
+
+  static const int _bucketMs = 3 * 60 * 1000;
+  static final _multiSpaceRx = RegExp(r'\s+');
+
+  static String computeFingerprint({
+    required String effectivePkg,
+    required double amount,
+    required String type,
+    required String counterparty,
+    DateTime? timestamp,
+  }) {
+    final utcMs = (timestamp ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+    final epochBucket = utcMs ~/ _bucketMs;
+    final normCp = counterparty.trim().toLowerCase().replaceAll(_multiSpaceRx, ' ');
+    final rawHash = '$effectivePkg|$type|${amount.toStringAsFixed(0)}|$normCp|$epochBucket';
+    return sha256.convert(utf8.encode(rawHash)).toString().substring(0, 16);
+  }
+
   static ParsedNotificationResult? parse({
     required String packageName,
     required String title,
     required String body,
     DateTime? timestamp,
   }) {
-    final combinedText = '$title $body'.trim();
+    final cleanTitle = NotificationTextSanitizer.stripControlChars(title).trim();
+    final cleanBody = NotificationTextSanitizer.stripControlChars(body).trim();
+    final combinedText = '$cleanTitle $cleanBody'.trim();
+    if (combinedText.isEmpty) return null;
 
-    // Stage 1: Security & Marketing Hard-Drop
-    if (NotificationBlacklist.isBlacklisted(combinedText)) {
-      return null;
-    }
+    if (NotificationBlacklist.isBlacklisted(combinedText)) return null;
+    final footerFreeBody = NotificationTextSanitizer.stripSecurityFooters(cleanBody);
+    if (NotificationBlacklist.isNonFinalStatus('$cleanTitle $footerFreeBody')) return null;
 
-    final sanitizedBody = NotificationTextSanitizer.stripBalance(body);
-    final pkg = packageName.toLowerCase();
+    final sanitizedBody = NotificationTextSanitizer.stripBalance(footerFreeBody);
+    final pkg = NotificationTextSanitizer.stripControlChars(packageName).toLowerCase().trim();
     final isGmail = GmailBankDetector.isGmailPackage(pkg);
-    if (isGmail && !GmailBankDetector.isBankReceiptEmail(title, sanitizedBody)) {
-      return null;
-    }
-    final effectivePkg = isGmail ? (GmailBankDetector.detectProviderKey(title, sanitizedBody) ?? pkg) : pkg;
+    final gmailKey = isGmail ? GmailBankDetector.detectProviderKey(cleanTitle, sanitizedBody) : null;
+    if (isGmail && gmailKey == null) return null;
+    final effectivePkg = gmailKey ?? pkg;
 
-    // Stage 2A: Specific Provider Parser
-    ParsedNotificationResult? result = BankNotificationParsers.parseProvider(effectivePkg, title, sanitizedBody);
-
-    // Stage 2B: Universal Semantic Fallback Classifier
-    result ??= SemanticNotificationClassifier.classify(
-      title: title,
-      body: sanitizedBody,
-      parseIdr: BankNotificationParsers.parseIdr,
-    );
+    final result = BankNotificationParsers.parseProvider(effectivePkg, cleanTitle, sanitizedBody) ??
+        SemanticNotificationClassifier.classify(
+          title: cleanTitle,
+          body: sanitizedBody,
+          parseIdr: BankNotificationParsers.parseIdr,
+          isBankProvider: NotificationProviderCatalog.isBankProvider(effectivePkg),
+        );
 
     if (result == null) return null;
-
-    // Stage 3: Deduplication Fingerprint computation
-    final timeBucket = (timestamp ?? DateTime.now()).minute;
-    final rawHash = '$effectivePkg|${result.amount}|${result.counterparty}|$timeBucket';
-    final refHash = sha256.convert(utf8.encode(rawHash)).toString().substring(0, 16);
+    if (result.type != 'income' && result.type != 'expense') return null;
+    if (!result.amount.isFinite || result.amount <= 0 || result.amount > NotificationTextSanitizer.maxValidAmount) {
+      return null;
+    }
 
     return ParsedNotificationResult(
       amount: result.amount,
       type: result.type,
       counterparty: result.counterparty,
       source: result.source,
-      externalRef: refHash,
+      externalRef: computeFingerprint(
+        effectivePkg: effectivePkg,
+        amount: result.amount,
+        type: result.type,
+        counterparty: result.counterparty,
+        timestamp: timestamp,
+      ),
+      confidence: result.confidence,
     );
   }
 }

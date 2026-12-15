@@ -173,7 +173,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsSubtitle.
   ///
   /// In id, this message translates to:
-  /// **'Preferensi finansial, kategori, otomasi, & data lokal'**
+  /// **'Preferensi, kategori, & data lokal'**
   String get settingsSubtitle;
 
   /// No description provided for @settingsGlobalHeader.
@@ -4295,7 +4295,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsVoiceAiEnable.
   ///
   /// In id, this message translates to:
-  /// **'Aktifkan AI Fallback'**
+  /// **'Aktifkan AI Tier 2'**
   String get settingsVoiceAiEnable;
 
   /// No description provided for @settingsVoiceAiModeLocal.
@@ -4385,7 +4385,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsVoiceAiHint.
   ///
   /// In id, this message translates to:
-  /// **'Tier 1 (Fuzzy & Fonetik) selalu berjalan 100% offline. Tier 2 hanya dipanggil saat tingkat keyakinan parser offline rendah (< 75%).'**
+  /// **'Saat aktif, input suara & OCR langsung diproses oleh Tier 2 (Local LLM / Gemini) tanpa fallback. Saat nonaktif, hanya parser offline Tier 1 (Fuzzy & Fonetik) yang digunakan.'**
   String get settingsVoiceAiHint;
 
   /// No description provided for @settingsVoiceAiNoModel.
@@ -4639,6 +4639,66 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Siapkan {amount} untuk jatuh tempo {days} hari lagi.'**
   String notifBillDaysBeforeBody(String amount, int days);
+
+  /// No description provided for @reportAskAiBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanya AI'**
+  String get reportAskAiBtn;
+
+  /// No description provided for @reportAiTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Konsultasi AI'**
+  String get reportAiTitle;
+
+  /// No description provided for @reportAiSubLocal.
+  ///
+  /// In id, this message translates to:
+  /// **'Analisis offline via Local LLM'**
+  String get reportAiSubLocal;
+
+  /// No description provided for @reportAiSubGemini.
+  ///
+  /// In id, this message translates to:
+  /// **'Analisis via Gemini Flash'**
+  String get reportAiSubGemini;
+
+  /// No description provided for @reportAiInputHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanya kondisi keuangan atau rencana beli...'**
+  String get reportAiInputHint;
+
+  /// No description provided for @reportAiQuickEval.
+  ///
+  /// In id, this message translates to:
+  /// **'Evaluasi bulan ini'**
+  String get reportAiQuickEval;
+
+  /// No description provided for @reportAiQuickLeak.
+  ///
+  /// In id, this message translates to:
+  /// **'Cek kebocoran'**
+  String get reportAiQuickLeak;
+
+  /// No description provided for @reportAiQuickBills.
+  ///
+  /// In id, this message translates to:
+  /// **'Audit tagihan'**
+  String get reportAiQuickBills;
+
+  /// No description provided for @reportAiEmptyPrompt.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih pertanyaan cepat di atas atau ketik pertanyaanmu.'**
+  String get reportAiEmptyPrompt;
+
+  /// No description provided for @reportAiErr.
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal memproses jawaban AI. Coba lagi.'**
+  String get reportAiErr;
 }
 
 class _AppLocalizationsDelegate

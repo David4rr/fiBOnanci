@@ -43,8 +43,10 @@ class _AppUpdateModalState extends State<AppUpdateModal> {
     if (_isStartingDownload) return;
     _isStartingDownload = true;
     try {
-      final targetUrl = widget.updateInfo.apkUrl ?? widget.updateInfo.htmlUrl;
-      if (!targetUrl.toLowerCase().contains('.apk')) {
+      final apkUrl = widget.updateInfo.apkUrl;
+      final targetUrl = apkUrl ?? widget.updateInfo.htmlUrl;
+      if (!AppUpdateService.isTrustedReleaseUrl(targetUrl)) return;
+      if (apkUrl == null) {
         await NotificationBridge.openUrl(targetUrl);
         if (mounted) Navigator.pop(context);
         return;
@@ -69,7 +71,9 @@ class _AppUpdateModalState extends State<AppUpdateModal> {
       _downloadSub = AppUpdateDownloader.trackProgress(id).listen((p) {
         if (!mounted) return;
         setState(() => _progressInfo = p);
-        if (p.isCompleted) AppUpdateDownloader.install(id);
+        if (p.isCompleted) {
+          AppUpdateDownloader.install(id, expectedSha256: widget.updateInfo.apkSha256);
+        }
       });
     } finally {
       _isStartingDownload = false;
@@ -153,7 +157,7 @@ class _AppUpdateModalState extends State<AppUpdateModal> {
             InAppUpdateProgressCard(
               version: info.latestVersion,
               progressInfo: _progressInfo,
-              onInstall: () => AppUpdateDownloader.install(_downloadId!),
+              onInstall: () => AppUpdateDownloader.install(_downloadId!, expectedSha256: info.apkSha256),
               onRetry: _startDownload,
             )
           else

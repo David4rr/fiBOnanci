@@ -53,12 +53,23 @@ void main() {
       expect(find.byKey(const Key('settings_auto_update_switch')), findsOneWidget);
       expect(find.byKey(const Key('about_check_update_now_btn')), findsOneWidget);
 
-      // Specs
-      expect(find.text('MIT Open Source'), findsOneWidget);
-      expect(find.text('SQLite 3 (SQLCipher)'), findsOneWidget);
-      expect(find.text('Deterministic Regex'), findsOneWidget);
-      expect(find.text('David4rr/fiBOnanci'), findsOneWidget);
+      // Minimalist action rows without dev jargon or trailing text clutter
+      expect(find.text('SQLite 3 (SQLCipher)'), findsNothing);
+      expect(find.text('Deterministic Regex'), findsNothing);
+      expect(find.text('David4rr/fiBOnanci'), findsNothing);
+      expect(find.text('davidarrozaqi@proton.me'), findsNothing);
       expect(find.text('Informasi Changelog'), findsOneWidget);
+      expect(find.text('Lisensi MIT • Penyimpanan lokal terenkripsi'), findsOneWidget);
+      for (final rowKey in const [
+        'about_github_repo_row',
+        'about_releases_row',
+        'about_bug_report_email_row',
+      ]) {
+        expect(
+          find.descendant(of: find.byKey(Key(rowKey)), matching: find.byType(Text)),
+          findsOneWidget,
+        );
+      }
     });
 
     testWidgets('toggling auto-update switch persists preference in storage', (tester) async {

@@ -62,8 +62,9 @@ class UpdatePocketEvent extends FinanceEvent {
 
 class DeletePocketEvent extends FinanceEvent {
   final String pocketId;
+  final Completer<String?>? onResult;
 
-  const DeletePocketEvent(this.pocketId);
+  const DeletePocketEvent(this.pocketId, {this.onResult});
 }
 
 class TransferPocketFundsEvent extends FinanceEvent {
@@ -72,6 +73,7 @@ class TransferPocketFundsEvent extends FinanceEvent {
   final double amount;
   final bool isDepositToPocket;
   final String? notes;
+  final Completer<String?>? onResult;
 
   const TransferPocketFundsEvent({
     required this.pocketId,
@@ -79,6 +81,7 @@ class TransferPocketFundsEvent extends FinanceEvent {
     required this.amount,
     required this.isDepositToPocket,
     this.notes,
+    this.onResult,
   });
 }
 

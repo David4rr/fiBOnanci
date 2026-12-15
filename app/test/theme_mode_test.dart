@@ -98,46 +98,50 @@ void main() {
     });
   });
 
-  group('SettingsThemeSelector Widget Tests', () {
-    testWidgets('renders single circular button and cycles through 3 modes when tapped', (tester) async {
-      themeModeNotifier.value = ThemeMode.system;
-
+  group('SettingsThemeSelector & SettingsThemeSubPage Widget Tests', () {
+    testWidgets('SettingsThemeSelector renders clean navigation row with chevron', (tester) async {
+      var tapped = false;
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: ValueListenableBuilder<ThemeMode>(
-              valueListenable: themeModeNotifier,
-              builder: (context, mode, _) {
-                return const Center(child: SettingsThemeSelector());
-              },
-            ),
+            body: SettingsThemeSelector(onTap: () => tapped = true),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      final cycleBtn = find.byKey(const Key('theme_cycle_toggle_btn'));
-      expect(cycleBtn, findsOneWidget);
       expect(find.text('Tema Tampilan'), findsOneWidget);
-      expect(find.text('Sistem'), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+      expect(find.text('Sistem'), findsNothing);
+      await tester.tap(find.byKey(const Key('settings_theme_menu_row')));
+      expect(tapped, isTrue);
+    });
 
-      // Tap 1: System -> Light
-      await tester.tap(cycleBtn);
+    testWidgets('SettingsThemeSubPage displays 3 options and updates themeModeNotifier', (tester) async {
+      themeModeNotifier.value = ThemeMode.system;
+
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: SettingsThemeSubPage())),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('PILIH TAMPILAN'), findsOneWidget);
+      expect(find.text('Sistem'), findsOneWidget);
+      expect(find.text('Terang'), findsOneWidget);
+      expect(find.text('Gelap'), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('settings_theme_light')));
       await tester.pumpAndSettle();
       expect(themeModeNotifier.value, ThemeMode.light);
-      expect(find.text('Terang'), findsOneWidget);
 
-      // Tap 2: Light -> Dark
-      await tester.tap(cycleBtn);
+      await tester.tap(find.byKey(const Key('settings_theme_dark')));
       await tester.pumpAndSettle();
       expect(themeModeNotifier.value, ThemeMode.dark);
-      expect(find.text('Gelap'), findsOneWidget);
 
-      // Tap 3: Dark -> System
-      await tester.tap(cycleBtn);
+      await tester.tap(find.byKey(const Key('settings_theme_system')));
       await tester.pumpAndSettle();
       expect(themeModeNotifier.value, ThemeMode.system);
-      expect(find.text('Sistem'), findsOneWidget);
     });
   });
 }

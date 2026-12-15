@@ -1,10 +1,13 @@
+import 'dart:io';
 import 'package:drift/native.dart';
+import 'package:fibonanci_app/presentation/modals/settings/settings_backup_helper.dart';
 import 'package:fibonanci_app/bloc/finance/finance_bloc.dart';
 import 'package:fibonanci_app/bloc/finance/finance_event.dart';
 import 'package:fibonanci_app/bloc/finance/finance_state.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
 import 'package:fibonanci_app/data/repositories/finance_repository.dart';
 import 'package:fibonanci_app/presentation/modals/profile_modal.dart';
+import 'package:fibonanci_app/presentation/theme/app_colors.dart';
 import 'package:fibonanci_app/presentation/widgets/profile_avatar.dart';
 import 'package:fibonanci_app/domain/services/safe_to_spend_service.dart';
 import 'package:fibonanci_app/presentation/widgets/dashboard_bento_grid.dart';
@@ -92,6 +95,36 @@ void main() {
       expect(find.textContaining('PENGATURAN PROFIL • @'), findsOneWidget);
       expect(find.text('Mata Uang Utama'), findsOneWidget);
       expect(find.text('Target Pemasukan Bulanan'), findsOneWidget);
+      expect(find.byType(Switch), findsNothing);
+      for (final rowKey in const [
+        'settings_hide_balance_row',
+        'settings_refresh_rate_row',
+        'settings_biometric_row',
+        'settings_privacy_screen_row',
+        'settings_theme_menu_row',
+        'settings_language_menu_row',
+        'settings_bill_reminder_toggle',
+        'settings_encryption_status_row',
+        'settings_category_menu_row',
+        'settings_notif_permission_row',
+        'settings_bank_apps_row',
+        'settings_voice_ai_row',
+        'settings_app_update_row',
+        'settings_currency_menu_row',
+        'settings_income_target_row',
+        'settings_cycle_day_menu_row',
+      ]) {
+        expect(
+          find.descendant(of: find.byKey(Key(rowKey)), matching: find.byType(Text)),
+          findsOneWidget,
+          reason: '$rowKey should render only its title without trailing status text',
+        );
+        expect(
+          find.descendant(of: find.byKey(Key(rowKey)), matching: find.byIcon(Icons.chevron_right_rounded)),
+          findsOneWidget,
+          reason: '$rowKey should render a consistent trailing chevron',
+        );
+      }
 
       // Initially Settings shows only clean menu rows (sub-controls collapsed)
       expect(find.byKey(const Key('settings_currency_USD')), findsNothing);
@@ -130,7 +163,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('settings_income_target_input')), '5000');
       await tester.tap(find.byKey(const Key('settings_income_target_save')));
       await tester.pumpAndSettle();
-      expect(find.textContaining(r'$ 5.000'), findsOneWidget);
+      expect(find.textContaining(r'$ 5.000'), findsNothing);
       expect(bloc.state.profile.monthlyIncomeTarget, 75000000.0);
       AppCurrency.resetRates();
 
@@ -146,14 +179,30 @@ void main() {
       expect(bloc.state.budgetCycleDay, 18);
       await tester.tap(find.byIcon(Icons.keyboard_arrow_left_rounded));
       await tester.pumpAndSettle();
-      // 5. Toggle Privacy Balance Masking & 120Hz Refresh Rate on Pengaturan root menu
+      // 5. Open toggle sub-menus for Privacy Balance Masking, 120Hz Refresh Rate, & Database Encryption info
+      await tester.tap(find.byKey(const Key('settings_hide_balance_row')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('settings_privacy_switch')));
       await tester.pumpAndSettle();
       expect(bloc.state.isBalanceHidden, isTrue);
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_left_rounded));
+      await tester.pumpAndSettle();
+
       expect(bloc.state.isHighRefreshRate, isTrue);
+      await tester.tap(find.byKey(const Key('settings_refresh_rate_row')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('settings_refresh_rate_switch')));
       await tester.pumpAndSettle();
       expect(bloc.state.isHighRefreshRate, isFalse);
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_left_rounded));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('settings_encryption_status_row')));
+      await tester.pumpAndSettle();
+      expect(find.text('AKTIF • PERLINDUNGAN PERMANEN'), findsOneWidget);
+      expect(find.text('Penyimpanan Lokal AES-256'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_left_rounded));
+      await tester.pumpAndSettle();
       // 6. Tap Kategori Transaksi menu row -> opens sub-route & add category
       final initialCatCount = bloc.state.categories.length;
       await tester.tap(find.byKey(const Key('settings_category_menu_row')));
@@ -176,6 +225,14 @@ void main() {
       // 7. Tap back arrow to return to Pengaturan root, then verify CSV / Excel file export & Hapus/Reset Profil sub-route
       await tester.tap(find.byIcon(Icons.keyboard_arrow_left_rounded));
       await tester.pumpAndSettle();
+      final exportDir = Directory.systemTemp.createTempSync('fibonanci_settings_export_');
+      SettingsBackupHelper.candidateDirsOverride = () async => [exportDir];
+      SettingsBackupHelper.ioRunnerOverride = <T>(fn) async => fn();
+      addTearDown(() {
+        SettingsBackupHelper.candidateDirsOverride = null;
+        SettingsBackupHelper.ioRunnerOverride = null;
+        if (exportDir.existsSync()) exportDir.deleteSync(recursive: true);
+      });
       await tester.scrollUntilVisible(find.byKey(const Key('settings_export_csv_row')), 120, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.byKey(const Key('settings_export_csv_row')));
       await tester.pumpAndSettle();
@@ -190,6 +247,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.byKey(const Key('settings_delete_profile_row')), 120, scrollable: find.byType(Scrollable).first);
       expect(find.textContaining('ZONA BAHAYA • @'), findsOneWidget);
+      final clearTxText = tester.widget<Text>(
+        find.descendant(of: find.byKey(const Key('settings_clear_tx_row')), matching: find.byType(Text)),
+      );
+      final deleteProfileText = tester.widget<Text>(
+        find.descendant(of: find.byKey(const Key('settings_delete_profile_row')), matching: find.byType(Text)),
+      );
+      expect(clearTxText.style?.color, AppColors.neoCoral);
+      expect(deleteProfileText.style?.color, AppColors.neoCoral);
       await tester.tap(find.byKey(const Key('settings_delete_profile_row')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('settings_confirm_delete_profile_button')), findsOneWidget);

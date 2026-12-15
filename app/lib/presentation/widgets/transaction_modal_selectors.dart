@@ -1,3 +1,4 @@
+import 'dart:developer' as dev;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/smart_input/hybrid_smart_transaction_parser.dart';
@@ -21,8 +22,8 @@ Future<SmartTransactionDraft?> executeSmartTransactionCapture(
 }) async {
   String? rawText;
   if (source == SmartInputSource.voice) {
-    if (SmartInputBridge.testVoiceOverride != null) {
-      rawText = await SmartInputBridge.testVoiceOverride!();
+    if (SmartInputBridge.hasVoiceOverride) {
+      rawText = await SmartInputBridge.invokeVoiceOverride();
     } else if (context.mounted) {
       rawText = await SmartInputFallbackSheet.show(context, source);
     }
@@ -31,19 +32,42 @@ Future<SmartTransactionDraft?> executeSmartTransactionCapture(
       fromCamera: source == SmartInputSource.camera,
     );
     if (res.canceled) return null;
+    if (res.errorCode != null) {
+      if (context.mounted) {
+        AppSnackBar.showWarning(
+          context,
+          'Gagal memindai foto',
+          message: _ocrErrorMessage(res.errorCode!),
+        );
+      }
+      return null;
+    }
     rawText = res.ocrText;
   }
   if (rawText == null || rawText.trim().isEmpty) return null;
 
-  return HybridSmartTransactionParser.parseAsync(
-    rawText: rawText,
-    source: source,
-    wallets: wallets,
-    categories: categories,
-    preferredWalletId: preferredWalletId,
-    forceAi: HybridSmartTransactionParser.configuredAiProvider != null,
-  );
+  try {
+    return await HybridSmartTransactionParser.parseAsync(
+      rawText: rawText,
+      source: source,
+      wallets: wallets,
+      categories: categories,
+      preferredWalletId: preferredWalletId,
+    );
+  } on AiProviderException catch (e) {
+    dev.log('Smart input AI failed: ${e.code}', name: 'fibonanci.ui.smart_input');
+    if (context.mounted) {
+      AppSnackBar.showWarning(context, 'AI tidak merespons', message: e.message);
+    }
+    return null;
+  }
 }
+
+String _ocrErrorMessage(String code) => switch (code) {
+      'plugin_unavailable' => 'Pemindai OCR tidak tersedia di perangkat ini.',
+      'PERMISSION_DENIED' || 'camera_access_denied' || 'photo_access_denied' => 'Izin kamera atau galeri belum aktif.',
+      _ => 'Terjadi gangguan pemindai ($code). Coba lagi.',
+    };
 
 class TransactionTypeToggle extends StatelessWidget {
   final String selectedType;

@@ -1,16 +1,23 @@
+import 'dart:developer' as dev;
 import 'dart:io';
-import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../data/database/app_database.dart';
+import '../storage/atomic_json_file.dart';
 import 'in_app_notification_storage.dart';
+import 'local_notification_config.dart';
 import 'subscription_due_notifier.dart';
 import 'subscription_notification_calculator.dart';
 
 class LocalNotificationService {
+  static const _logName = 'fibonanci.notifications.local';
+  static const String channelId = LocalNotificationConfig.channelId;
+  static const String channelName = LocalNotificationConfig.channelName;
+  static const String channelDescription = LocalNotificationConfig.channelDescription;
+
   static LocalNotificationService _instance = LocalNotificationService._internal();
   static LocalNotificationService get instance => _instance;
   @visibleForTesting
@@ -18,51 +25,49 @@ class LocalNotificationService {
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _isInitialized = false;
+  Future<bool>? _inFlightInit;
 
-  LocalNotificationService._internal({FlutterLocalNotificationsPlugin? plugin}) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  LocalNotificationService._internal({FlutterLocalNotificationsPlugin? plugin})
+      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   @visibleForTesting
-  factory LocalNotificationService.forTest(FlutterLocalNotificationsPlugin plugin) => LocalNotificationService._internal(plugin: plugin);
+  factory LocalNotificationService.forTest(FlutterLocalNotificationsPlugin plugin) =>
+      LocalNotificationService._internal(plugin: plugin);
 
   bool get isInitialized => _isInitialized;
   @visibleForTesting
   set isInitializedForTest(bool value) => _isInitialized = value;
 
-  static const String channelId = 'fibonanci_bills_channel';
-  static const String channelName = 'Pengingat Tagihan & Langganan';
-  static const String channelDescription = 'Notifikasi offline pengingat jatuh tempo tagihan dan cicilan';
+  @visibleForTesting
+  static tz.Location? resolveLocalLocation(Duration offset) =>
+      LocalNotificationConfig.resolveLocalLocation(offset);
 
-  static NotificationDetails _createNotificationDetails({required String title, required String body}) => NotificationDetails(
-    android: AndroidNotificationDetails(
-      channelId, channelName, channelDescription: channelDescription,
-      importance: Importance.high, priority: Priority.high, icon: 'ic_stat_fibonanci',
-      color: const Color(0xFF10B981), visibility: NotificationVisibility.private,
-      styleInformation: BigTextStyleInformation(body, contentTitle: title),
-    ),
-  );
+  Future<bool> initialize() {
+    if (_isInitialized) return Future<bool>.value(true);
+    final active = _inFlightInit;
+    if (active != null) return active;
+    final future = _initializeInternal();
+    _inFlightInit = future;
+    future.whenComplete(() {
+      if (identical(_inFlightInit, future)) _inFlightInit = null;
+    });
+    return future;
+  }
 
-  Future<bool> initialize() async {
-    if (_isInitialized) return true;
+  Future<bool> _initializeInternal() async {
     try {
-      tz.initializeTimeZones();
-      final localOffset = DateTime.now().timeZoneOffset;
-      final matched = tz.timeZoneDatabase.locations.values.where((l) => l.currentTimeZone.offset == localOffset).firstOrNull;
+      final matched = resolveLocalLocation(DateTime.now().timeZoneOffset);
       if (matched != null) tz.setLocalLocation(matched);
-      const androidSettings = AndroidInitializationSettings('ic_stat_fibonanci');
-      const darwinSettings = DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false);
-      const initSettings = InitializationSettings(android: androidSettings, iOS: darwinSettings, macOS: darwinSettings);
-      final initialized = await _plugin.initialize(settings: initSettings) ?? false;
-      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      final initialized = await _plugin.initialize(settings: LocalNotificationConfig.initSettings) ?? false;
+      final androidPlugin = _androidPlugin;
       if (androidPlugin != null) {
-        await androidPlugin.createNotificationChannel(const AndroidNotificationChannel(
-          channelId, channelName, description: channelDescription, importance: Importance.high, enableVibration: true, playSound: true,
-        ));
+        await androidPlugin.createNotificationChannel(LocalNotificationConfig.androidChannel);
       }
       _isInitialized = initialized;
       return initialized;
-    } catch (e) {
+    } on Object catch (e, st) {
       if (!e.runtimeType.toString().contains('LateInitializationError')) {
-        debugPrint('LocalNotificationService initialize error: $e');
+        dev.log('initialize failed: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
       }
       return false;
     }
@@ -71,26 +76,37 @@ class LocalNotificationService {
   AndroidFlutterLocalNotificationsPlugin? get _androidPlugin =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
+  bool get _isUnsupportedNonAndroid => !kIsWeb && !Platform.isAndroid && !AtomicJsonFile.isDiskIoDisabled;
+
   Future<bool> requestPermissions() async {
     try {
       return await _androidPlugin?.requestNotificationsPermission() ?? false;
-    } catch (_) { return false; }
+    } on Object catch (e, st) {
+      dev.log('requestPermissions failed: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
+      return false;
+    }
   }
 
   Future<bool> canScheduleExactAlarms() async {
-    if (!kIsWeb && !Platform.isAndroid && !Platform.environment.containsKey('FLUTTER_TEST')) return true;
+    if (_isUnsupportedNonAndroid) return false;
     try {
       if (!_isInitialized) await initialize();
       return await _androidPlugin?.canScheduleExactNotifications() ?? false;
-    } catch (_) { return false; }
+    } on Object catch (e, st) {
+      dev.log('canScheduleExactAlarms failed: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
+      return false;
+    }
   }
 
   Future<bool> requestExactAlarmsPermission() async {
-    if (!kIsWeb && !Platform.isAndroid && !Platform.environment.containsKey('FLUTTER_TEST')) return true;
+    if (_isUnsupportedNonAndroid) return false;
     try {
       if (!_isInitialized) await initialize();
       return await _androidPlugin?.requestExactAlarmsPermission() ?? false;
-    } catch (_) { return false; }
+    } on Object catch (e, st) {
+      dev.log('requestExactAlarmsPermission failed: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
+      return false;
+    }
   }
 
   Future<void> scheduleSubscriptionReminders(SubscriptionEntry sub, {DateTime? referenceDate}) async {
@@ -100,19 +116,16 @@ class LocalNotificationService {
       await cancelSubscriptionReminders(sub.id);
       return;
     }
-
     final reminders = SubscriptionNotificationCalculator.calculateReminders(
       subscriptionId: sub.id, title: sub.title, cost: sub.cost, nextDueDate: sub.nextDueDate,
       isInstallment: sub.isInstallment, totalCycles: sub.totalCycles,
       paidCycles: sub.paidCycles, deadlineDate: sub.deadlineDate, referenceDate: referenceDate,
     );
-
     await cancelSubscriptionReminders(sub.id);
     for (final reminder in reminders) {
       await _scheduleWithFallback(
         id: reminder.id, title: reminder.title, body: reminder.body,
-        scheduledDate: tz.TZDateTime.from(reminder.scheduledTime, tz.local),
-        payload: reminder.payload,
+        scheduledDate: tz.TZDateTime.from(reminder.scheduledTime, tz.local), payload: reminder.payload,
       );
     }
     await SubscriptionDueNotifier.notifyDueIfMissed(sub, showReceipt: showInstantReceipt, referenceDate: referenceDate);
@@ -124,14 +137,13 @@ class LocalNotificationService {
     for (final id in SubscriptionNotificationCalculator.getAllReminderIds(subscriptionId)) {
       try {
         await _plugin.cancel(id: id);
-      } catch (_) {}
+      } on Object catch (e, st) {
+        dev.log('cancel reminder $id failed: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
+      }
     }
   }
 
-  Future<void> syncAllSubscriptionReminders(
-    List<SubscriptionEntry> subscriptions, {
-    DateTime? referenceDate,
-  }) async {
+  Future<void> syncAllSubscriptionReminders(List<SubscriptionEntry> subscriptions, {DateTime? referenceDate}) async {
     for (final sub in subscriptions) {
       if (sub.isDeleted || sub.status != 'active') {
         await cancelSubscriptionReminders(sub.id);
@@ -141,16 +153,14 @@ class LocalNotificationService {
     }
   }
 
-  Future<void> showInstantReceipt({
-    required int id, required String title, required String body, String? payload, String category = 'bill',
-  }) async {
+  Future<void> showInstantReceipt({required int id, required String title, required String body, String? payload, String category = 'bill'}) async {
     if (!_isInitialized) await initialize();
     if (!_isInitialized) return;
     try {
-      await _plugin.show(id: id, title: title, body: body, notificationDetails: _createNotificationDetails(title: title, body: body), payload: payload);
+      await _plugin.show(id: id, title: title, body: body, notificationDetails: LocalNotificationConfig.createNotificationDetails(title: title, body: body), payload: payload);
       await InAppNotificationStorage.addNotification(title: title, body: body, category: category, payload: payload);
-    } catch (e) {
-      debugPrint('Failed to show instant notification: $e');
+    } on Object catch (e, st) {
+      dev.log('showInstantReceipt failed: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
     }
   }
 
@@ -164,23 +174,23 @@ class LocalNotificationService {
     return _scheduleWithFallback(id: 999999, title: resolvedTitle, body: resolvedBody, scheduledDate: scheduledDate);
   }
 
-  Future<bool> _scheduleWithFallback({
-    required int id, required String title, required String body, required tz.TZDateTime scheduledDate, String? payload,
-  }) async {
+  Future<bool> _scheduleWithFallback({required int id, required String title, required String body, required tz.TZDateTime scheduledDate, String? payload}) async {
     final canExact = await canScheduleExactAlarms();
     final mode = canExact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
-    final notifDetails = _createNotificationDetails(title: title, body: body);
+    final details = LocalNotificationConfig.createNotificationDetails(title: title, body: body);
     try {
-      await _plugin.zonedSchedule(id: id, title: title, body: body, scheduledDate: scheduledDate, notificationDetails: notifDetails, androidScheduleMode: mode, payload: payload);
+      await _plugin.zonedSchedule(id: id, title: title, body: body, scheduledDate: scheduledDate, notificationDetails: details, androidScheduleMode: mode, payload: payload);
       return true;
-    } catch (_) {
-      if (canExact) {
-        try {
-          await _plugin.zonedSchedule(id: id, title: title, body: body, scheduledDate: scheduledDate, notificationDetails: notifDetails, androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: payload);
-          return true;
-        } catch (_) {}
+    } on Object catch (e, st) {
+      dev.log('zonedSchedule($id) failed: ${e.runtimeType}', name: _logName, error: e, stackTrace: st);
+      if (!canExact) return false;
+      try {
+        await _plugin.zonedSchedule(id: id, title: title, body: body, scheduledDate: scheduledDate, notificationDetails: details, androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: payload);
+        return true;
+      } on Object catch (err, errSt) {
+        dev.log('inexact fallback($id) failed: ${err.runtimeType}', name: _logName, error: err, stackTrace: errSt);
+        return false;
       }
-      return false;
     }
   }
 }

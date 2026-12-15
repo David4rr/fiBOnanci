@@ -24,14 +24,14 @@ export 'inbox/spring_swipeable_card.dart';
 
 class PendingInboxModal {
   static Future<void> show(BuildContext context, {AppDatabase? database}) async {
-    final initialPending = await NotificationBridge.getPendingRawNotifications();
-    if (!context.mounted) return;
-
     AppDatabase? db = database;
     if (db == null) {
       final repo = context.read<FinanceBloc>().repository;
       if (repo is DriftFinanceRepository) db = repo.db;
     }
+
+    final initialPending = await NotificationBridge.getPendingRawNotifications(db: db);
+    if (!context.mounted) return;
 
     return showModalBottomSheet<void>(
       context: context,

@@ -53,6 +53,7 @@ class TransactionFormInputs extends StatelessWidget {
   final List<CategoryEntry> matchingCats;
   final ValueChanged<String?> onCategoryChanged;
   final TextEditingController notesController;
+  final Widget? splitSection;
   final VoidCallback onCancel, onSave;
 
   const TransactionFormInputs({
@@ -74,6 +75,7 @@ class TransactionFormInputs extends StatelessWidget {
     required this.matchingCats,
     required this.onCategoryChanged,
     required this.notesController,
+    this.splitSection,
     required this.onCancel,
     required this.onSave,
   });
@@ -117,6 +119,10 @@ class TransactionFormInputs extends StatelessWidget {
           ),
         const SizedBox(height: 12),
         AppTextField(controller: notesController, hintText: AppL10n.of(context).hintNotesOptional),
+        if (splitSection != null) ...[
+          const SizedBox(height: 10),
+          splitSection!,
+        ],
         const SizedBox(height: 24),
         TransactionActionFooter(onCancel: onCancel, onSave: onSave),
       ],

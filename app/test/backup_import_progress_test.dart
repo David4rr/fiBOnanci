@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:drift/native.dart';
+import 'package:fibonanci_app/presentation/modals/settings/settings_backup_helper.dart';
 import 'package:fibonanci_app/bloc/finance/finance_bloc.dart';
 import 'package:fibonanci_app/bloc/finance/finance_event.dart';
 import 'package:fibonanci_app/bloc/finance/finance_state.dart';
@@ -20,8 +22,12 @@ void main() {
     late AppDatabase db;
     late DriftFinanceRepository repo;
     late FinanceBloc bloc;
+    late Directory exportDir;
 
     setUp(() async {
+      exportDir = Directory.systemTemp.createTempSync('fibonanci_bkp_test_');
+      SettingsBackupHelper.candidateDirsOverride = () async => [exportDir];
+      SettingsBackupHelper.ioRunnerOverride = <T>(fn) async => fn();
       ProfilePreferencesStorage.resetForTest();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform, (MethodCall m) async => null,
@@ -33,19 +39,33 @@ void main() {
     });
 
     tearDown(() async {
+      SettingsBackupHelper.candidateDirsOverride = null;
+      SettingsBackupHelper.ioRunnerOverride = null;
+      if (exportDir.existsSync()) exportDir.deleteSync(recursive: true);
       await bloc.close();
       await db.close();
       ProfilePreferencesStorage.resetForTest();
     });
 
-    testWidgets('BackupExportModal shows progress stages then completes with summary', (tester) async {
+    testWidgets('BackupExportModal shows progress stages then completes with summary without clipboard leak', (tester) async {
+      var clipboardWritten = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (MethodCall m) async {
+          if (m.method == 'Clipboard.setData') clipboardWritten = true;
+          return null;
+        },
+      );
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: Builder(
-              builder: (ctx) => ElevatedButton(
-                onPressed: () => BackupExportModal.show(ctx, state: bloc.state),
-                child: const Text('Backup'),
+            body: BlocProvider.value(
+              value: bloc,
+              child: Builder(
+                builder: (ctx) => ElevatedButton(
+                  onPressed: () => BackupExportModal.show(ctx, state: bloc.state),
+                  child: const Text('Backup'),
+                ),
               ),
             ),
           ),
@@ -59,14 +79,17 @@ void main() {
       // Check progress header & steps
       expect(find.text('Menyimpan Cadangan JSON'), findsOneWidget);
       expect(find.text('Mengumpulkan Data Akun'), findsOneWidget);
-      expect(find.text('Mengemas & Menyalin Teks'), findsOneWidget);
+      expect(find.text('Mengemas Berkas Cadangan'), findsOneWidget);
       expect(find.text('Menulis Berkas Penyimpanan'), findsOneWidget);
 
-      // Advance through steps
-      for (int i = 0; i < 5; i++) {
+      // Advance through steps (yield real event loop for SQLite backup transaction under load)
+      for (int i = 0; i < 10; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
         await tester.pump(const Duration(milliseconds: 30));
       }
       await tester.pumpAndSettle();
+
+      expect(clipboardWritten, isFalse);
 
       // Completed view
       expect(find.text('Cadangan Berhasil Disimpan!'), findsOneWidget);
@@ -181,7 +204,8 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'kuncirahas1a');
       await tester.tap(find.text('Buka Kunci & Pulihkan'));
-      for (int i = 0; i < 10; i++) {
+      for (int i = 0; i < 12; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 15)));
         await tester.pump(const Duration(milliseconds: 30));
       }
       await tester.pumpAndSettle();

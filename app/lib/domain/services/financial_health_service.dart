@@ -9,8 +9,8 @@ export 'financial_health_models.dart';
 
 /// Pure Dart domain engine for comprehensive personal finance health diagnostics.
 class FinancialHealthService {
-  /// Evaluates financial health based on liquid assets, pockets, recurring bills,
-  /// cashflow trends, and safe-to-spend pacing.
+  /// Evaluates financial health using strictly active, non-deleted, finite entities
+  /// and real expense/income benchmarks (`0.0` / insufficient data when absent).
   static FinancialHealthReport evaluate({
     required List<WalletEntry> wallets,
     required List<PocketEntry> pockets,
@@ -20,16 +20,16 @@ class FinancialHealthService {
     DateTime? referenceDate,
     double? monthlyIncomeTarget,
   }) {
-    double totalLiquidAssets = 0.0;
-    for (final w in wallets) {
-      totalLiquidAssets += w.balance;
-    }
+    final activeWallets = wallets.where((w) => !w.isDeleted && w.balance.isFinite).toList();
+    final activePockets = pockets.where((p) => !p.isDeleted && p.currentAmount.isFinite && p.currentAmount >= 0).toList();
+    final activeSubs = subscriptions.where((s) => !s.isDeleted && s.status == 'active' && s.cost.isFinite && s.cost > 0).toList();
 
+    final totalLiquidAssets = activeWallets.fold<double>(0.0, (s, w) => s + w.balance);
     double totalPocketsAmount = 0.0;
     double emergencyAndRetirementPockets = 0.0;
     double dedicatedEmergencyPocketAmount = 0.0;
     bool hasEmergencyPocket = false;
-    for (final p in pockets) {
+    for (final p in activePockets) {
       totalPocketsAmount += p.currentAmount;
       if (p.type == 'emergency' || p.type == 'retirement' || p.type == 'savings') {
         emergencyAndRetirementPockets += p.currentAmount;
@@ -40,21 +40,17 @@ class FinancialHealthService {
       }
     }
 
-    double monthlyExpenseBenchmark = monthlyCashflow.expense;
-    if (monthlyExpenseBenchmark <= 0) {
-      double subSum = 0.0;
-      for (final s in subscriptions) {
-        subSum += s.cost;
-      }
-      monthlyExpenseBenchmark = subSum > 0 ? subSum : 1000000.0;
-    }
+    final safeExpense = (monthlyCashflow.expense.isFinite && monthlyCashflow.expense > 0) ? monthlyCashflow.expense : 0.0;
+    final safeIncome = (monthlyCashflow.income.isFinite && monthlyCashflow.income > 0) ? monthlyCashflow.income : 0.0;
+    final cleanCashflow = MonthlyCashflow(income: safeIncome, expense: safeExpense);
 
-    double monthlyIncomeBenchmark = monthlyCashflow.income;
-    if (monthlyIncomeBenchmark <= 0) {
-      monthlyIncomeBenchmark = (monthlyIncomeTarget != null && monthlyIncomeTarget > 0)
-          ? monthlyIncomeTarget
-          : (monthlyExpenseBenchmark > 0 ? monthlyExpenseBenchmark : 1000000.0);
-    }
+    final activeSubSum = activeSubs.fold<double>(0.0, (s, sub) => s + sub.cost);
+    final monthlyExpenseBenchmark = safeExpense > 0 ? safeExpense : activeSubSum;
+    final monthlyIncomeBenchmark = safeIncome > 0
+        ? safeIncome
+        : ((monthlyIncomeTarget != null && monthlyIncomeTarget.isFinite && monthlyIncomeTarget > 0)
+            ? monthlyIncomeTarget
+            : 0.0);
 
     final emergencyPillar = FinancialHealthPillarBuilder.buildEmergencyPillar(
       totalLiquidAssets: totalLiquidAssets,
@@ -63,27 +59,21 @@ class FinancialHealthService {
       dedicatedEmergencyPocketAmount: dedicatedEmergencyPocketAmount,
       hasEmergencyPocket: hasEmergencyPocket,
     );
-
     final commitmentPillar = FinancialHealthPillarBuilder.buildCommitmentPillar(
-      subscriptions: subscriptions,
+      subscriptions: activeSubs,
       monthlyIncomeBenchmark: monthlyIncomeBenchmark,
     );
-
     final savingsPillar = FinancialHealthPillarBuilder.buildSavingsPillar(
-      monthlyCashflow: monthlyCashflow,
+      monthlyCashflow: cleanCashflow,
       monthlyIncomeBenchmark: monthlyIncomeBenchmark,
     );
+    final pacingPillar = FinancialHealthPillarBuilder.buildPacingPillar(safeToSpend: safeToSpend);
 
-    final pacingPillar = FinancialHealthPillarBuilder.buildPacingPillar(
-      safeToSpend: safeToSpend,
-    );
-
-    final double weightedScore = (0.30 * emergencyPillar.score) +
+    final weightedScore = (0.30 * emergencyPillar.score) +
         (0.25 * commitmentPillar.score) +
         (0.25 * savingsPillar.score) +
         (0.20 * pacingPillar.score);
-
-    final int overallScore = weightedScore.round().clamp(0, 100);
+    final overallScore = weightedScore.isFinite ? weightedScore.round().clamp(0, 100) : 0;
 
     final HealthTier tier;
     if (overallScore >= 85) {
@@ -96,31 +86,30 @@ class FinancialHealthService {
       tier = HealthTier.deficit;
     }
 
-    final double runwayMonths = monthlyExpenseBenchmark > 0
-        ? ((totalLiquidAssets + emergencyAndRetirementPockets) / monthlyExpenseBenchmark)
-        : 0.0;
-    final double totalRecurringBills = commitmentPillar.currentNominal ?? 0.0;
-    final double commitmentRatio = monthlyIncomeBenchmark > 0
-        ? (totalRecurringBills / monthlyIncomeBenchmark) * 100.0
-        : 0.0;
-    final double netSavings = savingsPillar.currentNominal ?? 0.0;
-    final double savingsMarginPercent = monthlyIncomeBenchmark > 0
-        ? (netSavings / monthlyIncomeBenchmark) * 100.0
-        : 0.0;
+    final effectiveEmergencyBuffer = hasEmergencyPocket
+        ? dedicatedEmergencyPocketAmount
+        : (totalLiquidAssets + emergencyAndRetirementPockets);
+    final runwayMonths = monthlyExpenseBenchmark > 0 ? (effectiveEmergencyBuffer / monthlyExpenseBenchmark) : 0.0;
+    final totalRecurringBills = commitmentPillar.currentNominal ?? 0.0;
+    final commitmentRatio = monthlyIncomeBenchmark > 0 ? (totalRecurringBills / monthlyIncomeBenchmark) * 100.0 : 0.0;
+    final netSavings = savingsPillar.currentNominal ?? 0.0;
+    final savingsMarginPercent = monthlyIncomeBenchmark > 0 ? (netSavings / monthlyIncomeBenchmark) * 100.0 : 0.0;
 
     final recs = FinancialHealthRecommendations.generate(
       runwayMonths: runwayMonths,
       commitmentRatio: commitmentRatio,
       savingsMarginPercent: savingsMarginPercent,
+      hasExpenseBenchmark: monthlyExpenseBenchmark > 0,
+      hasIncomeBenchmark: monthlyIncomeBenchmark > 0,
       safeToSpend: safeToSpend,
-      pockets: pockets,
+      pockets: activePockets,
       totalLiquidAssets: totalLiquidAssets,
       targetEmergency3Months: monthlyExpenseBenchmark * 3,
-      currentEmergencyBuffer: totalLiquidAssets + emergencyAndRetirementPockets,
+      currentEmergencyBuffer: effectiveEmergencyBuffer,
       totalRecurringBills: totalRecurringBills,
-      maxIdealBills: monthlyIncomeBenchmark * 0.30,
+      maxIdealBills: monthlyIncomeBenchmark * (FinancialHealthPillarBuilder.idealCommitmentMaxPct / 100.0),
       netSavings: netSavings,
-      targetSavings: monthlyIncomeBenchmark * 0.20,
+      targetSavings: monthlyIncomeBenchmark * (FinancialHealthPillarBuilder.idealSavingsMinPct / 100.0),
       hasEmergencyPocket: hasEmergencyPocket,
     );
 

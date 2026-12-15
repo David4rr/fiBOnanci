@@ -52,9 +52,7 @@ class _TransactionDetailModalState extends State<TransactionDetailModal> {
   late String _categoryId;
   String? _destinationWalletId;
 
-  bool get _isPocketTx =>
-      (widget.transaction.externalRef?.startsWith('pocket_') ?? false) ||
-      (widget.transaction.notes?.contains('Kantong ') ?? false);
+  bool get _isPocketTx => widget.transaction.externalRef?.startsWith('pocket_') ?? false;
   @override
   void initState() {
     super.initState();

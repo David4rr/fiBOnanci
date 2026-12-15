@@ -66,13 +66,6 @@ class DailyPaceModal {
                           ? AppColors.neoCyan.withValues(alpha: 0.12)
                           : AppColors.neoCoral.withValues(alpha: 0.12)),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: hasNoExpense
-                        ? AppColors.neoMint.withValues(alpha: 0.25)
-                        : (isUnderBudget
-                            ? AppColors.neoCyan.withValues(alpha: 0.25)
-                            : AppColors.neoCoral.withValues(alpha: 0.25)),
-                  ),
                 ),
                 child: Row(
                   children: [
@@ -107,20 +100,23 @@ class DailyPaceModal {
               ),
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: AppColors.canvasInputSearch, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: AppColors.surfaceSubtle, borderRadius: BorderRadius.circular(16)),
                 child: Column(
                   children: [
                     buildCalcRow(AppL10n.of(ctx).dailyPaceRemainingDays, AppL10n.of(ctx).dailyPaceDaysCount(metrics.daysRemainingInMonth), AppColors.textWhite),
-                    Divider(color: AppColors.canvasBorder),
+                    const SizedBox(height: 6),
                     buildCalcRow(AppL10n.of(ctx).dailyPaceSafeLimit, currencyFormatter.format(metrics.safeToSpendDaily), AppColors.neoCyan, isBold: true),
-                    Divider(color: AppColors.canvasBorder),
+                    const SizedBox(height: 6),
                     buildCalcRow(
                       AppL10n.of(ctx).dailyPaceTodayExpense,
                       currencyFormatter.format(todayExpense),
                       hasNoExpense ? AppColors.textMuted : (isUnderBudget ? AppColors.textIncome : AppColors.neoCoral),
                     ),
                     if (todayExpense > 0) ...[
-                      const SizedBox(height: 4),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Container(height: 0.6, color: AppColors.dividerSubtle),
+                      ),
                       buildCalcRow(
                         isUnderBudget ? AppL10n.of(ctx).dailyPaceRemainingQuota : AppL10n.of(ctx).dailyPaceOverQuota,
                         currencyFormatter.format(remaining.abs()),

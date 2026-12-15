@@ -20,6 +20,7 @@ class InboxNotificationCard extends StatelessWidget {
   final int currentIndex;
   final int totalCount;
   final bool isTopCard;
+  final bool isDraft;
 
   const InboxNotificationCard({
     super.key,
@@ -36,12 +37,20 @@ class InboxNotificationCard extends StatelessWidget {
     this.currentIndex = 0,
     this.totalCount = 1,
     this.isTopCard = true,
+    this.isDraft = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isIncome = type == 'income';
+    final isTransfer = type == 'transfer';
     final formattedAmount = AppCurrency.of(context).format(amount);
+    final amountLabel = isTransfer ? formattedAmount : (isIncome ? '+$formattedAmount' : '-$formattedAmount');
+    final amountColor = isTransfer
+        ? AppColors.textAccent
+        : (isIncome ? AppColors.textIncome : AppColors.neoCoral);
+    final tagSuffix = isDraft ? ' • DRAFT' : (isTransfer ? ' • TRANSFER' : '');
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.canvasCardSurface,
@@ -53,9 +62,9 @@ class InboxNotificationCard extends StatelessWidget {
         boxShadow: isTopCard
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: AppColors.isDark ? 0.45 : 0.08),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  color: Colors.black.withValues(alpha: AppColors.isDark ? 0.28 : 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
                 ),
               ]
             : null,
@@ -69,12 +78,14 @@ class InboxNotificationCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  bankLabel.toUpperCase(),
+                  '${bankLabel.toUpperCase()}$tagSuffix',
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.8,
-                    color: isIncome ? AppColors.textIncome : AppColors.textSubtle,
+                    color: isTransfer
+                        ? AppColors.textAccent
+                        : (isIncome ? AppColors.textIncome : AppColors.textSubtle),
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -103,7 +114,7 @@ class InboxNotificationCard extends StatelessWidget {
                 if (amount > 0)
                   Flexible(
                     child: Text(
-                      isIncome ? '+$formattedAmount' : '-$formattedAmount',
+                      amountLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.plusJakartaSans(
@@ -111,46 +122,32 @@ class InboxNotificationCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
                         fontFeatures: const [FontFeature.tabularFigures()],
-                        color: isIncome ? AppColors.textIncome : AppColors.neoCoral,
+                        color: amountColor,
                       ),
                     ),
                   ),
                 if (isTopCard && onEdit != null) ...[
                   const SizedBox(width: 6),
-                  Icon(
-                    Icons.edit_outlined,
-                    size: 14,
-                    color: isIncome ? AppColors.textIncome.withValues(alpha: 0.6) : AppColors.neoCoral.withValues(alpha: 0.6),
-                  ),
+                  Icon(Icons.edit_outlined, size: 14, color: amountColor.withValues(alpha: 0.6)),
                 ],
               ],
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            counterparty.isNotEmpty ? counterparty : (isIncome ? AppL10n.of(context).txTypeIncome : AppL10n.of(context).txTypeExpense),
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSubtle,
-            ),
+            counterparty.isNotEmpty
+                ? counterparty
+                : (isIncome ? AppL10n.of(context).txTypeIncome : AppL10n.of(context).txTypeExpense),
+            style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.textSubtle),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 14),
-          Container(
-            height: 0.5,
-            color: AppColors.dividerSubtle,
-          ),
           const SizedBox(height: 12),
+          Container(height: 0.5, color: AppColors.dividerSubtle),
+          const SizedBox(height: 10),
           Text(
             text,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w400,
-              color: AppColors.textMuted,
-              height: 1.4,
-            ),
+            style: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w400, color: AppColors.textMuted, height: 1.4),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),

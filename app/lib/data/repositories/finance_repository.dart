@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart' as drift;
 import 'package:uuid/uuid.dart';
+import '../../domain/services/pocket_ledger_matcher.dart';
+import '../../domain/services/split_bill_service.dart';
 import '../database/app_database.dart';
 import '../../core/native_bridge/notification_bridge.dart';
 import 'i_finance_repository.dart';
@@ -12,6 +14,7 @@ part 'drift/drift_wallet_repository.dart';
 part 'drift/drift_subscription_repository.dart';
 part 'drift/drift_pocket_repository.dart';
 part 'drift/drift_profile_repository.dart';
+part 'drift/drift_receivable_repository.dart';
 
 class DriftFinanceRepository extends DriftRepoBase
     with
@@ -19,7 +22,8 @@ class DriftFinanceRepository extends DriftRepoBase
         DriftWalletRepository,
         DriftSubscriptionRepository,
         DriftPocketRepository,
-        DriftProfileRepository
+        DriftProfileRepository,
+        DriftReceivableRepository
     implements FinanceRepository {
   @override
   final AppDatabase db;

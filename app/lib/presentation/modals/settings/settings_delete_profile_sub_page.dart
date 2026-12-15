@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../../core/services/runtime_env.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -35,7 +35,7 @@ class _SettingsDeleteProfileSubPageState extends State<SettingsDeleteProfileSubP
   void initState() {
     super.initState();
     _lottieCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000));
-    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!RuntimeEnv.isFlutterTest) {
       _lottieCtrl.repeat(min: 0.0, max: _idleEnd, reverse: true, period: const Duration(milliseconds: 1600));
     }
   }

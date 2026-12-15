@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../bloc/finance/finance_state.dart';
 import '../../../core/formatters/app_currency.dart';
+import '../../../core/storage/voice_ai_settings_storage.dart';
 import '../../../data/database/app_database.dart';
 import '../../../domain/services/financial_report_service.dart';
 import '../../../core/l10n/category_localizer.dart';
@@ -9,9 +11,11 @@ import '../../screens/expense_history_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
 import 'category_donut_chart.dart';
+import 'financial_ai_advisor_sheet.dart';
 import 'financial_report_category_grid.dart';
 
 class FinancialReportSummaryCard extends StatefulWidget {
+  final FinanceState? financeState;
   final FinancialReportData data;
   final ReportFlowType flowType;
   final List<TransactionEntry> allTransactions;
@@ -20,6 +24,7 @@ class FinancialReportSummaryCard extends StatefulWidget {
 
   const FinancialReportSummaryCard({
     super.key,
+    this.financeState,
     required this.data,
     required this.flowType,
     required this.allTransactions,
@@ -88,10 +93,11 @@ class _FinancialReportSummaryCardState extends State<FinancialReportSummaryCard>
       ReportFlowType.all => data.netCashflow,
     };
 
+    final rateLabel = data.savingsRatePercent != null ? '${data.savingsRatePercent!.toStringAsFixed(0)}%' : '—';
     final String centerSublabel = switch (widget.flowType) {
       ReportFlowType.expense => l10n.reportTransactionsCount(data.totalTxCount),
-      ReportFlowType.income => '${data.savingsRate.toStringAsFixed(0)}%',
-      ReportFlowType.all => '${data.savingsRate.toStringAsFixed(0)}%',
+      ReportFlowType.income => rateLabel,
+      ReportFlowType.all => rateLabel,
     };
 
     return Column(
@@ -132,24 +138,50 @@ class _FinancialReportSummaryCardState extends State<FinancialReportSummaryCard>
         ),
         const SizedBox(height: 22),
         Center(
-          child: OutlinedButton(
-            key: const Key('report_history_button'),
-            onPressed: () => ExpenseHistoryScreen.show(
-              context,
-              allTransactions: widget.allTransactions,
-              wallets: widget.wallets,
-              initialDateRange: widget.periodRange,
-            ),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textWhite,
-              side: BorderSide(color: AppColors.borderSubtle, width: 1.2),
-              shape: const StadiumBorder(),
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 10),
-            ),
-            child: Text(
-              l10n.historyButton,
-              style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textWhite),
-            ),
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              OutlinedButton(
+                key: const Key('report_history_button'),
+                onPressed: () => ExpenseHistoryScreen.show(
+                  context,
+                  allTransactions: widget.allTransactions,
+                  wallets: widget.wallets,
+                  initialDateRange: widget.periodRange,
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textWhite,
+                  side: BorderSide(color: AppColors.borderSubtle, width: 1.2),
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                ),
+                child: Text(
+                  l10n.historyButton,
+                  style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textWhite),
+                ),
+              ),
+              if (VoiceAiSettingsStorage.isActive && widget.financeState != null)
+                OutlinedButton.icon(
+                  key: const Key('report_ask_ai_button'),
+                  onPressed: () => FinancialAiAdvisorSheet.show(
+                    context,
+                    state: widget.financeState!,
+                    report: data,
+                  ),
+                  icon: Icon(Icons.auto_awesome_rounded, size: 16, color: AppColors.textAccent),
+                  label: Text(
+                    l10n.reportAskAiBtn,
+                    style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textAccent),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: AppColors.textAccent.withValues(alpha: 0.45), width: 1.2),
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  ),
+                ),
+            ],
           ),
         ),
       ],

@@ -19,6 +19,7 @@ void main() {
       amount: 100000.0,
       type: 'transfer',
       notes: 'Setoran ke Kantong Tabungan',
+      externalRef: 'pocket_in_p1',
       transactionDate: now.subtract(const Duration(days: 2)),
       source: 'manual',
       createdAt: now,
@@ -92,6 +93,7 @@ void main() {
       amount: 250000.0,
       type: 'transfer',
       notes: 'Setoran ke Kantong Tabungan',
+      externalRef: 'pocket_in_p1',
       transactionDate: now,
       source: 'manual',
       createdAt: now,
@@ -116,6 +118,6 @@ void main() {
     // Verify the new balance and positive upward trend
     expect(find.text('Rp 250.000'), findsOneWidget);
     expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
-    expect(find.textContaining('+100.0%'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
   });
 }

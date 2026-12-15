@@ -24,13 +24,23 @@ class FinancialHealthTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final r = FinancialHealthL10n.localize(context, report);
+    final pillars = [r.emergencyRunway, r.fixedCommitment, r.savingsMargin, r.spendPacing];
+    final seen = <String>{};
+    final mergedRecommendations = <String>[
+      for (final p in pillars)
+        if (p.allocationRecommendation != null && p.allocationRecommendation!.trim().isNotEmpty && seen.add(p.allocationRecommendation!.trim()))
+          p.allocationRecommendation!.trim(),
+      for (final rec in r.recommendations)
+        if (rec.trim().isNotEmpty && seen.add(rec.trim())) rec.trim(),
+    ];
+
     return ListView(
       controller: scrollController,
       physics: const BouncingScrollPhysics(),
       padding: padding ?? const EdgeInsets.fromLTRB(24, 12, 24, 40),
       children: [
         FinancialHealthScoreCard(report: r),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
         Text(
           l10n.healthFourPillars,
           style: GoogleFonts.plusJakartaSans(
@@ -41,13 +51,12 @@ class FinancialHealthTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        FinancialHealthPillarCard(metric: r.emergencyRunway),
-        FinancialHealthPillarCard(metric: r.fixedCommitment),
-        FinancialHealthPillarCard(metric: r.savingsMargin),
-        FinancialHealthPillarCard(metric: r.spendPacing),
-        const SizedBox(height: 24),
+        for (final p in pillars) FinancialHealthPillarCard(metric: p),
+        const SizedBox(height: 20),
+        Container(height: 1, color: AppColors.surfaceSubtle),
+        const SizedBox(height: 20),
         FinancialHealthRecommendationsSection(
-          recommendations: r.recommendations,
+          recommendations: mergedRecommendations,
         ),
       ],
     );

@@ -1,5 +1,4 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../core/services/runtime_env.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
@@ -8,7 +7,6 @@ import '../../theme/app_colors.dart';
 import 'confetti_overlay.dart';
 import 'onboarding_celebration_card.dart';
 
-bool get _isFlutterTest => !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
 class OnboardingStepCelebration extends StatefulWidget {
   final String fullName;
@@ -81,7 +79,7 @@ class _OnboardingStepCelebrationState extends State<OnboardingStepCelebration>
             child: Lottie.asset(
               'assets/lottie/onb_ready.json',
               height: 156,
-              animate: !_isFlutterTest,
+              animate: !RuntimeEnv.isFlutterTest,
               repeat: true,
               fit: BoxFit.contain,
               errorBuilder: (_, _, _) => const Icon(

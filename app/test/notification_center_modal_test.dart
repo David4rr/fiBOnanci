@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -9,25 +8,17 @@ import 'package:fibonanci_app/presentation/theme/app_theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  late Directory tempDir;
-  late File testFile;
 
   setUpAll(() async {
     await initializeDateFormatting('id_ID', null);
   });
 
   setUp(() async {
-    tempDir = await Directory.systemTemp.createTemp('inbox_tab_test_');
-    testFile = File('${tempDir.path}/test_inbox_notifications.json');
     InAppNotificationStorage.resetForTest();
-    InAppNotificationStorage.setStorageFile(testFile);
   });
 
   tearDown(() async {
     InAppNotificationStorage.resetForTest();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
   });
 
   Widget createTestWidget({List<Map<String, dynamic>> pending = const []}) {

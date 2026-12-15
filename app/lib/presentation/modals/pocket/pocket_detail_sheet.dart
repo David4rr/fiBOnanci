@@ -5,8 +5,10 @@ import '../../../bloc/finance/finance_state.dart';
 import '../../../core/formatters/app_currency.dart';
 import '../../../core/l10n/locale_notifier.dart';
 import '../../../data/database/app_database.dart';
+import '../../../domain/services/pocket_ledger_matcher.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
+import '../../widgets/common/transaction_window_loader.dart';
 import '../../widgets/pocket_card_theme.dart';
 import '../../widgets/transaction_detail_modal.dart';
 import 'pocket_detail_tab.dart';
@@ -28,7 +30,7 @@ class _PocketDetailSheetState extends State<PocketDetailSheet> {
   late final PageController _pageController;
   late int _currentTab, _subTab;
   late bool _isDeposit;
-  TransactionEntry? _selectedTransaction;
+  String? _selectedTransactionId;
   @override
   void initState() {
     super.initState();
@@ -48,7 +50,7 @@ class _PocketDetailSheetState extends State<PocketDetailSheet> {
 
   void _goToEditTx(TransactionEntry tx) {
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() { _selectedTransaction = tx; _subTab = 2; _currentTab = 2; });
+    setState(() { _selectedTransactionId = tx.id; _subTab = 2; _currentTab = 2; });
     SmoothPageView.animateTo(_pageController, 1);
   }
 
@@ -64,7 +66,7 @@ class _PocketDetailSheetState extends State<PocketDetailSheet> {
     return latestPocket.name;
   }
 
-  String _getSubtitle(PocketEntry latestPocket) {
+  String _getSubtitle(PocketEntry latestPocket, TransactionEntry? selectedTx) {
     final l10n = AppL10n.of(context);
     if (_currentTab == 1) {
       return _isDeposit
@@ -72,7 +74,7 @@ class _PocketDetailSheetState extends State<PocketDetailSheet> {
           : l10n.pocketWithdrawSheetSub(latestPocket.name);
     }
     if (_currentTab == 2) {
-      final notes = _selectedTransaction?.notes?.trim();
+      final notes = selectedTx?.notes?.trim();
       return notes != null && notes.isNotEmpty ? notes : l10n.txEditSubDefault;
     }
     final target = latestPocket.targetAmount;
@@ -91,22 +93,19 @@ class _PocketDetailSheetState extends State<PocketDetailSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<FinanceBloc, FinanceState>(
-      builder: (context, state) {
-        final latestPocket = state.pockets.firstWhere((p) => p.id == widget.pocket.id, orElse: () => widget.pocket);
-        final pocketIdx = state.pockets.indexWhere((p) => p.id == latestPocket.id);
-        final themeConfig = PocketCardThemeConfig.resolve(latestPocket, pocketIdx >= 0 ? pocketIdx : 0, allPockets: state.pockets);
-        final pocketColor = themeConfig.backgroundColor;
-        final pocketTxs = state.transactions.where((tx) {
-          if (tx.externalRef == 'pocket_${latestPocket.id}' || tx.externalRef == 'pocket_close_${latestPocket.id}') return true;
-          if (tx.externalRef != null && tx.externalRef!.startsWith('pocket_')) return false;
-          final n = (tx.notes ?? '').toLowerCase();
-          final nameLower = latestPocket.name.toLowerCase();
-          return n.contains(nameLower);
-        }).toList();
-
-        final canPop = _currentTab == 0 || (widget.initialTab == 1 && _currentTab == 1);
-        return PopScope(
+    return BlocBuilder<FinanceBloc, FinanceState>(builder: (context, state) {
+      final latestPocket = state.pockets.firstWhere((p) => p.id == widget.pocket.id, orElse: () => widget.pocket);
+      final pocketIdx = state.pockets.indexWhere((p) => p.id == latestPocket.id);
+      final themeConfig = PocketCardThemeConfig.resolve(latestPocket, pocketIdx >= 0 ? pocketIdx : 0, allPockets: state.pockets);
+      final pocketColor = themeConfig.backgroundColor;
+      final fallbackPocketTxs = state.transactions.where((tx) => PocketLedgerMatcher.matchesPocket(tx, latestPocket.id)).toList();
+      return ScopedTransactionsLoader(
+        state: state, scopeKey: 'pocket_${latestPocket.id}', initialTransactions: fallbackPocketTxs,
+        loader: (ctx) => TransactionWindowLoader.loadPocket(ctx, latestPocket.id),
+        builder: (ctx, pocketTxs) {
+          final selectedTx = _selectedTransactionId == null ? null : (pocketTxs.where((t) => t.id == _selectedTransactionId && !t.isDeleted).firstOrNull ?? state.transactions.where((t) => t.id == _selectedTransactionId && !t.isDeleted).firstOrNull);
+          final canPop = _currentTab == 0 || (widget.initialTab == 1 && _currentTab == 1);
+          return PopScope(
           canPop: canPop,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) _goToDetails();
@@ -141,7 +140,7 @@ class _PocketDetailSheetState extends State<PocketDetailSheet> {
                         ModalHeader(
                           padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                           title: _getTitle(latestPocket),
-                          subtitle: _getSubtitle(latestPocket),
+                          subtitle: _getSubtitle(latestPocket, selectedTx),
                           closeIcon: _closeIcon,
                           onClose: _handleClose,
                         ),
@@ -154,33 +153,34 @@ class _PocketDetailSheetState extends State<PocketDetailSheet> {
                       children: [
                         PocketDetailTab(
                           pocket: latestPocket,
-                            pocketColor: pocketColor,
-                            themeConfig: themeConfig,
-                            transactions: pocketTxs,
-                            wallets: state.wallets,
-                            currencyFormatter: AppCurrency.forCode(state.profile.currency),
-                            onDeposit: () => _goToTransfer(isDeposit: true),
-                            onWithdraw: () => _goToTransfer(isDeposit: false),
-                            onEditTransaction: _goToEditTx,
+                          pocketColor: pocketColor,
+                          themeConfig: themeConfig,
+                          transactions: pocketTxs,
+                          wallets: state.wallets,
+                          currencyFormatter: AppCurrency.forCode(state.profile.currency),
+                          scrollController: scrollController,
+                          onDeposit: () => _goToTransfer(isDeposit: true),
+                          onWithdraw: () => _goToTransfer(isDeposit: false),
+                          onEditTransaction: _goToEditTx,
                         ),
-                        (_subTab == 2 && _selectedTransaction != null)
+                        (_subTab == 2 && selectedTx != null)
                             ? TransactionDetailModal(
-                                  key: ValueKey(_selectedTransaction!.id),
-                                  transaction: _selectedTransaction!,
-                                  isInline: true,
-                                  onClose: _goToDetails,
-                                  onSaved: _goToDetails,
-                                  onDeleted: _goToDetails,
-                                )
-                              : SingleChildScrollView(
-                                  padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.of(context).viewInsets.bottom),
-                                  child: PocketTransferForm(
-                                    key: ValueKey('transfer_${_isDeposit}_${latestPocket.id}'),
-                                    pocket: latestPocket,
-                                    isDeposit: _isDeposit,
-                                    onSuccess: _handleClose,
-                                    onCancel: _handleClose,
-                                  ),
+                                key: ValueKey(selectedTx.id),
+                                transaction: selectedTx,
+                                isInline: true,
+                                onClose: _goToDetails,
+                                onSaved: _goToDetails,
+                                onDeleted: _goToDetails,
+                              )
+                            : SingleChildScrollView(
+                                controller: scrollController,
+                                padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.of(context).viewInsets.bottom),
+                                child: PocketTransferForm(
+                                  key: ValueKey('transfer_${_isDeposit}_${latestPocket.id}'),
+                                  pocket: latestPocket,
+                                  isDeposit: _isDeposit,
+                                  onSuccess: _handleClose,
+                                ),
                               ),
                       ],
                     ),
@@ -189,6 +189,8 @@ class _PocketDetailSheetState extends State<PocketDetailSheet> {
               );
             },
           ),
+        );
+          },
         );
       },
     );

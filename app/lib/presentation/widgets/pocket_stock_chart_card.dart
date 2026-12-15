@@ -119,7 +119,7 @@ class _PocketStockChartCardState extends State<PocketStockChartCard> with Single
     final fmt = AppCurrency.of(context);
     final String deltaSign = delta >= 0 ? '+' : '';
     final String deltaFormatted = '$deltaSign${fmt.format(delta)}';
-    final String pctFormatted = '$deltaSign${pct.toStringAsFixed(1)}%';
+    final String pctFormatted = pct != null ? '$deltaSign${pct.toStringAsFixed(1)}%' : '—';
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       decoration: BoxDecoration(

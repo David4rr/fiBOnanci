@@ -1,8 +1,10 @@
+import 'dart:developer' as dev;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_notifier.dart';
+import '../../../core/native_bridge/security_bridge.dart';
 import '../../../core/storage/voice_ai_settings_storage.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
@@ -39,6 +41,26 @@ class _SettingsVoiceAiSubPageState extends State<SettingsVoiceAiSubPage> {
     super.dispose();
   }
 
+  Future<bool> _persist({required bool enabled, required String mode, String? apiKey, String? localModelPath}) async {
+    try {
+      await VoiceAiSettingsStorage.save(enabled: enabled, mode: mode, apiKey: apiKey, localModelPath: localModelPath);
+      return true;
+    } on SecurityVaultException catch (e, st) {
+      dev.log('Voice AI vault error: ${e.code}', name: 'fibonanci.ui.voice_ai', error: e, stackTrace: st);
+    } on Object catch (e, st) {
+      dev.log('Voice AI save failed: ${e.runtimeType}', name: 'fibonanci.ui.voice_ai', error: e, stackTrace: st);
+    }
+    if (mounted) {
+      final isEn = AppL10n.of(context).localeName.startsWith('en');
+      AppSnackBar.showWarning(
+        context,
+        isEn ? 'Unable to save settings' : 'Gagal menyimpan pengaturan',
+        message: isEn ? 'Secure storage or model path validation failed.' : 'Penyimpanan terenkripsi atau validasi model gagal.',
+      );
+    }
+    return false;
+  }
+
   Future<void> _saveConfig() async {
     final l10n = AppL10n.of(context);
     final key = _apiKeyCtrl.text.trim();
@@ -46,19 +68,17 @@ class _SettingsVoiceAiSubPageState extends State<SettingsVoiceAiSubPage> {
       AppSnackBar.showWarning(context, l10n.settingsVoiceAiErrKeyTitle, message: l10n.settingsVoiceAiErrKeyMsg);
       return;
     }
-    if (_enabled && _mode == 'local' && (_localModelPath.isEmpty || !File(_localModelPath).existsSync())) {
+    if (_enabled && _mode == 'local' && (_localModelPath.isEmpty || !await File(_localModelPath).exists())) {
+      if (!mounted) return;
       AppSnackBar.showWarning(context, l10n.settingsVoiceAiErrModelTitle, message: l10n.settingsVoiceAiErrModelMsg);
       return;
     }
+    if (!mounted) return;
     setState(() => _saving = true);
-    await VoiceAiSettingsStorage.save(
-      enabled: _enabled,
-      mode: _mode,
-      apiKey: key,
-      localModelPath: _localModelPath,
-    );
+    final saved = await _persist(enabled: _enabled, mode: _mode, apiKey: key, localModelPath: _localModelPath);
     if (!mounted) return;
     setState(() => _saving = false);
+    if (!saved) return;
     AppSnackBar.showSuccess(
       context,
       _enabled ? l10n.settingsVoiceAiSavedActive : l10n.settingsVoiceAiSavedOff,
@@ -81,7 +101,7 @@ class _SettingsVoiceAiSubPageState extends State<SettingsVoiceAiSubPage> {
           value: _enabled,
           onChanged: (v) async {
             setState(() => _enabled = v);
-            if (!v) await VoiceAiSettingsStorage.save(enabled: false, mode: _mode);
+            if (!v) await _persist(enabled: false, mode: _mode);
           },
         ),
         const SizedBox(height: 12),
@@ -97,13 +117,9 @@ class _SettingsVoiceAiSubPageState extends State<SettingsVoiceAiSubPage> {
           SettingsVoiceAiLocalSection(
             modelPath: _localModelPath,
             onModelPathChanged: (path) async {
-              setState(() => _localModelPath = path);
-              await VoiceAiSettingsStorage.save(
-                enabled: path.isNotEmpty ? true : _enabled,
-                mode: 'local',
-                localModelPath: path,
-              );
-              if (path.isNotEmpty && mounted) setState(() => _enabled = true);
+              final nextEnabled = path.isNotEmpty ? true : _enabled;
+              final saved = await _persist(enabled: nextEnabled, mode: 'local', localModelPath: path);
+              if (saved && mounted) setState(() { _localModelPath = path; _enabled = nextEnabled; });
             },
           )
         else ...[

@@ -48,7 +48,6 @@ class PocketTransferDialog {
                     pocket: pocket,
                     isDeposit: isDeposit,
                     onSuccess: () => Navigator.of(sheetCtx).pop(),
-                    onCancel: () => Navigator.of(sheetCtx).pop(),
                   ),
                 ],
               ),

@@ -167,8 +167,10 @@ void main() {
       await (db.delete(db.wallets)).go();
       final repo = DriftFinanceRepository(db);
       final bloc = FinanceBloc(repository: repo);
-      addTearDown(bloc.close);
-      addTearDown(db.close);
+      addTearDown(() async {
+        await bloc.close();
+        await db.close();
+      });
 
       bloc.add(const LoadFinanceData());
       await expectLater(
@@ -209,8 +211,10 @@ void main() {
       await (db.delete(db.wallets)).go();
       final repo = DriftFinanceRepository(db);
       final bloc = FinanceBloc(repository: repo);
-      addTearDown(bloc.close);
-      addTearDown(db.close);
+      addTearDown(() async {
+        await bloc.close();
+        await db.close();
+      });
 
       bloc.add(const LoadFinanceData());
       await expectLater(
@@ -243,8 +247,10 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       final repo = DriftFinanceRepository(db);
       final bloc = FinanceBloc(repository: repo);
-      addTearDown(bloc.close);
-      addTearDown(db.close);
+      addTearDown(() async {
+        await bloc.close();
+        await db.close();
+      });
 
       bloc.add(const LoadFinanceData());
       await expectLater(

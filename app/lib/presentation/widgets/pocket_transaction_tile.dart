@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/l10n/locale_notifier.dart';
 import '../../data/database/app_database.dart';
+import '../../domain/services/pocket_ledger_matcher.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import 'transaction_detail_modal.dart';
@@ -24,8 +25,7 @@ class PocketTransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final n = (transaction.notes ?? '').toLowerCase();
-    final isDeposit = n.contains('setoran') || transaction.type == 'transfer';
+    final isDeposit = PocketLedgerMatcher.isDeposit(transaction);
     final themeColor = isDeposit
         ? (AppColors.isDark ? AppColors.textIncome : AppColors.textAccent)
         : (AppColors.isDark ? AppColors.neoCoral : AppColors.statusDeficit);

@@ -171,12 +171,12 @@ class _ProfileModalState extends State<ProfileModal> {
                           physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
                           children: [
                               ProfileCardCarousel(
-                                profiles: profiles, currentProfileId: profile.id, walletCount: state.wallets.length, txCount: state.transactions.length,
+                                profiles: profiles, currentProfileId: profile.id, walletCount: state.wallets.length, txCount: state.totalTransactionCount,
                                 onEditProfile: () => _goToTab(1, profile), onNewProfile: () => OnboardingSubmit.openNewProfile(context),
                                 onHealthDetails: () => _goToTab(2), onFinancialReport: () => _goToTab(3), onSettings: () => _goToTab(4),
                               ),
                               const SizedBox(height: 16),
-                              ProfileGeneralDataCard(profile: profile, walletCount: state.wallets.length, txCount: state.transactions.length),
+                              ProfileGeneralDataCard(profile: profile, walletCount: state.wallets.length, txCount: state.totalTransactionCount),
                           ],
                         ),
                         switch (_subTab) {

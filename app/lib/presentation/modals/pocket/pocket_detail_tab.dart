@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -22,6 +20,7 @@ class PocketDetailTab extends StatelessWidget {
   final List<TransactionEntry> transactions;
   final List<WalletEntry> wallets;
   final NumberFormat currencyFormatter;
+  final ScrollController? scrollController;
   final VoidCallback onDeposit;
   final VoidCallback onWithdraw;
   final ValueChanged<TransactionEntry>? onEditTransaction;
@@ -34,6 +33,7 @@ class PocketDetailTab extends StatelessWidget {
     required this.transactions,
     required this.wallets,
     required this.currencyFormatter,
+    this.scrollController,
     required this.onDeposit,
     required this.onWithdraw,
     this.onEditTransaction,
@@ -41,14 +41,16 @@ class PocketDetailTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final safeCurrent = pocket.currentAmount.isFinite ? pocket.currentAmount : 0.0;
+    final target = pocket.targetAmount;
+    final hasTarget = target != null && target.isFinite && target > 0;
     final hasWishImage = pocket.type == 'goal' &&
         pocket.imagePath != null &&
-        File(pocket.imagePath!).existsSync();
-    final isGoalReached = pocket.targetAmount != null &&
-        pocket.targetAmount! > 0 &&
-        pocket.currentAmount >= pocket.targetAmount!;
+        pocket.imagePath!.isNotEmpty;
+    final isGoalReached = hasTarget && safeCurrent >= target;
 
     return SingleChildScrollView(
+      controller: scrollController,
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
       padding: EdgeInsets.fromLTRB(20, 4, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(
@@ -57,17 +59,16 @@ class PocketDetailTab extends StatelessWidget {
           RepaintBoundary(
             child: PocketDetailHeader(
               pocket: pocket,
-              pocketColor: pocketColor,
               themeConfig: themeConfig,
               currencyFormatter: currencyFormatter,
               transactions: transactions,
             ),
           ),
-          if (pocket.targetAmount != null && pocket.targetAmount! > 0) ...[
+          if (hasTarget) ...[
             const SizedBox(height: 14),
             IsometricVaultLottieCard(
               key: const Key('isometric_vault_lottie_card'),
-              progress: (pocket.currentAmount / pocket.targetAmount!).clamp(0.0, 1.0),
+              progress: (safeCurrent / target).clamp(0.0, 1.0),
               accentColor: pocketColor,
               isGoalReached: isGoalReached,
             ),
@@ -83,7 +84,6 @@ class PocketDetailTab extends StatelessWidget {
           const SizedBox(height: 20),
           PocketDetailActions(
             pocket: pocket,
-            pocketColor: pocketColor,
             onDeposit: onDeposit,
             onWithdraw: onWithdraw,
           ),

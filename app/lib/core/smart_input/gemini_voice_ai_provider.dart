@@ -1,22 +1,31 @@
-import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 
 import '../../data/database/app_database.dart';
+import 'gemini_rest_client.dart';
 import 'hybrid_smart_transaction_parser.dart';
 import 'smart_transaction_draft.dart';
 import 'voice_ai_json_validator.dart';
 
-/// Optional Gemini Flash REST Tier-2 provider with strict contract validation.
+export 'gemini_rest_client.dart' show AiProviderException;
+
+/// Optional Gemini Flash REST Tier-2 provider backed by shared [GeminiRestClient].
 class GeminiVoiceAiProvider implements SmartVoiceAiProvider {
+  static const int maxResponseBytes = GeminiRestClient.maxResponseBytes;
+
   final String apiKey;
   final String model;
   final Duration timeout;
+  final HttpClient? client;
 
-  const GeminiVoiceAiProvider({
+  GeminiVoiceAiProvider({
     required this.apiKey,
     this.model = 'gemini-2.5-flash',
     this.timeout = const Duration(seconds: 4),
-  });
+    this.client,
+  }) {
+    GeminiRestClient.validateModel(model);
+  }
 
   @override
   Future<SmartTransactionDraft?> parseTransaction({
@@ -27,54 +36,25 @@ class GeminiVoiceAiProvider implements SmartVoiceAiProvider {
     String? preferredWalletId,
   }) async {
     if (apiKey.trim().isEmpty || rawText.trim().isEmpty) return null;
-
-    final client = HttpClient()..connectionTimeout = timeout;
-    try {
-      final uri = Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey',
-      );
-      final req = await client.postUrl(uri).timeout(timeout);
-      req.headers.contentType = ContentType.json;
-
-      final prompt = VoiceAiJsonValidator.buildPrompt(
-        rawText: rawText,
+    final text = await GeminiRestClient.generateContent(
+      apiKey: apiKey,
+      model: model,
+      systemInstruction: VoiceAiJsonValidator.buildSystemInstruction(
         wallets: wallets,
         categories: categories,
-      );
-
-      req.write(jsonEncode({
-        'contents': [
-          {
-            'parts': [
-              {'text': prompt}
-            ]
-          }
-        ],
-        'generationConfig': {
-          'responseMimeType': 'application/json',
-          'temperature': 0.0,
-        },
-      }));
-
-      final res = await req.close().timeout(timeout);
-      if (res.statusCode < 200 || res.statusCode >= 300) return null;
-      final body = await res.transform(utf8.decoder).join().timeout(timeout);
-      final decoded = jsonDecode(body);
-      final text = decoded['candidates']?[0]?['content']?['parts']?[0]?['text'];
-      if (text is! String || text.trim().isEmpty) return null;
-
-      return VoiceAiJsonValidator.parseAndValidate(
-        text,
-        rawText: rawText,
-        source: source,
-        wallets: wallets,
-        categories: categories,
-        preferredWalletId: preferredWalletId,
-      );
-    } catch (_) {
-      return null;
-    } finally {
-      client.close(force: true);
-    }
+      ),
+      userText: VoiceAiJsonValidator.buildUserPayload(rawText),
+      timeout: timeout,
+      temperature: 0.0,
+      responseMimeType: 'application/json',
+      client: client,
+    );
+    return VoiceAiJsonValidator.parseAndValidate(
+      text,
+      rawText: rawText,
+      source: source,
+      wallets: wallets,
+      categories: categories,
+    );
   }
 }

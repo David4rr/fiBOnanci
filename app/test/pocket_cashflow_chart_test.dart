@@ -139,7 +139,6 @@ void main() {
         home: Scaffold(
           body: PocketDetailHeader(
             pocket: mockPocket,
-            pocketColor: const Color(0xFF14161D),
             currencyFormatter: currencyFormatter,
             transactions: [depositTx],
           ),
@@ -223,7 +222,6 @@ void main() {
           child: Scaffold(
             body: PocketDetailHeader(
               pocket: hugePocket,
-              pocketColor: const Color(0xFF14B8A6),
               currencyFormatter: currencyFormatter,
               transactions: largeTxs,
             ),
@@ -247,7 +245,6 @@ void main() {
         home: Scaffold(
           body: PocketDetailHeader(
             pocket: mockPocket,
-            pocketColor: const Color(0xFFD4F442),
             currencyFormatter: currencyFormatter,
           ),
         ),

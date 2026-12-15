@@ -8,6 +8,7 @@ import '../../core/l10n/locale_notifier.dart';
 import '../../data/database/app_database.dart';
 import '../widgets/wallet_card.dart';
 import '../widgets/common/common_widgets.dart';
+import '../widgets/common/transaction_window_loader.dart';
 import 'wallet_detail/wallet_detail_app_bar.dart';
 import 'wallet_detail/wallet_detail_history_section.dart';
 import 'wallet_detail/wallet_detail_modal_route.dart';
@@ -89,8 +90,11 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
         final wallet = state.wallets.firstWhere((w) => w.id == widget.walletId, orElse: () => state.wallets.first);
         final cardIndex = state.wallets.indexWhere((w) => w.id == widget.walletId);
         final cardColor = getWalletColor(cardIndex >= 0 ? cardIndex : 0, wallet.colorHex);
-        final walletTx = state.transactions.where((tx) => tx.walletId == wallet.id || tx.destinationWalletId == wallet.id).toList();
-
+        final fallbackTx = state.transactions.where((tx) => tx.walletId == wallet.id || tx.destinationWalletId == wallet.id).toList();
+        return ScopedTransactionsLoader(
+          state: state, scopeKey: 'wallet_${wallet.id}', initialTransactions: fallbackTx,
+          loader: (ctx) => TransactionWindowLoader.loadWallet(ctx, wallet.id),
+          builder: (ctx, walletTx) {
         final filteredTx = walletTx.where((tx) {
           if (_selectedFilter == WalletTxFilter.income && tx.type != 'income' && (tx.type != 'transfer' || tx.destinationWalletId != wallet.id)) return false;
           if (_selectedFilter == WalletTxFilter.expense && tx.type != 'expense' && (tx.type != 'transfer' || tx.walletId != wallet.id)) return false;
@@ -142,7 +146,7 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
                     currencyFormatter: widget.currencyFormatter,
                     cardColor: cardColor,
                     allWallets: state.wallets,
-                    transactions: state.transactions,
+                    transactions: walletTx,
                     filteredTx: filteredTx,
                     searchController: _searchController,
                     searchQuery: _searchQuery,
@@ -170,6 +174,8 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
                 ),
               ],
             );
+          },
+        );
           },
         );
       },

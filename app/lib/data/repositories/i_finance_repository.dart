@@ -1,15 +1,25 @@
+import '../../domain/services/split_bill_service.dart';
 import '../database/app_database.dart';
 
 abstract class FinanceRepository {
+  static const int defaultTransactionLimit = 5000;
+
   Stream<List<WalletEntry>> watchWallets({String? profileId});
   Stream<List<CategoryEntry>> watchCategories();
-  Stream<List<TransactionEntry>> watchRecentTransactions({String? profileId, int limit = 50});
+  Stream<List<TransactionEntry>> watchRecentTransactions({String? profileId, int? limit = 50});
+  Stream<List<TransactionEntry>> watchTransactionsSince({String? profileId, required DateTime startInclusive});
   Stream<List<SubscriptionEntry>> watchActiveSubscriptions({String? profileId});
 
   Future<List<WalletEntry>> getWallets({String? profileId});
   Future<List<CategoryEntry>> getCategories();
   Future<List<SubscriptionEntry>> getSubscriptions({String? profileId});
-  Future<List<TransactionEntry>> getTransactions({String? profileId, int limit = 50});
+  Future<List<TransactionEntry>> getTransactions({String? profileId, int? limit = 50});
+  Future<List<TransactionEntry>> getTransactionsSince({String? profileId, required DateTime startInclusive});
+  Future<List<TransactionEntry>> getTransactionsInRange({String? profileId, required DateTime startInclusive, required DateTime endExclusive, String? walletId});
+  Future<List<TransactionEntry>> getTransactionsForPocket({String? profileId, required String pocketId});
+  Future<List<TransactionEntry>> getTransactionsForWallet({String? profileId, required String walletId, int? limit});
+  Future<List<TransactionEntry>> getTransactionsPage({String? profileId, DateTime? beforeDate, String? walletId, int limit = 100});
+  Future<int> countActiveTransactions({String? profileId});
 
   Future<void> addTransaction({
     required String walletId,
@@ -110,44 +120,25 @@ abstract class FinanceRepository {
   Future<List<PocketEntry>> getPockets({String? profileId});
 
   Future<void> addPocket({
-    required String name,
-    required String type,
-    double? targetAmount,
-    double initialAmount = 0.0,
-    required String colorHex,
-    required String iconName,
-    DateTime? targetDate,
-    String? linkedWalletId,
-    String? notes,
-    String? profileId,
-    String? imagePath,
-    bool autoSweepSurplus = false,
-    bool reminderEnabled = true,
+    required String name, required String type, double? targetAmount, double initialAmount = 0.0,
+    required String colorHex, required String iconName, DateTime? targetDate, String? linkedWalletId,
+    String? notes, String? profileId, String? imagePath, bool autoSweepSurplus = false, bool reminderEnabled = true,
   });
 
   Future<void> updatePocket({
-    required String pocketId,
-    required String name,
-    required String type,
-    double? targetAmount,
-    required String colorHex,
-    required String iconName,
-    DateTime? targetDate,
-    String? linkedWalletId,
-    String? notes,
-    String? imagePath,
-    bool autoSweepSurplus = false,
-    bool reminderEnabled = true,
+    required String pocketId, required String name, required String type, double? targetAmount,
+    required String colorHex, required String iconName, DateTime? targetDate, String? linkedWalletId,
+    String? notes, String? imagePath, bool? autoSweepSurplus, bool? reminderEnabled,
   });
 
   Future<void> deletePocket(String pocketId);
 
   Future<void> transferPocketFunds({
-    required String pocketId,
-    required String walletId,
-    required double amount,
-    required bool isDepositToPocket,
-    String? notes,
+    required String pocketId, required String walletId, required double amount, required bool isDepositToPocket, String? notes,
+  });
+
+  Future<PocketSweepExecutionResult> executeDailySurplusSweep({
+    required String profileId, required DateTime referenceDate, required int cycleDay, Set<String>? allowedWalletIds,
   });
 
   Stream<List<ProfileEntry>> watchProfiles();
@@ -186,5 +177,14 @@ abstract class FinanceRepository {
   Future<void> updateCategory({required String categoryId, required String name, required String iconName, required String colorHex});
   Future<void> deleteCategory(String categoryId);
   Future<void> clearProfileTransactions(String profileId);
+  Future<Map<String, dynamic>> exportFullJsonBackup({ProfileEntry? activeProfile});
   Future<void> restoreJsonBackup(Map<String, dynamic> data);
+  Stream<List<ReceivableEntry>> watchReceivables({String? profileId});
+  Future<List<ReceivableEntry>> getReceivables({String? profileId});
+  Future<String> addSplitTransaction({
+    required String walletId, required String categoryId, required double amount,
+    required List<SplitShareDraft> shares, String? notes, DateTime? transactionDate, String? profileId,
+  });
+  Future<void> settleReceivable({required String receivableId, required String targetWalletId});
+  Future<void> deleteReceivable(String receivableId);
 }

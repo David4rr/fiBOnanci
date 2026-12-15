@@ -94,7 +94,7 @@ class WalletPocketsView extends StatelessWidget {
                       iconBgColor: config.iconBgColor,
                       height: 148,
                       iconData: getPocketIcon(pocket.type),
-                      icon: _buildPocketAvatar(pocket),
+                      icon: _buildPocketAvatar(pocket, config),
                       trailingIcon: _buildAutoSweepBadge(context, pocket, config),
                       title: currencyFormatter.format(current),
                       subtitleWidget: Column(
@@ -138,17 +138,16 @@ class WalletPocketsView extends StatelessWidget {
     );
   }
 
-  Widget? _buildPocketAvatar(PocketEntry pocket) {
-    final hasWishImg = pocket.type == 'goal' &&
-        pocket.imagePath != null &&
-        File(pocket.imagePath!).existsSync();
-    if (!hasWishImg) return null;
+  Widget? _buildPocketAvatar(PocketEntry pocket, PocketCardThemeConfig config) {
+    final path = pocket.imagePath;
+    if (pocket.type != 'goal' || path == null || path.isEmpty) return null;
     return ClipOval(
       child: Image.file(
-        File(pocket.imagePath!),
+        File(path),
         width: 34,
         height: 34,
         fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Icon(getPocketIcon(pocket.type), color: config.iconColor, size: 18),
       ),
     );
   }

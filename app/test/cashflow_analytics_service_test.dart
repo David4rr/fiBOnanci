@@ -257,6 +257,7 @@ void main() {
         amount: 50000.0,
         type: 'transfer',
         notes: 'Setoran ke Kantong Dana Darurat',
+        externalRef: 'pocket_in_p1',
         transactionDate: DateTime(2026, 8, 28),
         source: 'manual',
         createdAt: now,
@@ -270,8 +271,9 @@ void main() {
         walletId: 'w_a',
         categoryId: '11111111-1111-4111-8111-111111111111',
         amount: 20000.0,
-        type: 'income',
+        type: 'transfer',
         notes: 'Penarikan dari Kantong Dana Darurat',
+        externalRef: 'pocket_out_p1',
         transactionDate: DateTime(2026, 8, 29),
         source: 'manual',
         createdAt: now,
@@ -329,6 +331,7 @@ void main() {
         amount: 500000.0,
         type: 'transfer',
         notes: 'Setoran ke Kantong Tabungan Liburan',
+        externalRef: 'pocket_in_p2',
         transactionDate: DateTime(2026, 8, 29, 15, 30),
         source: 'manual',
         createdAt: now,
@@ -348,7 +351,7 @@ void main() {
       expect(trend1M.currentBalance, 500000.0);
       expect(trend1M.initialBalance, 0.0);
       expect(trend1M.delta, 500000.0);
-      expect(trend1M.percentChange, 100.0);
+      expect(trend1M.percentChange, isNull);
       expect(trend1M.isUpward, isTrue);
       expect(trend1M.values.last, 500000.0);
       expect(trend1M.values[5], 0.0);

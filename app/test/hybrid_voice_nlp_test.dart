@@ -99,74 +99,24 @@ void main() {
     });
   });
 
-  group('Tier 2 Hybrid AI Orchestrator', () {
-    test('skips AI provider when Tier 1 confidence is high', () async {
+  group('Tier 2 Hybrid AI Router (Zero Fallback)', () {
+    test('uses Tier 1 parser when AI provider is null (toggle off)', () async {
       final cashWallet = baseWallets.first.copyWith(id: 'w_cash', name: 'Kas Tunai');
       final wallets = [...baseWallets, cashWallet];
-      final ai = _MockAiProvider();
 
       final result = await HybridSmartTransactionParser.parseAsync(
         rawText: 'pengeluaran 100.000 kas tunai',
         source: SmartInputSource.voice,
         wallets: wallets,
         categories: categories,
-        aiProvider: ai,
       );
 
-      expect(ai.called, isFalse);
       expect(result.usedAiFallback, isFalse);
       expect(result.walletId, cashWallet.id);
       expect(result.amount, 100000);
     });
 
-    test('invokes AI provider when Tier 1 confidence is low and merges safely', () async {
-      final cashWallet = baseWallets.first.copyWith(id: 'w_cash', name: 'Kas Tunai');
-      final wallets = [...baseWallets, cashWallet];
-      final ai = _MockAiProvider(
-        handler: () => SmartTransactionDraft(
-          amount: 45000,
-          type: 'expense',
-          walletId: cashWallet.id,
-          notes: 'Patungan makan siang',
-          rawText: 'tadi patungan makan siang pakai uang kertas',
-          source: SmartInputSource.voice,
-          confidence: 0.95,
-          usedAiFallback: true,
-        ),
-      );
-
-      final result = await HybridSmartTransactionParser.parseAsync(
-        rawText: 'tadi patungan makan siang pakai uang kertas',
-        source: SmartInputSource.voice,
-        wallets: wallets,
-        categories: categories,
-        aiProvider: ai,
-      );
-
-      expect(ai.called, isTrue);
-      expect(result.usedAiFallback, isTrue);
-      expect(result.amount, 45000);
-      expect(result.walletId, cashWallet.id);
-      expect(result.notes, 'Patungan makan siang');
-    });
-
-    test('falls back gracefully to Tier 1 when AI provider returns null', () async {
-      final ai = _MockAiProvider(handler: () => null);
-
-      final result = await HybridSmartTransactionParser.parseAsync(
-        rawText: 'beli kopi kenangan tanpa nominal',
-        source: SmartInputSource.voice,
-        wallets: baseWallets,
-        categories: categories,
-        aiProvider: ai,
-      );
-
-      expect(ai.called, isTrue);
-      expect(result.usedAiFallback, isFalse);
-      expect(result.notes, 'Beli kopi kenangan tanpa nominal');
-    });
-
-    test('invokes AI directly when forceAi is true even if Tier 1 confidence is high', () async {
+    test('invokes Tier 2 AI directly when provider is configured even on clear input', () async {
       final cashWallet = baseWallets.first.copyWith(id: 'w_cash', name: 'Kas Tunai');
       final wallets = [...baseWallets, cashWallet];
       final ai = _MockAiProvider(
@@ -188,12 +138,29 @@ void main() {
         wallets: wallets,
         categories: categories,
         aiProvider: ai,
-        forceAi: true,
       );
 
       expect(ai.called, isTrue);
       expect(result.usedAiFallback, isTrue);
+      expect(result.amount, 100000);
+      expect(result.walletId, cashWallet.id);
       expect(result.notes, 'Kopi pagi kas tunai');
+    });
+
+    test('returns empty draft without falling back to Tier 1 when AI provider returns null', () async {
+      final ai = _MockAiProvider(handler: () => null);
+
+      final result = await HybridSmartTransactionParser.parseAsync(
+        rawText: 'pengeluaran 100.000 kas tunai',
+        source: SmartInputSource.voice,
+        wallets: baseWallets,
+        categories: categories,
+        aiProvider: ai,
+      );
+
+      expect(ai.called, isTrue);
+      expect(result.usedAiFallback, isFalse);
+      expect(result.hasMeaningfulData, isFalse);
     });
   });
 }

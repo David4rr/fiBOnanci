@@ -1,11 +1,9 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../core/services/runtime_env.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import '../../../core/l10n/locale_notifier.dart';
 import '../../theme/app_colors.dart';
 
-bool get _isFlutterTest => !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
 class OnboardingWelcomeChoice extends StatelessWidget {
   final VoidCallback onStartNew;
@@ -38,7 +36,7 @@ class OnboardingWelcomeChoice extends StatelessWidget {
           child: Lottie.asset(
             'assets/lottie/onb_welcome.json',
             height: 156,
-            animate: !_isFlutterTest,
+            animate: !RuntimeEnv.isFlutterTest,
             repeat: true,
             fit: BoxFit.contain,
             errorBuilder: (_, _, _) => const Icon(

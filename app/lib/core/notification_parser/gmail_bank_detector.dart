@@ -7,37 +7,37 @@ class GmailBankDetector {
 
   static bool isGmailPackage(String pkg) => gmailPackages.contains(pkg.toLowerCase());
 
-  static const List<(String, List<String>)> _providerKeywords = [
-    ('seabank', ['seabank', 'sea bank']),
-    ('bcadigital', ['blu by bca', 'bca digital', 'bluaccount']),
-    ('bca', ['mybca', 'bca', 'klikbca']),
-    ('mandiri', ["livin'", 'livin', 'mandiri', 'bank mandiri']),
-    ('jago', ['bank jago', 'jago']),
-    ('brimo', ['brimo', 'bank bri', 'bri ']),
-    ('wondr', ['wondr', 'bank bni', 'bni ']),
-    ('bsi', ['bsi mobile', 'byond', 'bank syariah indonesia']),
-    ('cimb', ['octo mobile', 'octo clicks', 'cimb niaga']),
-    ('permata', ['permatamobile', 'permata bank', 'bank permata']),
-    ('danamon', ['d-bank', 'danamon']),
-    ('jenius', ['jenius', 'btpn']),
-    ('neobank', ['neobank', 'bank neo']),
-    ('superbank', ['superbank']),
-    ('krom', ['krom bank']),
-    ('allo', ['allo bank', 'allobank']),
-    ('linebank', ['line bank']),
-    ('banksaqu', ['bank saqu']),
-    ('flip', ['flip.id', 'flip']),
-    ('gopay', ['gopay']),
-    ('ovo', ['ovo']),
-    ('dana', ['dana indonesia', 'saldo dana']),
-    ('shopeepay', ['shopeepay']),
-    ('linkaja', ['linkaja']),
+  static final List<(String, RegExp)> _providerPatterns = [
+    ('seabank', RegExp(r'\bsea\s?bank\b', caseSensitive: false)),
+    ('bcadigital', RegExp(r'\b(?:blu\s+by\s+bca|bca\s+digital|bluaccount|blu)\b', caseSensitive: false)),
+    ('bca', RegExp(r'\b(?:mybca|klikbca|bca)\b', caseSensitive: false)),
+    ('mandiri', RegExp(r"\b(?:livin'?|bank\s+mandiri|mandiri)\b", caseSensitive: false)),
+    ('jago', RegExp(r'\b(?:bank\s+jago|jago)\b', caseSensitive: false)),
+    ('brimo', RegExp(r'\b(?:brimo|bank\s+bri|bri)\b', caseSensitive: false)),
+    ('wondr', RegExp(r'\b(?:wondr|bank\s+bni|bni)\b', caseSensitive: false)),
+    ('bsi', RegExp(r'\b(?:bsi\s+mobile|byond|bank\s+syariah\s+indonesia)\b', caseSensitive: false)),
+    ('cimb', RegExp(r'\b(?:octo\s+mobile|octo\s+clicks|cimb\s+niaga)\b', caseSensitive: false)),
+    ('permata', RegExp(r'\b(?:permatamobile|permata\s+me|permata\s+bank|bank\s+permata)\b', caseSensitive: false)),
+    ('danamon', RegExp(r'\b(?:d-bank|danamon)\b', caseSensitive: false)),
+    ('jenius', RegExp(r'\b(?:jenius|btpn|smbc\s+indonesia)\b', caseSensitive: false)),
+    ('neobank', RegExp(r'\b(?:neobank|bank\s+neo)\b', caseSensitive: false)),
+    ('superbank', RegExp(r'\bsuperbank\b', caseSensitive: false)),
+    ('krom', RegExp(r'\bkrom\s+bank\b', caseSensitive: false)),
+    ('allo', RegExp(r'\b(?:allo\s+bank|allobank)\b', caseSensitive: false)),
+    ('linebank', RegExp(r'\bline\s+bank\b', caseSensitive: false)),
+    ('banksaqu', RegExp(r'\bbank\s+saqu\b', caseSensitive: false)),
+    ('flip', RegExp(r'\bflip(?:\.id)?\b', caseSensitive: false)),
+    ('gopay', RegExp(r'\bgopay\b', caseSensitive: false)),
+    ('ovo', RegExp(r'\bovo\b', caseSensitive: false)),
+    ('dana', RegExp(r'\b(?:dana\s+indonesia|saldo\s+dana)\b', caseSensitive: false)),
+    ('shopeepay', RegExp(r'\bshopeepay\b', caseSensitive: false)),
+    ('linkaja', RegExp(r'\blinkaja\b', caseSensitive: false)),
   ];
 
   static String? detectProviderKey(String title, String body) {
-    final low = '$title $body'.toLowerCase();
-    for (final (key, tokens) in _providerKeywords) {
-      if (tokens.any(low.contains)) return key;
+    final combined = '$title $body';
+    for (final (key, rx) in _providerPatterns) {
+      if (rx.hasMatch(combined)) return key;
     }
     return null;
   }

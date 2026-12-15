@@ -1,30 +1,53 @@
 package com.fibonanci.app.fibonanci_app
 
-import android.util.Log
 import android.app.Notification
+import android.content.ComponentName
 import android.content.Context
-import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Log
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
+import java.security.GeneralSecurityException
+import java.util.UUID
 
 class FibonanciNotificationListener : NotificationListenerService() {
 
     companion object {
+        private const val TAG = "FibonanciNL"
         private const val PREFS_NAME = "fibonanci_notification_prefs"
         private const val KEY_PENDING = "pending_notifications"
         private const val KEY_DYNAMIC_WHITELIST = "dynamic_whitelist"
-        private const val MAX_PENDING_SIZE = 50
+        private const val MAX_PENDING_SIZE = 200
+        private val queueLock = Any()
         private val GMAIL_PACKAGES = setOf("com.google.android.gm", "com.google.android.gm.lite")
-        private val BANK_EMAIL_KEYWORDS = listOf(
-            "livin", "mandiri", "bca", "mybca", "blu ", "bni", "wondr", "bri", "brimo",
-            "seabank", "jago", "bsi", "byond", "cimb", "octo", "permata", "danamon",
-            "jenius", "btpn", "neobank", "superbank", "krom", "allobank", "line bank",
-            "saqu", "flip", "gopay", "ovo", "dana", "shopeepay", "linkaja"
+        private val OTP_HARD_DROP_REGEX = Regex(
+            "\\b(kode\\s+otp|otp|kode\\s+verifikasi|verification\\s+code|passcode|kata\\s+sandi|password|cvv|cvc)\\b",
+            RegexOption.IGNORE_CASE
+        )
+        private val COMPLETED_RECEIPT_REGEX = Regex(
+            "(?:rp\\.?|idr)\\s*[0-9]",
+            RegexOption.IGNORE_CASE
+        )
+        private val COMPLETED_VERB_REGEX = Regex(
+            "\\b(pembayaran\\s+(?:qris|qr|berhasil|sebesar|rp|idr)|berhasil\\s+(?:bayar|transfer|kirim|membayar|top\\s*up)|transfer\\s+(?:masuk|keluar|berhasil)|dana\\s+masuk|uang\\s+masuk|terdebit|debit\\s+rekening|kredit\\s+rekening|menerima\\s+(?:transfer|dana|uang)|payment\\s+(?:successful|completed)|received)\\b",
+            RegexOption.IGNORE_CASE
+        )
+        private val SECURITY_FOOTER_REGEX = Regex(
+            "(?:\\.\\s*|\\n\\s*|\\s+-\\s+)(?:(?:waspada|hati-hati)\\s+penipuan|beware\\s+of\\s+fraud|jangan\\s+(?:pernah\\s+)?(?:berikan|bagikan|kasih)\\s+(?:kode\\s+)?(?:otp|pin|password|kata\\s+sandi)|never\\s+share\\s+(?:your\\s+)?(?:otp|pin|password|passcode))[\\s\\S]*$",
+            RegexOption.IGNORE_CASE
+        )
+        private val BANK_EMAIL_REGEX = Regex(
+            "\\b(livin'?|mandiri|bca|mybca|klikbca|blu|bcadigital|bni|wondr|bri|brimo|seabank|sea\\s?bank|jago|bsi|byond|cimb|octo|permata|danamon|d-bank|jenius|btpn|neobank|superbank|krom|allobank|allo\\s+bank|line\\s+bank|bank\\s+saqu|flip|gopay|ovo|dana\\s+indonesia|saldo\\s+dana|shopeepay|linkaja)\\b",
+            RegexOption.IGNORE_CASE
+        )
+        private val AMOUNT_HINT_REGEX = Regex(
+            "\\b(rp\\.?|idr|transaksi|transfer|pembayaran|qris|resi|berhasil)\\b",
+            RegexOption.IGNORE_CASE
         )
 
-        // Whitelist of supported Indonesian banking and e-wallet package names
         val WHITELIST = setOf(
             "id.co.bankbkemobile.digitalbank", "com.sea.bank", "com.seabank.id",
             "com.bca", "com.bca.mobile", "com.bca.mybca", "com.bca.mybca.omni.android",
@@ -48,143 +71,217 @@ class FibonanciNotificationListener : NotificationListenerService() {
             "id.dana", "com.dana", "com.shopee.id", "com.shopeepay.id",
             "com.telkom.mwallet", "id.linkaja"
         )
+
         @Volatile
         var isAppForeground: Boolean = false
+
+        @Volatile
+        var isListenerConnected: Boolean = false
+
+        @Volatile
         var liveNotificationListener: ((Map<String, Any>) -> Unit)? = null
+
+        private fun logWarnDebug(context: Context, msg: String, error: Throwable? = null) {
+            val isDebug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            if (isDebug) Log.w(TAG, if (error != null) "$msg (${error.javaClass.simpleName})" else msg)
+        }
+
         fun setDynamicWhitelist(context: Context, packages: List<String>) {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val jsonArray = JSONArray(packages)
-            val encrypted = SecurityVaultHelper.encryptString(jsonArray.toString())
-            prefs.edit().putString(KEY_DYNAMIC_WHITELIST, encrypted).apply()
-        }
-
-        fun getDynamicWhitelist(context: Context): Set<String> {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val rawString = prefs.getString(KEY_DYNAMIC_WHITELIST, "[]") ?: "[]"
-            val jsonString = SecurityVaultHelper.decryptString(rawString)
-            val result = mutableSetOf<String>()
-            try {
-                val jsonArray = JSONArray(jsonString)
-                for (i in 0 until jsonArray.length()) {
-                    val p = jsonArray.optString(i)
-                    if (p.isNotEmpty()) {
-                        result.add(p)
-                    }
+            synchronized(queueLock) {
+                val encrypted = try {
+                    SecurityVaultHelper.encryptString(JSONArray(packages).toString())
+                } catch (e: GeneralSecurityException) {
+                    logWarnDebug(context, "Failed encrypting dynamic whitelist", e)
+                    return
                 }
-            } catch (_: Exception) {}
-            return result
+                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                prefs.edit().putString(KEY_DYNAMIC_WHITELIST, encrypted).commit()
+            }
         }
 
-        fun getAndClearPending(context: Context): List<Map<String, Any>> {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val rawString = prefs.getString(KEY_PENDING, "[]") ?: "[]"
-            val jsonString = SecurityVaultHelper.decryptString(rawString)
-            val result = mutableListOf<Map<String, Any>>()
+        /** Returns explicit synced whitelist, or canonical [WHITELIST] only before first sync. */
+        fun getEffectiveWhitelist(context: Context): Set<String> {
+            synchronized(queueLock) {
+                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                if (!prefs.contains(KEY_DYNAMIC_WHITELIST)) return WHITELIST
+                val rawString = prefs.getString(KEY_DYNAMIC_WHITELIST, null) ?: return emptySet()
+                return try {
+                    val jsonString = SecurityVaultHelper.decryptString(rawString)
+                    val jsonArray = JSONArray(jsonString)
+                    buildSet {
+                        for (i in 0 until jsonArray.length()) {
+                            val p = jsonArray.optString(i).trim()
+                            if (p.isNotEmpty()) add(p)
+                        }
+                    }
+                } catch (e: GeneralSecurityException) {
+                    logWarnDebug(context, "Unreadable encrypted dynamic whitelist cleared", e)
+                    prefs.edit().remove(KEY_DYNAMIC_WHITELIST).commit()
+                    emptySet()
+                } catch (e: JSONException) {
+                    logWarnDebug(context, "Corrupted dynamic whitelist cleared", e)
+                    prefs.edit().remove(KEY_DYNAMIC_WHITELIST).commit()
+                    emptySet()
+                }
+            }
+        }
 
-            try {
-                val jsonArray = JSONArray(jsonString)
-                for (i in 0 until jsonArray.length()) {
-                    val obj = jsonArray.getJSONObject(i)
-                    val map = mutableMapOf<String, Any>()
+        private fun readQueueLocked(context: Context): JSONArray {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val rawString = prefs.getString(KEY_PENDING, null) ?: return JSONArray()
+            return try {
+                JSONArray(SecurityVaultHelper.decryptString(rawString))
+            } catch (e: GeneralSecurityException) {
+                logWarnDebug(context, "Unreadable encrypted pending queue reset", e)
+                prefs.edit().remove(KEY_PENDING).commit()
+                JSONArray()
+            } catch (e: JSONException) {
+                logWarnDebug(context, "Corrupted pending queue reset", e)
+                prefs.edit().remove(KEY_PENDING).commit()
+                JSONArray()
+            }
+        }
+
+        private fun writeQueueLocked(context: Context, array: JSONArray) {
+            val encrypted = try {
+                SecurityVaultHelper.encryptString(array.toString())
+            } catch (e: GeneralSecurityException) {
+                logWarnDebug(context, "Failed encrypting pending notification queue", e)
+                return
+            }
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (!prefs.edit().putString(KEY_PENDING, encrypted).commit()) {
+                logWarnDebug(context, "Failed to commit pending notification queue")
+            }
+        }
+
+        private fun enqueuePending(context: Context, payload: Map<String, Any>) {
+            synchronized(queueLock) {
+                val array = readQueueLocked(context)
+                while (array.length() >= MAX_PENDING_SIZE) array.remove(0)
+                array.put(JSONObject(payload))
+                writeQueueLocked(context, array)
+            }
+        }
+
+        fun peekPending(context: Context): List<Map<String, Any>> = synchronized(queueLock) {
+            val array = readQueueLocked(context)
+            buildList(array.length()) {
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val map = LinkedHashMap<String, Any>(obj.length())
                     val keys = obj.keys()
                     while (keys.hasNext()) {
                         val key = keys.next()
-                        map[key] = obj.get(key)
+                        val value = obj.opt(key)
+                        if (value != null && value !== JSONObject.NULL) map[key] = value
                     }
-                    result.add(map)
+                    add(map)
                 }
-            } catch (_: Exception) {}
-
-            prefs.edit().putString(KEY_PENDING, SecurityVaultHelper.encryptString("[]")).apply()
-            return result
+            }
         }
+
+        fun ackPending(context: Context, queueIds: Set<String>) {
+            if (queueIds.isEmpty()) return
+            synchronized(queueLock) {
+                val array = readQueueLocked(context)
+                val remaining = JSONArray()
+                for (i in 0 until array.length()) {
+                    val obj = array.optJSONObject(i) ?: continue
+                    val qid = obj.optString("queueId", "")
+                    if (qid.isEmpty() || !queueIds.contains(qid)) remaining.put(obj)
+                }
+                writeQueueLocked(context, remaining)
+            }
+        }
+
+        fun pendingCount(context: Context): Int = synchronized(queueLock) {
+            readQueueLocked(context).length()
+        }
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        isListenerConnected = true
+    }
+
+    override fun onListenerDisconnected() {
+        isListenerConnected = false
+        super.onListenerDisconnected()
+        try {
+            requestRebind(ComponentName(applicationContext, FibonanciNotificationListener::class.java))
+        } catch (e: SecurityException) {
+            logWarnDebug(applicationContext, "Listener rebind denied", e)
+        } catch (e: IllegalStateException) {
+            logWarnDebug(applicationContext, "Listener rebind rejected", e)
+        }
+    }
+
+    private fun extractBodyText(sbn: StatusBarNotification, extras: android.os.Bundle): String {
+        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()
+        val normalText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()
+        if (!bigText.isNullOrEmpty() && !normalText.isNullOrEmpty() && !bigText.contains(normalText, ignoreCase = true)) {
+            return "$normalText. $bigText"
+        }
+        val textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.mapNotNull { it?.toString()?.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.joinToString(" ")
+        return listOf(
+            bigText,
+            normalText,
+            textLines,
+            extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim(),
+            extras.getCharSequence(Notification.EXTRA_INFO_TEXT)?.toString()?.trim(),
+            sbn.notification.tickerText?.toString()?.trim()
+        ).firstOrNull { !it.isNullOrEmpty() } ?: ""
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         super.onNotificationPosted(sbn)
         if (sbn == null) return
+        val flags = sbn.notification.flags
+        if ((flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
+        if ((flags and Notification.FLAG_ONGOING_EVENT) != 0) return
 
         val pkg = sbn.packageName ?: return
         val isGmail = GMAIL_PACKAGES.any { it.equals(pkg, ignoreCase = true) }
-        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val hasSyncedWhitelist = prefs.contains(KEY_DYNAMIC_WHITELIST)
-        val isAllowed = isGmail || if (hasSyncedWhitelist) {
-            getDynamicWhitelist(applicationContext).any { it.equals(pkg, ignoreCase = true) }
-        } else {
-            WHITELIST.any { it.equals(pkg, ignoreCase = true) }
-        }
-        if (!isAllowed) return
+        val allowedSet = getEffectiveWhitelist(applicationContext)
+        if (!isGmail && allowedSet.none { it.equals(pkg, ignoreCase = true) }) return
 
         val extras = sbn.notification.extras ?: return
         val title = (extras.getCharSequence(Notification.EXTRA_TITLE)
             ?: extras.getCharSequence(Notification.EXTRA_TITLE_BIG))?.toString()?.trim() ?: ""
-        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()
-        val normalText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()
-        val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim()
-        val infoText = extras.getCharSequence(Notification.EXTRA_INFO_TEXT)?.toString()?.trim()
-        val textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
-            ?.mapNotNull { it?.toString()?.trim() }
-            ?.filter { it.isNotEmpty() }
-            ?.joinToString(" ")
-        val tickerText = sbn.notification.tickerText?.toString()?.trim()
-        val text = when {
-            !bigText.isNullOrEmpty() && !normalText.isNullOrEmpty() && !bigText.contains(normalText, ignoreCase = true) ->
-                "$normalText. $bigText"
-            !bigText.isNullOrEmpty() -> bigText
-            !normalText.isNullOrEmpty() -> normalText
-            !textLines.isNullOrEmpty() -> textLines
-            !subText.isNullOrEmpty() -> subText
-            !infoText.isNullOrEmpty() -> infoText
-            !tickerText.isNullOrEmpty() -> tickerText
-            else -> ""
-        }
+        val text = extractBodyText(sbn, extras)
         if (title.isEmpty() && text.isEmpty()) return
         if (!title.any { it.isDigit() } && !text.any { it.isDigit() }) return
-        val combinedLow = "$title $text".lowercase()
-        if (combinedLow.contains("kode otp") || combinedLow.contains("otp ") || combinedLow.contains(" otp") ||
-            combinedLow.contains("kode verifikasi") || combinedLow.contains("rahasia")) {
+
+        val combined = "$title $text"
+        val isReceiptShape = COMPLETED_RECEIPT_REGEX.containsMatchIn(combined) &&
+            COMPLETED_VERB_REGEX.containsMatchIn(combined)
+        val securityTarget = if (isReceiptShape) SECURITY_FOOTER_REGEX.replace(combined, "") else combined
+        if (OTP_HARD_DROP_REGEX.containsMatchIn(securityTarget)) return
+        if (isGmail && (!BANK_EMAIL_REGEX.containsMatchIn(combined) || !AMOUNT_HINT_REGEX.containsMatchIn(combined))) {
             return
         }
-        val isGroupSummary = (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0
-        if (isGroupSummary) return
-        if (isGmail) {
-            val hasBankKeyword = BANK_EMAIL_KEYWORDS.any { combinedLow.contains(it) }
-            val hasAmountHint = combinedLow.contains("rp") || combinedLow.contains("idr") ||
-                combinedLow.contains("transaksi") || combinedLow.contains("transfer") ||
-                combinedLow.contains("pembayaran") || combinedLow.contains("qris") ||
-                combinedLow.contains("resi") || combinedLow.contains("berhasil")
-            if (!hasBankKeyword || !hasAmountHint) return
-        }
 
-        Log.d("FibonanciNL", "MATCHED notification from: $pkg | title: $title | text: $text")
-
-        val payload = mapOf(
+        val queueId = "${sbn.postTime}_${UUID.randomUUID().toString().substring(0, 8)}"
+        val payload = mapOf<String, Any>(
+            "queueId" to queueId,
             "package" to pkg,
             "title" to title,
             "text" to text,
             "timestamp" to sbn.postTime
         )
+        enqueuePending(applicationContext, payload)
 
         val listener = liveNotificationListener
         if (isAppForeground && listener != null) {
             try {
                 listener.invoke(payload)
-                return
-            } catch (_: Exception) {}
+            } catch (e: RuntimeException) {
+                logWarnDebug(applicationContext, "Live emit skipped; retained in persistent queue", e)
+            }
         }
-
-        val rawExisting = prefs.getString(KEY_PENDING, "[]") ?: "[]"
-        val existing = SecurityVaultHelper.decryptString(rawExisting)
-        val jsonArray = try { JSONArray(existing) } catch (_: Exception) { JSONArray() }
-        while (jsonArray.length() >= MAX_PENDING_SIZE) {
-            jsonArray.remove(0)
-        }
-        val obj = JSONObject()
-        obj.put("package", pkg)
-        obj.put("title", title)
-        obj.put("text", text)
-        obj.put("timestamp", sbn.postTime)
-        jsonArray.put(obj)
-        prefs.edit().putString(KEY_PENDING, SecurityVaultHelper.encryptString(jsonArray.toString())).apply()
     }
 }

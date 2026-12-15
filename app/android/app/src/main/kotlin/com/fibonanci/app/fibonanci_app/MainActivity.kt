@@ -5,25 +5,41 @@ import android.app.DownloadManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.os.StatFs
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
+import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.security.MessageDigest
 
 class MainActivity : FlutterActivity() {
+    companion object {
+        private const val TAG = "MainActivity"
+        private val ALLOWED_UPDATE_HOSTS = setOf(
+            "github.com",
+            "objects.githubusercontent.com",
+            "release-assets.githubusercontent.com"
+        )
+        private val ALLOWED_EXTERNAL_SCHEMES = setOf("https", "http", "mailto", "whatsapp")
+        private val SAFE_APK_NAME_REGEX = Regex("^[A-Za-z0-9._-]+\\.apk$")
+        private val SHA256_REGEX = Regex("^[0-9a-fA-F]{64}$")
+    }
 
     private val METHOD_CHANNEL = "com.fibonanci.app/notification_service"
     private val EVENT_CHANNEL = "com.fibonanci.app/live_notifications"
     private val SMART_INPUT_CHANNEL = "com.fibonanci.app/smart_input"
     private val LOCAL_LLM_CHANNEL = "com.fibonanci.app/local_llm"
+    private val LOCAL_LLM_STREAM_CHANNEL = "com.fibonanci.app/local_llm_stream"
     private lateinit var smartInputHelper: SmartInputHelper
     private lateinit var localLlmHelper: LocalLlmHelper
     private var pendingAuthCallback: ((Boolean) -> Unit)? = null
@@ -41,17 +57,71 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LOCAL_LLM_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "generateResponse" -> {
-                    val modelPath = call.argument<String>("modelPath") ?: ""
-                    val prompt = call.argument<String>("prompt") ?: ""
-                    localLlmHelper.generateResponse(modelPath, prompt, result)
+                    val modelPath = call.argument<String>("modelPath")
+                    val prompt = call.argument<String>("prompt")
+                    val maxTokens = (call.argument<Any>("maxTokens") as? Number)?.toInt() ?: 256
+                    if (modelPath.isNullOrBlank() || prompt.isNullOrBlank()) {
+                        result.error("INVALID_ARGS", "modelPath and prompt are required", null)
+                    } else {
+                        localLlmHelper.generateResponse(modelPath, prompt, maxTokens, result)
+                    }
                 }
                 else -> result.notImplemented()
             }
         }
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, LOCAL_LLM_STREAM_CHANNEL).setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    val args = arguments as? Map<*, *>
+                    val modelPath = args?.get("modelPath") as? String
+                    val prompt = args?.get("prompt") as? String
+                    val maxTokens = (args?.get("maxTokens") as? Number)?.toInt() ?: 768
+                    if (modelPath.isNullOrBlank() || prompt.isNullOrBlank()) {
+                        events?.error("INVALID_ARGS", "modelPath and prompt are required", null)
+                        return
+                    }
+                    localLlmHelper.streamResponse(modelPath, prompt, maxTokens, events)
+                }
+                override fun onCancel(arguments: Any?) {
+                    localLlmHelper.cancelStream()
+                }
+            }
+        )
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getDatabaseEncryptionKey" -> {
-                    result.success(SecurityVaultHelper.getOrCreateDatabaseKey(applicationContext))
+                    try {
+                        result.success(SecurityVaultHelper.getOrCreateDatabaseKey(applicationContext))
+                    } catch (e: Exception) {
+                        result.error("VAULT_ERROR", e.javaClass.simpleName, null)
+                    }
+                }
+                "encryptSecret" -> {
+                    val text = call.argument<String>("text")
+                    if (text.isNullOrEmpty()) {
+                        result.error("INVALID_ARGS", "text is required", null)
+                    } else {
+                        try {
+                            result.success(SecurityVaultHelper.encryptString(text))
+                        } catch (e: Exception) {
+                            result.error("VAULT_ERROR", e.javaClass.simpleName, null)
+                        }
+                    }
+                }
+                "decryptSecret" -> {
+                    val payload = call.argument<String>("payload")
+                    if (payload.isNullOrEmpty()) {
+                        result.error("INVALID_ARGS", "payload is required", null)
+                    } else {
+                        try {
+                            result.success(SecurityVaultHelper.decryptString(payload))
+                        } catch (e: Exception) {
+                            result.error("VAULT_ERROR", e.javaClass.simpleName, null)
+                        }
+                    }
+                }
+                "getAppVersion" -> {
+                    result.success(readInstalledVersionName())
                 }
                 "getSecuritySettings" -> {
                     result.success(
@@ -64,13 +134,11 @@ class MainActivity : FlutterActivity() {
                 }
                 "setBiometricLockEnabled" -> {
                     val enabled = call.argument<Boolean>("enabled") ?: false
-                    SecurityVaultHelper.setBiometricLockEnabled(applicationContext, enabled)
-                    result.success(true)
+                    result.success(SecurityVaultHelper.setBiometricLockEnabled(applicationContext, enabled))
                 }
                 "setPrivacyScreenEnabled" -> {
                     val enabled = call.argument<Boolean>("enabled") ?: false
-                    SecurityVaultHelper.applyPrivacyScreen(this, enabled)
-                    result.success(true)
+                    result.success(SecurityVaultHelper.applyPrivacyScreen(this, enabled))
                 }
                 "authenticateBiometric" -> {
                     val reason = call.argument<String>("reason") ?: "Gunakan sidik jari atau PIN untuk membuka fiBOnanci"
@@ -112,11 +180,11 @@ class MainActivity : FlutterActivity() {
                 }
                 "downloadApk" -> {
                     val url = call.argument<String>("url")
-                    val fileName = call.argument<String>("fileName") ?: "fiBOnanci-update.apk"
-                    if (!url.isNullOrBlank()) {
-                        val downloadId = downloadApkViaDownloadManager(url, fileName)
-                        result.success(downloadId)
+                    val safeName = sanitizeApkFileName(call.argument<String>("fileName"))
+                    if (url != null && isTrustedUpdateUrl(url) && safeName != null) {
+                        result.success(downloadApkViaDownloadManager(url, safeName))
                     } else {
+                        Log.w(TAG, "Rejected untrusted APK download request")
                         result.success(-1L)
                     }
                 }
@@ -130,8 +198,9 @@ class MainActivity : FlutterActivity() {
                 }
                 "installApk" -> {
                     val downloadId = call.argument<Number>("downloadId")?.toLong()
+                    val expectedSha256 = call.argument<String>("expectedSha256")
                     if (downloadId != null && downloadId > 0) {
-                        result.success(installDownloadedApk(downloadId))
+                        result.success(installDownloadedApk(downloadId, expectedSha256))
                     } else {
                         result.success(false)
                     }
@@ -163,73 +232,101 @@ class MainActivity : FlutterActivity() {
                     val subject = call.argument<String>("subject") ?: "Laporan Keuangan fiBOnanci"
                     val body = call.argument<String>("body") ?: ""
                     val filePath = call.argument<String>("filePath")
+                    if (!filePath.isNullOrBlank()) {
+                        Log.w(TAG, "Rejected unsupported file attachment in sendReportEmail")
+                        result.error("UNSUPPORTED_ATTACHMENT", "File attachments are disabled", null)
+                        return@setMethodCallHandler
+                    }
                     try {
-                        if (filePath.isNullOrBlank()) {
-                            val mailIntent = Intent(Intent.ACTION_SENDTO).apply {
-                                data = Uri.parse("mailto:${Uri.encode(toEmail)}")
-                                if (toEmail.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(toEmail))
-                                putExtra(Intent.EXTRA_SUBJECT, subject)
-                                putExtra(Intent.EXTRA_TEXT, body)
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            if (mailIntent.resolveActivity(packageManager) != null) {
-                                startActivity(mailIntent)
-                                result.success(true)
-                            } else {
-                                result.success(false)
-                            }
-                        } else {
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "message/rfc822"
-                                if (toEmail.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(toEmail))
-                                putExtra(Intent.EXTRA_SUBJECT, subject)
-                                putExtra(Intent.EXTRA_TEXT, body)
-                                val f = java.io.File(filePath)
-                                if (f.exists()) {
-                                    val uri = FileProvider.getUriForFile(
-                                        this@MainActivity,
-                                        "${applicationContext.packageName}.fileprovider",
-                                        f
-                                    )
-                                    putExtra(Intent.EXTRA_STREAM, uri)
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                            }
-                            val chooser = Intent.createChooser(intent, "Kirim via Email").apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            startActivity(chooser)
-                            result.success(true)
+                        val mailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                            data = Uri.parse("mailto:${Uri.encode(toEmail)}")
+                            if (toEmail.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(toEmail))
+                            putExtra(Intent.EXTRA_SUBJECT, subject)
+                            putExtra(Intent.EXTRA_TEXT, body)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
-                    } catch (_: Exception) {
+                        if (mailIntent.resolveActivity(packageManager) != null) {
+                            startActivity(mailIntent)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
+                    } catch (e: Exception) {
+                        Log.w(TAG, "sendReportEmail failed: ${e.javaClass.simpleName}")
                         result.success(false)
                     }
                 }
                 "openUrl" -> {
-                    val url = call.argument<String>("url")
-                    if (!url.isNullOrBlank()) {
+                    val url = call.argument<String>("url")?.trim()
+                    val parsed = if (!url.isNullOrEmpty()) Uri.parse(url) else null
+                    val scheme = parsed?.scheme?.lowercase()
+                    if (url != null && parsed != null && scheme in ALLOWED_EXTERNAL_SCHEMES) {
                         if (isApkUrl(url)) {
-                            val fileName = url.substringAfterLast("/").substringBefore("?").ifBlank { "fiBOnanci-update.apk" }
-                            if (downloadApkViaDownloadManager(url, fileName) > 0) {
+                            if (!isTrustedUpdateUrl(url)) {
+                                Log.w(TAG, "Rejected untrusted APK openUrl request")
+                                result.success(false)
+                                return@setMethodCallHandler
+                            }
+                            val rawName = url.substringAfterLast("/").substringBefore("?")
+                            val safeName = sanitizeApkFileName(rawName) ?: "fiBOnanci-update.apk"
+                            if (downloadApkViaDownloadManager(url, safeName) > 0) {
                                 result.success(true)
                                 return@setMethodCallHandler
                             }
                         }
                         try {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            val intent = Intent(Intent.ACTION_VIEW, parsed)
                             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             startActivity(intent)
                             result.success(true)
-                        } catch (_: Exception) {
+                        } catch (e: Exception) {
+                            Log.w(TAG, "openUrl failed: ${e.javaClass.simpleName}")
                             result.success(false)
                         }
                     } else {
                         result.success(false)
                     }
                 }
-                "getPendingNotifications" -> {
-                    val pending = FibonanciNotificationListener.getAndClearPending(applicationContext)
-                    result.success(pending)
+                "peekPendingNotifications" -> {
+                    result.success(FibonanciNotificationListener.peekPending(applicationContext))
+                }
+                "ackPendingNotifications" -> {
+                    val rawIds = call.argument<List<*>>("ids")
+                    if (rawIds == null) {
+                        result.error("INVALID_ARGS", "ids list is required", null)
+                    } else {
+                        val ids = rawIds.filterIsInstance<String>().filter { it.isNotEmpty() }.toSet()
+                        FibonanciNotificationListener.ackPending(applicationContext, ids)
+                        result.success(true)
+                    }
+                }
+                "getListenerDiagnostics" -> {
+                    val enabled = NotificationManagerCompat.getEnabledListenerPackages(applicationContext)
+                    val granted = enabled.contains(applicationContext.packageName)
+                    val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+                    val batteryIgnored = pm?.isIgnoringBatteryOptimizations(packageName) ?: false
+                    result.success(
+                        mapOf(
+                            "permissionGranted" to granted,
+                            "listenerConnected" to FibonanciNotificationListener.isListenerConnected,
+                            "batteryOptimizationIgnored" to batteryIgnored,
+                            "pendingQueueCount" to FibonanciNotificationListener.pendingCount(applicationContext)
+                        )
+                    )
+                }
+                "requestRebindListener" -> {
+                    result.success(ensureNotificationListenerBound())
+                }
+                "openBatteryOptimizationSettings" -> {
+                    val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    if (intent.resolveActivity(packageManager) != null) {
+                        startActivity(intent)
+                        result.success(true)
+                    } else {
+                        result.success(false)
+                    }
                 }
                 "updateAllowedPackages" -> {
                     val packages = call.argument<List<String>>("packages") ?: emptyList()
@@ -264,7 +361,11 @@ class MainActivity : FlutterActivity() {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                     FibonanciNotificationListener.liveNotificationListener = { payload ->
                         runOnUiThread {
-                            events?.success(payload)
+                            try {
+                                events?.success(payload)
+                            } catch (e: Exception) {
+                                Log.w(TAG, "Live notification emit failed: ${e.javaClass.simpleName}")
+                            }
                         }
                     }
                 }
@@ -281,8 +382,12 @@ class MainActivity : FlutterActivity() {
         smartChannel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "startListening" -> {
-                    val locale = call.argument<String>("locale") ?: "id-ID"
-                    smartInputHelper.startHeadlessListening(locale, result)
+                    val locale = call.argument<String>("locale")
+                    if (locale.isNullOrBlank()) {
+                        result.error("INVALID_LOCALE", "Locale is required", null)
+                    } else {
+                        smartInputHelper.startHeadlessListening(locale, result)
+                    }
                 }
                 "stopListening" -> {
                     smartInputHelper.stopHeadlessListening(result)
@@ -293,7 +398,7 @@ class MainActivity : FlutterActivity() {
                 "recognizeImageText" -> {
                     val path = call.argument<String>("path")
                     if (path.isNullOrBlank()) {
-                        result.success(null)
+                        result.error("INVALID_PATH", "Image path is required", null)
                     } else {
                         smartInputHelper.recognizeImageText(path, result)
                     }
@@ -301,6 +406,54 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun readInstalledVersionName(): String? {
+        return try {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
+            info.versionName?.trim()?.ifEmpty { null }
+        } catch (e: Exception) {
+            Log.w(TAG, "readInstalledVersionName failed: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    private fun isTrustedUpdateUrl(url: String): Boolean {
+        val uri = runCatching { Uri.parse(url.trim()) }.getOrNull() ?: return false
+        val host = uri.host?.lowercase() ?: return false
+        return uri.scheme?.lowercase() == "https" &&
+            uri.userInfo.isNullOrEmpty() &&
+            host in ALLOWED_UPDATE_HOSTS
+    }
+
+    private fun sanitizeApkFileName(raw: String?): String? {
+        val base = raw?.trim()?.ifEmpty { "fiBOnanci-update.apk" } ?: "fiBOnanci-update.apk"
+        if (base.contains('/') || base.contains('\\') || base.contains("..")) return null
+        return if (SAFE_APK_NAME_REGEX.matches(base)) base else null
+    }
+
+    private fun verifyUriSha256(uri: Uri, expectedHex: String): Boolean {
+        if (!SHA256_REGEX.matches(expectedHex)) return false
+        val digest = MessageDigest.getInstance("SHA-256")
+        val input = contentResolver.openInputStream(uri) ?: return false
+        input.use { stream ->
+            val buf = ByteArray(16 * 1024)
+            while (true) {
+                val read = stream.read(buf)
+                if (read <= 0) break
+                digest.update(buf, 0, read)
+            }
+        }
+        val actualHex = digest.digest().joinToString("") { "%02x".format(it) }
+        return MessageDigest.isEqual(
+            actualHex.toByteArray(Charsets.US_ASCII),
+            expectedHex.lowercase().toByteArray(Charsets.US_ASCII)
+        )
     }
 
     private fun isApkUrl(url: String): Boolean {
@@ -314,10 +467,14 @@ class MainActivity : FlutterActivity() {
             downloadsDir?.listFiles { file ->
                 file.name.startsWith("fiBOnanci", ignoreCase = true) && file.name.endsWith(".apk", ignoreCase = true)
             }?.forEach { it.delete() }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            Log.w(TAG, "cleanupStaleApks failed: ${e.javaClass.simpleName}")
+        }
     }
 
     private fun downloadApkViaDownloadManager(url: String, fileName: String): Long {
+        if (!isTrustedUpdateUrl(url)) return -1L
+        val safeName = sanitizeApkFileName(fileName) ?: return -1L
         return try {
             val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager ?: return -1L
             val activeQuery = DownloadManager.Query().setFilterByStatus(
@@ -337,15 +494,16 @@ class MainActivity : FlutterActivity() {
             val uri = Uri.parse(url)
             val request = DownloadManager.Request(uri).apply {
                 setTitle("Pembaruan fiBOnanci")
-                setDescription("Mengunduh $fileName...")
+                setDescription("Mengunduh $safeName...")
                 setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
                 setMimeType("application/vnd.android.package-archive")
                 setAllowedOverMetered(true)
                 setAllowedOverRoaming(true)
             }
             downloadManager.enqueue(request)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "downloadApkViaDownloadManager failed: ${e.javaClass.simpleName}")
             -1L
         }
     }
@@ -391,7 +549,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun installDownloadedApk(downloadId: Long): Boolean {
+    private fun installDownloadedApk(downloadId: Long, expectedSha256: String? = null): Boolean {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
                 val permIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
@@ -405,6 +563,11 @@ class MainActivity : FlutterActivity() {
             val uri = downloadManager.getUriForDownloadedFile(downloadId)
                 ?: resolveDownloadLocalFileUri(downloadManager, downloadId)
                 ?: return false
+            if (expectedSha256 != null && !verifyUriSha256(uri, expectedSha256.trim())) {
+                Log.w(TAG, "APK SHA-256 verification failed; aborting install")
+                downloadManager.remove(downloadId)
+                return false
+            }
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -412,7 +575,8 @@ class MainActivity : FlutterActivity() {
             }
             startActivity(intent)
             true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "installDownloadedApk failed: ${e.javaClass.simpleName}")
             false
         }
     }
@@ -445,17 +609,23 @@ class MainActivity : FlutterActivity() {
                 params.preferredRefreshRate = target.refreshRate
                 window.attributes = params
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            Log.w(TAG, "Apply high refresh rate failed: ${e.javaClass.simpleName}")
+        }
     }
-    private fun ensureNotificationListenerBound() {
-        try {
-            val enabledPackages = NotificationManagerCompat.getEnabledListenerPackages(applicationContext)
-            if (enabledPackages.contains(applicationContext.packageName)) {
-                NotificationListenerService.requestRebind(
-                    ComponentName(applicationContext, FibonanciNotificationListener::class.java)
-                )
-            }
-        } catch (_: Exception) {}
+    private fun ensureNotificationListenerBound(): Boolean {
+        val enabledPackages = NotificationManagerCompat.getEnabledListenerPackages(applicationContext)
+        if (!enabledPackages.contains(applicationContext.packageName)) return false
+        return try {
+            NotificationListenerService.requestRebind(
+                ComponentName(applicationContext, FibonanciNotificationListener::class.java)
+            )
+            true
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IllegalStateException) {
+            false
+        }
     }
 
     override fun onResume() {
@@ -493,11 +663,19 @@ class MainActivity : FlutterActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
+    override fun onStop() {
+        SecurityVaultHelper.cancelActiveAuthentication()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         FibonanciNotificationListener.isAppForeground = false
         FibonanciNotificationListener.liveNotificationListener = null
         if (::smartInputHelper.isInitialized) {
             smartInputHelper.dispose()
+        }
+        if (::localLlmHelper.isInitialized) {
+            localLlmHelper.close()
         }
         super.onDestroy()
     }

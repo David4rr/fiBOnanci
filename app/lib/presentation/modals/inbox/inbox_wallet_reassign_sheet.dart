@@ -33,7 +33,7 @@ class InboxWalletReassignSheet extends StatefulWidget {
     final txId = item['transactionId'] as String?;
     if (txId != null) {
       final tx = await (db.select(db.transactions)..where((t) => t.id.equals(txId))).getSingleOrNull();
-      if (tx != null) {
+      if (tx != null && !tx.isDeleted) {
         await db.updateTransactionWithWalletReassignment(
           txId: txId,
           newWalletId: newWallet.id,
@@ -41,7 +41,7 @@ class InboxWalletReassignSheet extends StatefulWidget {
           newType: tx.type,
           newCategoryId: tx.categoryId,
           newDestinationWalletId: tx.destinationWalletId,
-          newNotes: tx.notes,
+          newNotes: tx.notes, allowCrossProfileReassignment: true,
         );
       }
     }

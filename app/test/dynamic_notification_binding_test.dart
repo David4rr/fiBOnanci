@@ -219,7 +219,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Krom Bank'), findsOneWidget);
-      expect(find.text('id.krom.bank'), findsOneWidget);
+      expect(find.text('id.krom.bank'), findsNothing);
 
       // Tap Krom Bank in the list
       await tester.tap(find.text('Krom Bank'));

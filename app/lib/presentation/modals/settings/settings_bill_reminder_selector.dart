@@ -20,19 +20,10 @@ class SettingsBillReminderSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
-    return ValueListenableBuilder<Set<int>>(
-      valueListenable: ReminderPreferencesStorage.notifier,
-      builder: (_, activeDays, _) {
-        final sorted = activeDays.toList()..sort((a, b) => b.compareTo(a));
-        final summary = sorted.map((d) => _billReminderLabel(l10n, d)).join(', ');
-        return SettingsStyle.menuRow(
-          key: const Key('settings_bill_reminder_toggle'),
-          title: l10n.settingsBillReminderLabel,
-          valueText: summary,
-          valueColor: AppColors.textAccent,
-          onTap: onTap,
-        );
-      },
+    return SettingsStyle.menuRow(
+      key: const Key('settings_bill_reminder_toggle'),
+      title: l10n.settingsBillReminderLabel,
+      onTap: onTap,
     );
   }
 }

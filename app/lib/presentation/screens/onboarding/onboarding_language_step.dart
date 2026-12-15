@@ -1,12 +1,10 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../core/services/runtime_env.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import '../../../core/l10n/locale_notifier.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
 
-bool get _isFlutterTest => !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
 class OnboardingLanguageStep extends StatelessWidget {
   final VoidCallback onContinue;
@@ -28,7 +26,7 @@ class OnboardingLanguageStep extends StatelessWidget {
               child: Lottie.asset(
                 'assets/lottie/onb_language.json',
                 height: 164,
-                animate: !_isFlutterTest,
+                animate: !RuntimeEnv.isFlutterTest,
                 repeat: true,
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => const Icon(

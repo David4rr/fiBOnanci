@@ -10,6 +10,7 @@ import '../modals/add_wallet_modal.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../widgets/wallet_card_deck.dart';
+import 'wallet/pending_receivables_section.dart';
 import 'wallet/wallet_pockets_view.dart';
 import 'wallet/wallet_segmented_toggle.dart';
 import 'wallet/wallet_total_balance_card.dart';
@@ -76,10 +77,10 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
             totalPocketsAmount += p.currentAmount;
           }
 
-          final incomeSeries = CashflowAnalyticsService.compute30DaySeries(state.transactions, type: 'income');
-          final expenseSeries = CashflowAnalyticsService.compute30DaySeries(state.transactions, type: 'expense');
+          final incomeSeries = CashflowAnalyticsService.compute30DaySeries(state.transactions, type: 'income', receivables: state.receivables);
+          final expenseSeries = CashflowAnalyticsService.compute30DaySeries(state.transactions, type: 'expense', receivables: state.receivables);
           final dateLabels = CashflowAnalyticsService.compute30DayLabels();
-          final monthlyCashflow = CashflowAnalyticsService.calculateMonthlyCashflow(state.transactions);
+          final monthlyCashflow = state.monthlyCashflow;
 
           return SafeArea(
             bottom: false,
@@ -142,6 +143,13 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                               ),
                             ),
                           ),
+                          if (state.pendingReceivables.isNotEmpty)
+                            SliverToBoxAdapter(
+                              child: PendingReceivablesSection(
+                                receivables: state.pendingReceivables,
+                                wallets: wallets,
+                              ),
+                            ),
                         ] else ...[
                           SliverFillRemaining(
                             hasScrollBody: false,

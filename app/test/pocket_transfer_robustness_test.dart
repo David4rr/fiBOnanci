@@ -119,7 +119,8 @@ void main() {
 
       // Verify transaction ledger has correct profileId
       final txs = await repo.getTransactions();
-      final pocketTx = txs.firstWhere((t) => t.externalRef == 'pocket_${pockets.first.id}');
+      final pocketTx = txs.firstWhere((t) => t.externalRef == 'pocket_in_${pockets.first.id}');
+      expect(pocketTx.type, 'transfer');
       expect(pocketTx.profileId, wallet.profileId);
       expect(pocketTx.walletId, wallet.id);
     });

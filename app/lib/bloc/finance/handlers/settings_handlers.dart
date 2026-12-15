@@ -1,13 +1,13 @@
 part of '../finance_bloc.dart';
 
 extension SettingsBlocHandlers on FinanceBloc {
-  void handleSetSafeToSpendWallets(
+  Future<void> handleSetSafeToSpendWallets(
     SetSafeToSpendWalletsEvent event,
     Emitter<FinanceState> emit,
-  ) {
+  ) async {
     final pId = state.profile.id;
     _profileStsWallets[pId] = event.walletIds;
-    ProfilePreferencesStorage.setSafeToSpendWallets(pId, event.walletIds);
+    await ProfilePreferencesStorage.setSafeToSpendWallets(pId, event.walletIds);
     final metrics = SafeToSpendService.calculate(
       wallets: state.wallets,
       subscriptions: state.subscriptions,
@@ -21,14 +21,14 @@ extension SettingsBlocHandlers on FinanceBloc {
     ));
   }
 
-  void handleSetBudgetCycleDay(
+  Future<void> handleSetBudgetCycleDay(
     SetBudgetCycleDayEvent event,
     Emitter<FinanceState> emit,
-  ) {
+  ) async {
     final clamped = event.cycleDay.clamp(1, 31);
     final pId = state.profile.id;
     _profileCycleDays[pId] = clamped;
-    ProfilePreferencesStorage.setBudgetCycleDay(pId, clamped);
+    await ProfilePreferencesStorage.setBudgetCycleDay(pId, clamped);
     final metrics = SafeToSpendService.calculate(
       wallets: state.wallets,
       subscriptions: state.subscriptions,
@@ -38,12 +38,12 @@ extension SettingsBlocHandlers on FinanceBloc {
     emit(state.copyWith(budgetCycleDay: clamped, metrics: metrics));
   }
 
-  void handleToggleBalanceVisibility(
+  Future<void> handleToggleBalanceVisibility(
     ToggleBalanceVisibilityEvent event,
     Emitter<FinanceState> emit,
-  ) {
+  ) async {
     final nextHidden = event.hidden ?? !state.isBalanceHidden;
-    ProfilePreferencesStorage.setIsBalanceHidden(nextHidden);
+    await ProfilePreferencesStorage.setIsBalanceHidden(nextHidden);
     emit(state.copyWith(isBalanceHidden: nextHidden));
   }
 
@@ -125,8 +125,11 @@ extension SettingsBlocHandlers on FinanceBloc {
     try {
       final targetProfileId = event.profileId ?? state.profile.id;
       await repository.clearProfileTransactions(targetProfileId);
+      final windowStart = _activeWindowStart ?? FinanceBloc.computeWindowStart();
       final wallets = await repository.getWallets(profileId: targetProfileId);
-      final transactions = await repository.getTransactions(profileId: targetProfileId, limit: 50);
+      final transactions = await repository.getTransactionsSince(profileId: targetProfileId, startInclusive: windowStart);
+      final totalCount = await repository.countActiveTransactions(profileId: targetProfileId);
+      final receivables = await repository.getReceivables(profileId: targetProfileId);
       final metrics = SafeToSpendService.calculate(
         wallets: wallets,
         subscriptions: state.subscriptions,
@@ -136,6 +139,9 @@ extension SettingsBlocHandlers on FinanceBloc {
       emit(state.copyWith(
         wallets: wallets,
         transactions: transactions,
+        totalTransactionCount: totalCount,
+        transactionsWindowStart: windowStart,
+        receivables: receivables,
         metrics: metrics,
       ));
     } catch (e) {

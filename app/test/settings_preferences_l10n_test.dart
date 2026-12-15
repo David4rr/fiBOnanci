@@ -11,7 +11,9 @@ import 'package:fibonanci_app/core/storage/profile_preferences_storage.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
 import 'package:fibonanci_app/data/repositories/finance_repository.dart';
 import 'package:fibonanci_app/l10n/app_localizations.dart';
+import 'package:fibonanci_app/presentation/modals/profile/profile_general_data_card.dart';
 import 'package:fibonanci_app/presentation/modals/settings/settings_language_selector.dart';
+import 'package:fibonanci_app/presentation/modals/settings/settings_misc_sub_pages.dart';
 import 'package:fibonanci_app/presentation/modals/settings/settings_style.dart';
 
 void main() {
@@ -20,14 +22,28 @@ void main() {
     localeNotifier.value = const Locale('id');
   });
 
-  testWidgets('SettingsStyle.menuRow hides chevron when onTap is null', (tester) async {
+  testWidgets('SettingsStyle.menuRow hides chevron when onTap is null and omits empty valueText', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Column(
             children: [
-              SettingsStyle.menuRow(title: 'Static Row', valueText: 'Active'),
-              SettingsStyle.menuRow(title: 'Tappable Row', valueText: 'Open', onTap: () {}),
+              SettingsStyle.menuRow(
+                key: const Key('static_row'),
+                title: 'Static Row',
+                valueText: 'Active',
+              ),
+              SettingsStyle.menuRow(
+                key: const Key('clean_tappable_row'),
+                title: 'Clean Row',
+                onTap: () {},
+              ),
+              SettingsStyle.menuRow(
+                key: const Key('empty_value_row'),
+                title: 'Empty Value Row',
+                valueText: '',
+                trailingAction: const Icon(Icons.lock_rounded, size: 16),
+              ),
             ],
           ),
         ),
@@ -35,6 +51,16 @@ void main() {
     );
 
     expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('clean_tappable_row')), matching: find.byType(Text)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byKey(const Key('empty_value_row')), matching: find.byType(Text)),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
   });
 
   test('isBalanceHidden persists across ProfilePreferencesStorage reload and new FinanceBloc', () async {
@@ -65,8 +91,9 @@ void main() {
     await db.close();
   });
 
-  testWidgets('SettingsLanguageSelector switches app locale between ID and EN', (tester) async {
+  testWidgets('SettingsLanguageSubPage switches app locale between ID and EN', (tester) async {
     localeNotifier.value = const Locale('id');
+    var menuTapped = false;
 
     await tester.pumpWidget(
       ValueListenableBuilder<Locale>(
@@ -79,8 +106,9 @@ void main() {
             body: Builder(
               builder: (ctx) => Column(
                 children: [
-                  const SettingsLanguageSelector(),
+                  SettingsLanguageSelector(onTap: () => menuTapped = true),
                   Text(AppL10n.of(ctx).financialReportTitle),
+                  const Expanded(child: SettingsLanguageSubPage()),
                 ],
               ),
             ),
@@ -91,10 +119,73 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Laporan Keuangan'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('settings_language_toggle')));
+    expect(find.descendant(of: find.byKey(const Key('settings_language_menu_row')), matching: find.byType(Text)), findsOneWidget);
+    await tester.tap(find.byKey(const Key('settings_language_menu_row')));
+    expect(menuTapped, isTrue);
+
+    await tester.tap(find.byKey(const Key('settings_language_en')));
     await tester.pumpAndSettle();
 
     expect(find.text('Financial Report'), findsOneWidget);
     expect(localeNotifier.value.languageCode, 'en');
+
+    await tester.tap(find.byKey(const Key('settings_language_id')));
+    await tester.pumpAndSettle();
+    expect(find.text('Laporan Keuangan'), findsOneWidget);
+    expect(localeNotifier.value.languageCode, 'id');
+  });
+
+  testWidgets('SettingsBankAppsSubPage groups Bank/E-Wallet without raw package IDs or overflow', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: SettingsBankAppsSubPage())),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('BANK'), findsOneWidget);
+    expect(find.text('BRImo (BRI)'), findsOneWidget);
+    expect(find.text('id.co.bri.brimo'), findsNothing);
+    expect(find.text('com.bankneo.neobank'), findsNothing);
+
+    await tester.scrollUntilVisible(find.text('E-WALLET'), 200);
+    expect(find.text('E-WALLET'), findsOneWidget);
+    expect(find.text('OVO'), findsOneWidget);
+    expect(find.text('ovo.id'), findsNothing);
+  });
+
+  testWidgets('ProfileGeneralDataCard hides empty optional fields and avoids USD (USD)', (tester) async {
+    final now = DateTime(2026, 12, 8);
+    final profile = ProfileEntry(
+      id: 'p1',
+      username: 'tester',
+      fullName: 'Tester',
+      currency: 'USD',
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+      isSynced: false,
+      isDeleted: false,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProfileGeneralDataCard(profile: profile, walletCount: 2, txCount: 5),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('—'), findsNothing);
+    expect(find.text('USD'), findsOneWidget);
+    expect(find.text('USD (USD)'), findsNothing);
+    expect(find.text('2 Akun'), findsNothing);
+    expect(find.text('5 Tercatat'), findsNothing);
   });
 }

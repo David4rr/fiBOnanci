@@ -8,18 +8,64 @@ import '../../../data/database/app_database.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 
-class PocketWishCoverBanner extends StatelessWidget {
+class PocketWishCoverBanner extends StatefulWidget {
   final PocketEntry pocket;
 
   const PocketWishCoverBanner({super.key, required this.pocket});
 
   @override
+  State<PocketWishCoverBanner> createState() => _PocketWishCoverBannerState();
+}
+
+class _PocketWishCoverBannerState extends State<PocketWishCoverBanner> {
+  bool _fileExists = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkExists(widget.pocket.imagePath);
+  }
+
+  @override
+  void didUpdateWidget(covariant PocketWishCoverBanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pocket.imagePath != widget.pocket.imagePath) {
+      _checkExists(widget.pocket.imagePath);
+    }
+  }
+
+  Future<void> _checkExists(String? path) async {
+    if (path == null || path.isEmpty) {
+      if (_fileExists && mounted) setState(() => _fileExists = false);
+      return;
+    }
+    final exists = await File(path).exists();
+    if (mounted && widget.pocket.imagePath == path && _fileExists != exists) {
+      setState(() => _fileExists = exists);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final pocket = widget.pocket;
+    final path = pocket.imagePath;
+    if (path == null || path.isEmpty || !_fileExists) return const SizedBox.shrink();
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: Stack(
         children: [
-          Image.file(File(pocket.imagePath!), height: 156, width: double.infinity, fit: BoxFit.cover),
+          Image.file(
+            File(path),
+            height: 156,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Container(
+              height: 156,
+              width: double.infinity,
+              color: AppColors.canvasCardSurface,
+              child: Center(child: Icon(Icons.broken_image_outlined, color: AppColors.textMuted)),
+            ),
+          ),
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(

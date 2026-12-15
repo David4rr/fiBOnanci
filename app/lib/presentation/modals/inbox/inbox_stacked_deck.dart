@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/notification_parser/bank_presets.dart';
+import '../../../core/notification_parser/gmail_bank_detector.dart';
 import '../../../core/notification_parser/notification_parser.dart';
 import '../../theme/app_colors.dart';
 import 'inbox_notification_card.dart';
 import 'spring_swipeable_card.dart';
 
-class InboxStackedDeck extends StatefulWidget {
+/// Displays pending auto-logged or draft notification cards as an unstacked vertical
+/// list so every card can be scrolled, edited, reassigned, or swiped in any order.
+class InboxStackedDeck extends StatelessWidget {
   final List<Map<String, dynamic>> items;
   final ValueChanged<Map<String, dynamic>> onConfirm;
   final ValueChanged<Map<String, dynamic>> onReject;
@@ -22,158 +26,92 @@ class InboxStackedDeck extends StatefulWidget {
   });
 
   @override
-  State<InboxStackedDeck> createState() => _InboxStackedDeckState();
-}
-
-class _InboxStackedDeckState extends State<InboxStackedDeck> {
-  final ValueNotifier<double> _dragProgress = ValueNotifier<double>(0.0);
-
-  @override
-  void dispose() {
-    _dragProgress.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final count = widget.items.length;
-    if (count == 0) return const SizedBox.shrink();
-
-    // Minimalist clean: at most 1 subtle hint card behind active card
-    final hasBackCard = count >= 2;
-    final bottomPad = hasBackCard ? 10.0 : 0.0;
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomPad),
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: [
-          if (hasBackCard) _buildBackCard(1, count),
-          _buildTopCard(0, count),
-        ],
-      ),
+    if (items.isEmpty) return const SizedBox.shrink();
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 12),
+      itemCount: items.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) => _buildSwipeableItem(items[index], index),
     );
   }
 
-  Widget _buildBackCard(int index, int totalCount) {
-    final item = widget.items[index];
-    const baseScale = 0.96;
-    const targetScale = 1.0;
-    const baseTranslate = 10.0;
-    const targetTranslate = 0.0;
-    const baseOpacity = 0.65;
-    const targetOpacity = 1.0;
-
-    return Positioned.fill(
-      child: ValueListenableBuilder<double>(
-        valueListenable: _dragProgress,
-        builder: (context, progress, child) {
-          final scale = baseScale + (targetScale - baseScale) * progress;
-          final translateY = baseTranslate + (targetTranslate - baseTranslate) * progress;
-          final opacity = (baseOpacity + (targetOpacity - baseOpacity) * progress).clamp(0.0, 1.0);
-          return Transform.translate(
-            offset: Offset(0.0, translateY),
-            child: Transform.scale(
-              scale: scale,
-              alignment: Alignment.bottomCenter,
-              child: Opacity(
-                opacity: opacity,
-                child: child,
-              ),
-            ),
-          );
-        },
-        child: IgnorePointer(
-          child: _buildCardContent(item, index, totalCount, isTopCard: false),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTopCard(int index, int totalCount) {
-    final item = widget.items[index];
+  Widget _buildSwipeableItem(Map<String, dynamic> item, int index) {
     final pkg = (item['package'] ?? '').toString();
+    final title = (item['title'] ?? '').toString();
     final text = (item['text'] ?? '').toString();
-    final cardAccent = _resolveAccentColor(item);
+    final cardAccent = _resolveAccentColor(item, pkg, title);
+    final stableKey = item['transactionId'] ?? item['queueId'] ?? '${pkg}_${item['timestamp']}_${identityHashCode(item)}';
 
     return SpringSwipeableCard(
-      key: ValueKey(item['transactionId'] ?? '${pkg}_${text}_$index'),
+      key: ValueKey(stableKey),
       accentColor: cardAccent,
-      onConfirmed: () => widget.onConfirm(item),
-      onRejected: () => widget.onReject(item),
-      onDragOffsetChanged: (offset) {
-        if (!mounted) return;
-        final threshold = MediaQuery.sizeOf(context).width * 0.50;
-        _dragProgress.value = (offset.abs() / threshold).clamp(0.0, 1.0);
-      },
-      child: _buildCardContent(item, index, totalCount, isTopCard: true),
+      onConfirmed: () => onConfirm(item),
+      onRejected: () => onReject(item),
+      child: _buildCardContent(item, index, pkg, title, text),
     );
   }
 
   Widget _buildCardContent(
     Map<String, dynamic> item,
     int index,
-    int totalCount, {
-    required bool isTopCard,
-  }) {
-    final pkg = (item['package'] ?? '').toString();
-    final title = (item['title'] ?? '').toString();
-    final text = (item['text'] ?? '').toString();
-    final parsed = NotificationParser.parse(packageName: pkg, title: title, body: text);
-
+    String pkg,
+    String title,
+    String text,
+  ) {
+    final hasStoredMeta = item['amount'] is num && item['type'] is String;
+    final parsed = hasStoredMeta ? null : NotificationParser.parse(packageName: pkg, title: title, body: text);
     final amount = (item['amount'] as num?)?.toDouble() ?? parsed?.amount ?? 0.0;
     final type = (item['type'] as String?) ?? parsed?.type ?? 'expense';
     final counterparty = (item['counterparty'] as String?) ?? parsed?.counterparty ?? '';
-    final bankLabel = _resolveBankLabel(pkg, title);
-    final cardAccent = _resolveAccentColor(item, type);
-    final walletName = item['walletName'] as String?;
-    final profileName = item['profileName'] as String?;
+    final preset = _resolvePreset(pkg, title, text);
+
     return InboxNotificationCard(
-      bankLabel: bankLabel,
+      bankLabel: preset?.shortName ?? title.trim(),
       type: type,
       amount: amount,
       counterparty: counterparty,
-      walletName: walletName,
-      profileName: profileName,
-      onSwitchWallet: isTopCard && widget.onReassign != null ? () => widget.onReassign!(item) : null,
-      onEdit: isTopCard && widget.onEdit != null ? () => widget.onEdit!(item) : null,
+      walletName: item['walletName'] as String?,
+      profileName: item['profileName'] as String?,
+      onSwitchWallet: onReassign != null ? () => onReassign!(item) : null,
+      onEdit: onEdit != null ? () => onEdit!(item) : null,
       text: text,
-      cardAccent: cardAccent,
+      cardAccent: _resolveAccentColor(item, pkg, title, type, preset),
       currentIndex: index,
-      totalCount: totalCount,
-      isTopCard: isTopCard,
+      totalCount: items.length,
+      isTopCard: true,
+      isDraft: item['isDraft'] == true,
     );
   }
 
-  String _resolveBankLabel(String pkg, String title) {
-    final p = pkg.toLowerCase();
-    if (p.contains('bca')) return 'BCA';
-    if (p.contains('mandiri') || p.contains('livin')) return 'Mandiri';
-    if (p.contains('bri') || p.contains('brimo')) return 'BRI';
-    if (p.contains('bni')) return 'BNI';
-    if (p.contains('jago')) return 'Bank Jago';
-    if (p.contains('seabank')) return 'SeaBank';
-    if (p.contains('gopay')) return 'GoPay';
-    if (p.contains('ovo')) return 'OVO';
-    if (p.contains('dana')) return 'DANA';
-    if (p.contains('shopee')) return 'ShopeePay';
-    return title.isNotEmpty ? title : 'Bank';
+  BankAppPreset? _resolvePreset(String pkg, String title, String text) {
+    final direct = findBankPresetByPackage(pkg);
+    if (direct != null) return direct;
+    if (GmailBankDetector.isGmailPackage(pkg)) {
+      final key = GmailBankDetector.detectProviderKey(title, text);
+      if (key != null) return findBankPresetByQuery(key);
+    }
+    return null;
   }
 
-  Color _resolveAccentColor(Map<String, dynamic> item, [String? typeHint]) {
+  Color _resolveAccentColor(
+    Map<String, dynamic> item,
+    String pkg,
+    String title, [
+    String? typeHint,
+    BankAppPreset? presetHint,
+  ]) {
     final type = (item['type'] as String?) ?? typeHint ?? 'expense';
     if (type == 'income') return AppColors.neoMint;
-    final pkg = (item['package'] ?? '').toString().toLowerCase();
-    if (pkg.contains('bca')) return const Color(0xFF005E9E);
-    if (pkg.contains('mandiri')) return const Color(0xFFFFB300);
-    if (pkg.contains('bri')) return const Color(0xFF00529C);
-    if (pkg.contains('bni')) return const Color(0xFFF15A24);
-    if (pkg.contains('jago')) return const Color(0xFFFF7A00);
-    if (pkg.contains('seabank')) return const Color(0xFFFF5722);
-    if (pkg.contains('gopay')) return const Color(0xFF00AED6);
-    if (pkg.contains('ovo')) return const Color(0xFF4C2A86);
-    if (pkg.contains('dana')) return const Color(0xFF118EEA);
+    if (type == 'transfer') return AppColors.textAccent;
+    final preset = presetHint ?? _resolvePreset(pkg, title, (item['text'] ?? '').toString());
+    if (preset != null) {
+      final hex = preset.colorHex.replaceFirst('#', '');
+      final parsed = int.tryParse(hex.length == 6 ? 'FF$hex' : hex, radix: 16);
+      if (parsed != null) return Color(parsed);
+    }
     return AppColors.neoCoral;
   }
 }

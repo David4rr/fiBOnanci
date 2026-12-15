@@ -112,8 +112,10 @@ void main() {
         emitsThrough(predicate<FinanceState>((s) => s.status == FinanceStatus.success && s.profiles.isNotEmpty)),
       );
 
-      addTearDown(bloc.close);
-      addTearDown(db.close);
+      addTearDown(() async {
+        await bloc.close();
+        await db.close();
+      });
 
       await tester.pumpWidget(
         BlocProvider<FinanceBloc>.value(

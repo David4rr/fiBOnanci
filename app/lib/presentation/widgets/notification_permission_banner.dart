@@ -1,4 +1,4 @@
-import 'dart:io';
+import '../../core/services/runtime_env.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/locale_notifier.dart';
@@ -20,7 +20,7 @@ class _NotificationPermissionBannerState extends State<NotificationPermissionBan
   @override
   Widget build(BuildContext context) {
     if (_dismissed) return const SizedBox.shrink();
-    if (!Platform.isAndroid && !Platform.environment.containsKey('FLUTTER_TEST')) {
+    if (!RuntimeEnv.isAndroidOrTest) {
       return const SizedBox.shrink();
     }
 
