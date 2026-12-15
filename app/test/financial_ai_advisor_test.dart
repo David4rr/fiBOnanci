@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:fibonanci_app/bloc/finance/finance_state.dart';
 import 'package:fibonanci_app/core/smart_input/financial_ai_advisor_provider.dart';
 import 'package:fibonanci_app/core/storage/voice_ai_settings_storage.dart';
 import 'package:fibonanci_app/domain/services/financial_ai_advisor_service.dart';
 import 'package:fibonanci_app/domain/services/financial_report_service.dart';
 import 'package:fibonanci_app/l10n/app_localizations.dart';
+import 'package:fibonanci_app/presentation/modals/report/financial_ai_markdown_text.dart';
 import 'package:fibonanci_app/presentation/modals/report/financial_report_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -85,6 +88,77 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Saldo kamu aman.'), findsOneWidget);
+    });
+
+    testWidgets('supports multi-turn chat, keyboard send, markdown formatting, stop, retry, and reset', (tester) async {
+      await VoiceAiSettingsStorage.save(enabled: true, mode: 'api', apiKey: 'AIzaTest123');
+      final firstCtrl = StreamController<String>();
+      FinancialAiAdvisorProvider.testStreamOverride = (_) => firstCtrl.stream;
+
+      await tester.pumpWidget(wrapTab(FinanceState()));
+      await tester.pumpAndSettle();
+
+      final btn = find.byKey(const Key('report_ask_ai_button'));
+      await tester.ensureVisible(btn);
+      await tester.tap(btn);
+      await tester.pumpAndSettle();
+
+      // Turn 1: keyboard send triggers streaming, Stop preserves partial output.
+      await tester.enterText(find.byKey(const Key('report_ai_question_field')), 'Ringkas **saldo**');
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pump();
+      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+      firstCtrl.add('- **Saldo** aman');
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('report_ai_send_btn'))); // Stop button while generating
+      await tester.pump();
+      expect(find.byIcon(Icons.stop_rounded), findsNothing);
+      await tester.pumpAndSettle();
+      unawaited(firstCtrl.close());
+
+      expect(
+        find.descendant(of: find.byType(ListView), matching: find.text('Ringkas **saldo**')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('•  Saldo aman'), findsOneWidget);
+      expect(find.text('Dihentikan'), findsOneWidget);
+
+      // Turn 2: error shows Retry button, Retry succeeds while keeping Turn 1 visible.
+      FinancialAiAdvisorProvider.testStreamOverride = (_) => Stream.error(const AiProviderException('net_err', 'fail'));
+      await tester.enterText(find.byKey(const Key('report_ai_question_field')), 'Cek tagihan');
+      await tester.tap(find.byKey(const Key('report_ai_send_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('report_ai_retry_btn')), findsOneWidget);
+      FinancialAiAdvisorProvider.testStreamOverride = (_) => Stream.value('Tagihan terkendali.');
+      await tester.tap(find.byKey(const Key('report_ai_retry_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ringkas **saldo**'), findsOneWidget);
+      expect(find.text('Tagihan terkendali.'), findsOneWidget);
+
+      // Reset clears conversation back to empty state.
+      await tester.tap(find.byKey(const Key('report_ai_reset_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('Tagihan terkendali.'), findsNothing);
+      expect(find.text('Pilih pertanyaan cepat di atas atau ketik pertanyaanmu.'), findsOneWidget);
+    });
+
+    testWidgets('buildAiFormattedText strips raw markdown markers', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: buildAiFormattedText(
+            '### Ringkasan\n- **Makan**: 50%\nSaldo oke.',
+            baseStyle: const TextStyle(fontSize: 14, color: Colors.white),
+            boldColor: Colors.white,
+            bulletColor: Colors.yellow,
+          ),
+        ),
+      ));
+      expect(find.text('Ringkasan\n•  Makan: 50%\nSaldo oke.'), findsOneWidget);
     });
   });
 }

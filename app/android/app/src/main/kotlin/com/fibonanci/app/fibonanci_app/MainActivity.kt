@@ -59,7 +59,7 @@ class MainActivity : FlutterActivity() {
                 "generateResponse" -> {
                     val modelPath = call.argument<String>("modelPath")
                     val prompt = call.argument<String>("prompt")
-                    val maxTokens = (call.argument<Any>("maxTokens") as? Number)?.toInt() ?: 256
+                    val maxTokens = (call.argument<Any>("maxTokens") as? Number)?.toInt() ?: 1024
                     if (modelPath.isNullOrBlank() || prompt.isNullOrBlank()) {
                         result.error("INVALID_ARGS", "modelPath and prompt are required", null)
                     } else {

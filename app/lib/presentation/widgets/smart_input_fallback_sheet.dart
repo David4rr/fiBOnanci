@@ -44,10 +44,10 @@ class SmartInputFallbackSheet extends StatefulWidget {
 
 class _SmartInputFallbackSheetState extends State<SmartInputFallbackSheet> {
   final _controller = NominalHighlightController();
-  bool _isListening = false, _showKeyboard = false, _showDefaultPicker = false;
+  bool _isListening = false, _showKeyboard = false, _showDefaultPicker = false, _isParsing = false;
   double _rms = 0.0;
   String _transcript = '';
-  String? _defaultWalletId;
+  String? _defaultWalletId, _parseError;
   SmartTransactionDraft? _confirmDraft;
   Timer? _autoDoneTimer;
 
@@ -96,17 +96,15 @@ class _SmartInputFallbackSheetState extends State<SmartInputFallbackSheet> {
 
   Future<void> _submit() async {
     final text = (_showKeyboard ? _controller.text : _transcript).trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _isParsing) return;
     HapticFeedback.mediumImpact();
     if (!widget.confirmInPlace) { Navigator.pop(context, text); return; }
+    setState(() { _isParsing = true; _parseError = null; });
     try {
-      final draft = await HybridSmartTransactionParser.parseAsync(
-        rawText: text, source: SmartInputSource.voice, wallets: widget.wallets,
-        categories: widget.categories, preferredWalletId: _defaultWalletId,
-      );
-      if (mounted) setState(() { _confirmDraft = draft; _showDefaultPicker = false; });
+      final draft = await HybridSmartTransactionParser.parseAsync(rawText: text, source: SmartInputSource.voice, wallets: widget.wallets, categories: widget.categories, preferredWalletId: _defaultWalletId);
+      if (mounted) setState(() { _isParsing = false; _confirmDraft = draft; _showDefaultPicker = false; });
     } on AiProviderException catch (e) {
-      if (mounted) AppSnackBar.showWarning(context, 'AI tidak merespons', message: e.message);
+      if (mounted) setState(() { _isParsing = false; _parseError = e.message; });
     }
   }
 
@@ -191,7 +189,8 @@ class _SmartInputFallbackSheetState extends State<SmartInputFallbackSheet> {
           ]),
         ],
       ],
-      if (hasText) ...[const SizedBox(height: 20), PrimaryActionButton(key: const Key('smart_input_continue_btn'), text: AppL10n.of(context).smartInputContinue, onPressed: _submit)],
+      if (_parseError != null) ...[const SizedBox(height: 12), Text(_parseError!, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.listSubtitle.copyWith(fontSize: 12, color: AppColors.neoCoral))],
+      if (hasText) ...[const SizedBox(height: 16), PrimaryActionButton(key: const Key('smart_input_continue_btn'), text: AppL10n.of(context).smartInputContinue, isLoading: _isParsing, onPressed: _submit)],
     ]);
   }
 }

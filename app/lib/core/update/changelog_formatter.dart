@@ -30,22 +30,35 @@ class ChangelogFormatter {
         .replaceAll('\r\n', '\n')
         .split('\n')
         .map((l) => l.trim())
-        .where((l) => l.isNotEmpty && !_isIgnoredHeader(l))
+        .where((l) => l.isNotEmpty)
         .toList();
 
+    final hasSectionHeaders = lines.any((l) => _sectionType(l) != null);
+    ChangelogType? currentSection;
     for (final line in lines) {
+      final lower = line.toLowerCase();
+      if (lower.startsWith('### checksums') || lower.startsWith('### sha-256')) break;
+      final section = _sectionType(line);
+      if (section != null) {
+        currentSection = section;
+        continue;
+      }
+      if (_isIgnoredHeader(line)) continue;
+      if (hasSectionHeaders && currentSection == null && !_isBullet(line)) continue;
+
       final cleaned = _cleanLine(line);
       if (cleaned.isEmpty) continue;
 
-      final lower = line.toLowerCase();
-      if (_isFeature(lower)) {
-        features.add(cleaned);
-      } else if (_isImprovement(lower)) {
-        improvements.add(cleaned);
-      } else if (_isFix(lower)) {
-        fixes.add(cleaned);
-      } else {
-        others.add(cleaned);
+      final type = currentSection ?? _classifyLine(lower);
+      switch (type) {
+        case ChangelogType.feature:
+          features.add(cleaned);
+        case ChangelogType.improvement:
+          improvements.add(cleaned);
+        case ChangelogType.fix:
+          fixes.add(cleaned);
+        case ChangelogType.other:
+          others.add(cleaned);
       }
     }
 
@@ -66,9 +79,31 @@ class ChangelogFormatter {
     return result.isNotEmpty ? result : _defaultCategories();
   }
 
+  static bool _isBullet(String l) =>
+      l.startsWith('- ') || l.startsWith('* ') || l.startsWith('• ');
+
+  static ChangelogType? _sectionType(String l) {
+    final lower = l.toLowerCase();
+    if (!lower.startsWith('### ')) return null;
+    if (_isFeature(lower)) return ChangelogType.feature;
+    if (_isImprovement(lower)) return ChangelogType.improvement;
+    if (_isFix(lower)) return ChangelogType.fix;
+    return ChangelogType.other;
+  }
+
+  static ChangelogType _classifyLine(String lower) {
+    if (_isFeature(lower)) return ChangelogType.feature;
+    if (_isImprovement(lower)) return ChangelogType.improvement;
+    if (_isFix(lower)) return ChangelogType.fix;
+    return ChangelogType.other;
+  }
+
   static bool _isIgnoredHeader(String l) {
     final lower = l.toLowerCase();
-    return lower.startsWith('## what\'s changed') ||
+    return lower.startsWith('# changelog') ||
+        lower.startsWith('## v') ||
+        lower == '---' ||
+        lower.startsWith('## what\'s changed') ||
         lower.startsWith('## changelog') ||
         lower.startsWith('### ') ||
         lower.startsWith('**full changelog**') ||

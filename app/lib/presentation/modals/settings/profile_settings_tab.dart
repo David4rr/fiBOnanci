@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../bloc/finance/finance_state.dart';
+import '../../../core/smart_input/local_llm_compatibility.dart';
 import '../../widgets/common/common_widgets.dart';
 import 'settings_about_app_sub_page.dart';
 import 'settings_automation_data_section.dart';
@@ -61,6 +62,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
     super.initState();
     _displayedSubRoute = _route;
     _wasSubRouteOpen = _route != null;
+    if (LocalLlmCompatibility.instantSpecs == null) { LocalLlmCompatibility.fetchDeviceSpecs(); }
   }
 
   @override

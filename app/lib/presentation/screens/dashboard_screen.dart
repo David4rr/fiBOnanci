@@ -174,6 +174,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       wallets: wallets,
                       categories: state.categories,
                       pockets: state.pockets,
+                      receivables: state.receivables,
                     ),
                   ),
                 ],

@@ -28,6 +28,18 @@ extension ReceivableBlocHandlers on FinanceBloc {
     }
   }
 
+  Future<void> handleSettleReceivableBarter(SettleReceivableBarterEvent event, Emitter<FinanceState> emit) async {
+    try {
+      await repository.settleReceivableBarter(
+        receivableId: event.receivableId,
+        categoryId: event.categoryId,
+        note: event.note,
+      );
+    } catch (e) {
+      emit(state.copyWith(errorMessage: 'Gagal memproses impas piutang: $e'));
+    }
+  }
+
   Future<void> handleDeleteReceivable(DeleteReceivableEvent event, Emitter<FinanceState> emit) async {
     try {
       await repository.deleteReceivable(event.receivableId);

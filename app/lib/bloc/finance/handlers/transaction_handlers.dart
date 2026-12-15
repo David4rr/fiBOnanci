@@ -46,6 +46,14 @@ extension TransactionBlocHandlers on FinanceBloc {
         newDestinationWalletId: event.newDestinationWalletId,
         newNotes: event.newNotes,
       );
+      if (event.splitShares != null && event.newType == 'expense') {
+        await repository.syncTransactionReceivables(
+          transactionId: event.transactionId,
+          totalAmount: event.newAmount,
+          shares: event.splitShares!,
+          note: event.newNotes,
+        );
+      }
     } catch (e) {
       emit(state.copyWith(errorMessage: 'Gagal update transaksi: $e'));
     }

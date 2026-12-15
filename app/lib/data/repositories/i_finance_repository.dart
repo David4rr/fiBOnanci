@@ -186,5 +186,7 @@ abstract class FinanceRepository {
     required List<SplitShareDraft> shares, String? notes, DateTime? transactionDate, String? profileId,
   });
   Future<void> settleReceivable({required String receivableId, required String targetWalletId});
+  Future<void> settleReceivableBarter({required String receivableId, String? categoryId, String? note});
   Future<void> deleteReceivable(String receivableId);
+  Future<void> syncTransactionReceivables({required String transactionId, required double totalAmount, required List<SplitShareDraft> shares, String? note});
 }

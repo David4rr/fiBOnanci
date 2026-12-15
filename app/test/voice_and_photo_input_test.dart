@@ -341,6 +341,35 @@ TOTAL BAYAR       Rp 42.5OO
       expect(substringSafe.walletId, cashWallet.id);
       expect(substringSafe.notes, 'Beli sablon kaos');
     });
+
+    test('OCR handles m-Banking Nominal vs Total vs Saldo, Biaya Admin, and spaced thermal digits', () {
+      expect(
+        IndonesianAmountParser.parseReceiptAmount(
+          'Transfer Berhasil\nNominal   Rp 50.000\nBiaya Admin   Rp 2.500\nTotal   Rp 52.500\nSaldo Tersedia   Rp 5.000.000',
+        ),
+        52500,
+      );
+      expect(
+        IndonesianAmountParser.parseReceiptAmount(
+          'Transfer Berhasil\nNominal   Rp 50.000\nBiaya Admin   Rp 0\nSaldo Tersedia   Rp 5.000.000',
+        ),
+        50000,
+      );
+      expect(
+        IndonesianAmountParser.parseReceiptAmount(
+          'Ringkasan Rekening\nTotal Saldo   Rp 12.000.000\nTransfer   Rp 75.000',
+        ),
+        75000,
+      );
+      expect(
+        IndonesianAmountParser.parseReceiptAmount('WARUNG MAKAN\nTOTAL   12 500\nTERIMA KASIH'),
+        12500,
+      );
+      expect(
+        IndonesianAmountParser.parseReceiptAmount('INVOICE\nRp 1 250 000'),
+        1250000,
+      );
+    });
   });
 
   group('Voice & Photo Capture UI Integration Tests', () {

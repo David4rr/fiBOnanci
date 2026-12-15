@@ -55,6 +55,7 @@ class VoiceAiSettingsStorage {
   static String get mode => _mode;
   static String get apiKey => _apiKey;
   static String get localModelPath => _localModelPath;
+  static bool get localModelExists => _localModelExists;
   static String? get lastError => _lastError;
   static bool get isActive =>
       _enabled && (_mode == 'local' ? _localModelPath.isNotEmpty && _localModelExists : _apiKey.isNotEmpty);

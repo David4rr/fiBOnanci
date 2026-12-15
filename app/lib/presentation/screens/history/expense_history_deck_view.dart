@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/l10n/locale_notifier.dart';
 import '../../../data/database/app_database.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/inline_cashflow_strip.dart';
 import '../../widgets/overlapping_deck.dart';
 import 'daily_calendar_bar.dart';
 
@@ -18,6 +19,7 @@ class ExpenseHistoryDeckView extends StatelessWidget {
   final List<WalletEntry> wallets;
   final List<CategoryEntry>? categories;
   final List<PocketEntry>? pockets;
+  final List<ReceivableEntry> receivables;
   final ValueChanged<TransactionEntry>? onManageTransaction;
   final GestureDragUpdateCallback? onDownwardDrag;
   final GestureDragEndCallback? onDownwardDragEnd;
@@ -26,7 +28,7 @@ class ExpenseHistoryDeckView extends StatelessWidget {
     super.key, required this.isFiltering, required this.searchQuery, required this.filtered,
     required this.sortedDays, required this.currentDayKey, required this.currentDayTxs,
     required this.allTransactions, required this.wallets,
-    this.categories, this.pockets,
+    this.categories, this.pockets, this.receivables = const [],
     this.onManageTransaction,
     this.onDownwardDrag, this.onDownwardDragEnd,
   });
@@ -34,6 +36,7 @@ class ExpenseHistoryDeckView extends StatelessWidget {
   Widget build(BuildContext context) {
     final isToday = currentDayKey.isNotEmpty && DailyDateHelper.formatDayTabLabel(currentDayKey) == 'Hari Ini';
     final listToDisplay = isFiltering ? filtered : currentDayTxs;
+    final totals = InlineCashflowTotals.fromTransactions(listToDisplay, receivables: receivables);
 
     return Expanded(
       child: Column(
@@ -72,6 +75,12 @@ class ExpenseHistoryDeckView extends StatelessWidget {
               ],
             ),
           ),
+          if (!totals.isEmpty)
+            InlineCashflowStrip(
+              income: totals.income,
+              expense: totals.expense,
+              padding: const EdgeInsets.fromLTRB(20, 2, 20, 2),
+            ),
           const SizedBox(height: 6),
           Expanded(
             child: Hero(

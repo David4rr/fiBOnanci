@@ -5,6 +5,7 @@ import '../../../core/l10n/locale_notifier.dart';
 import '../../modals/all_transactions_modal.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/inline_cashflow_strip.dart';
 import '../../widgets/overlapping_deck.dart';
 
 class DashboardHistorySection extends StatefulWidget {
@@ -15,6 +16,7 @@ class DashboardHistorySection extends StatefulWidget {
   final List<WalletEntry> wallets;
   final List<CategoryEntry>? categories;
   final List<PocketEntry>? pockets;
+  final List<ReceivableEntry> receivables;
 
   const DashboardHistorySection({
     super.key,
@@ -25,6 +27,7 @@ class DashboardHistorySection extends StatefulWidget {
     required this.wallets,
     this.categories,
     this.pockets,
+    this.receivables = const [],
   });
 
   @override
@@ -46,6 +49,7 @@ class _DashboardHistorySectionState extends State<DashboardHistorySection> {
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final hasTxs = widget.filteredTransactions.isNotEmpty;
+    final totals = InlineCashflowTotals.fromTransactions(widget.filteredTransactions, receivables: widget.receivables);
     final cardListHeight = _computeDeckHeight(widget.filteredTransactions.length, _expandedTxId != null);
 
     return Column(
@@ -54,34 +58,45 @@ class _DashboardHistorySectionState extends State<DashboardHistorySection> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  widget.searchQuery.isNotEmpty
-                      ? l10n.dashboardSearchResults(widget.filteredTransactions.length)
-                      : l10n.dashboardHistoryTitle,
-                  style: AppTypography.sectionTitle,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => AllTransactionsModal.show(context, allTransactions: widget.allTransactions, wallets: widget.wallets),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Text(
-                    l10n.dashboardViewAll,
-                    style: AppTypography.cardMetricLabel.copyWith(
-                      color: AppColors.textAccent,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.searchQuery.isNotEmpty
+                          ? l10n.dashboardSearchResults(widget.filteredTransactions.length)
+                          : l10n.dashboardHistoryTitle,
+                      style: AppTypography.sectionTitle,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => AllTransactionsModal.show(context, allTransactions: widget.allTransactions, wallets: widget.wallets),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      child: Text(
+                        l10n.dashboardViewAll,
+                        style: AppTypography.cardMetricLabel.copyWith(
+                          color: AppColors.textAccent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
+              if (!totals.isEmpty)
+                InlineCashflowStrip(
+                  income: totals.income,
+                  expense: totals.expense,
+                  padding: const EdgeInsets.only(top: 6),
+                ),
             ],
           ),
         ),

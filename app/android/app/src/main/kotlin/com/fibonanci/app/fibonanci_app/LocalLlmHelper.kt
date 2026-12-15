@@ -136,7 +136,7 @@ class LocalLlmHelper(private val context: Context) {
                     replySuccess(output)
                 } catch (e: Exception) {
                     Log.w(TAG, "generateResponse failed: ${e.javaClass.simpleName}")
-                    replyError("LLM_ERROR", "Local LLM inference failed")
+                    replyError("LLM_ERROR", "Local LLM inference failed (${e.javaClass.simpleName})")
                 }
             }
         } catch (_: RejectedExecutionException) {
@@ -206,7 +206,7 @@ class LocalLlmHelper(private val context: Context) {
                     emitError("LLM_TIMEOUT", "Local LLM inference timed out")
                 } catch (e: Exception) {
                     Log.w(TAG, "streamResponse failed: ${e.javaClass.simpleName}")
-                    emitError("LLM_STREAM_ERROR", "Local LLM inference failed")
+                    emitError("LLM_STREAM_ERROR", "Local LLM inference failed (${e.javaClass.simpleName})")
                 } finally {
                     session.future = null
                     activeSession.compareAndSet(session, null)

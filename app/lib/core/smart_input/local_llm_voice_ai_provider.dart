@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../data/database/app_database.dart';
 import 'hybrid_smart_transaction_parser.dart';
+import 'local_llm_prompt_codec.dart';
 import 'smart_transaction_draft.dart';
-import 'voice_ai_json_validator.dart';
 
 /// On-device Local LLM Tier-2 provider backed by Android MediaPipe `tasks-genai`.
 class LocalLlmVoiceAiProvider implements SmartVoiceAiProvider {
@@ -24,7 +24,7 @@ class LocalLlmVoiceAiProvider implements SmartVoiceAiProvider {
   }) async {
     if (modelPath.trim().isEmpty || rawText.trim().isEmpty) return null;
     try {
-      final prompt = VoiceAiJsonValidator.buildPrompt(
+      final prompt = LocalLlmPromptCodec.buildPrompt(
         rawText: rawText,
         wallets: wallets,
         categories: categories,
@@ -32,20 +32,29 @@ class LocalLlmVoiceAiProvider implements SmartVoiceAiProvider {
       final response = await _channel.invokeMethod<String>('generateResponse', {
         'modelPath': modelPath,
         'prompt': prompt,
+        'maxTokens': LocalLlmPromptCodec.recommendedMaxTokens,
       });
-      if (response == null || response.trim().isEmpty) return null;
-      return VoiceAiJsonValidator.parseAndValidate(
+      if (response == null || response.trim().isEmpty) {
+        throw const AiProviderException('empty_response', 'Model AI lokal tidak menghasilkan jawaban. Coba ulangi.');
+      }
+      final draft = LocalLlmPromptCodec.parseResponse(
         response,
         rawText: rawText,
         source: source,
         wallets: wallets,
         categories: categories,
       );
+      if (draft == null) {
+        throw const AiProviderException('invalid_ai_output', 'Jawaban AI lokal belum bisa dibaca. Coba ulangi kalimat lebih singkat atau matikan mode AI.');
+      }
+      return draft;
+    } on AiProviderException {
+      rethrow;
     } on PlatformException catch (e, st) {
       dev.log('Local LLM invoke failed: ${e.code}', name: _logName, error: e, stackTrace: st);
-      throw AiProviderException(e.code, 'Local LLM inference failed.');
+      throw AiProviderException(e.code, 'AI lokal gagal memproses suara (${e.code}). Coba restart aplikasi atau matikan mode AI.');
     } on MissingPluginException {
-      throw const AiProviderException('plugin_unavailable', 'Local LLM runtime is unavailable.');
+      throw const AiProviderException('plugin_unavailable', 'Runtime AI lokal tidak tersedia di perangkat ini.');
     }
   }
 }

@@ -28,6 +28,18 @@ class SettleReceivableEvent extends FinanceEvent {
   });
 }
 
+class SettleReceivableBarterEvent extends FinanceEvent {
+  final String receivableId;
+  final String? categoryId;
+  final String? note;
+
+  const SettleReceivableBarterEvent({
+    required this.receivableId,
+    this.categoryId,
+    this.note,
+  });
+}
+
 class DeleteReceivableEvent extends FinanceEvent {
   final String receivableId;
 

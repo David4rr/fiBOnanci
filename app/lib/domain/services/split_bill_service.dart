@@ -20,6 +20,8 @@ class SplitShareDraft {
 class SplitBillService {
   static const String reimbursementSource = 'reimbursement';
   static const String reimbursementRefPrefix = 'reimburse_';
+  static const String barterSource = 'barter_settlement';
+  static const String barterRefPrefix = 'barter_';
   static const String defaultReimbursementCategoryId = '11111111-1111-4111-8111-111111111101';
   static const double maxSplitAmount = 1e13;
   static const int maxDebtorNameRunes = 64;
@@ -30,6 +32,14 @@ class SplitBillService {
     if (tx.source == reimbursementSource) return true;
     final ref = tx.externalRef;
     return ref != null && ref.startsWith(reimbursementRefPrefix);
+  }
+
+  /// Returns true when a transaction settled a receivable by barter/offset
+  /// (e.g. friend paid for your meal instead of transferring cash back).
+  static bool isBarterSettlementTransaction(TransactionEntry tx) {
+    if (tx.source == barterSource) return true;
+    final ref = tx.externalRef;
+    return ref != null && ref.startsWith(barterRefPrefix);
   }
 
   /// Splits [totalAmount] across [debtorCount] friends using integer floor units.

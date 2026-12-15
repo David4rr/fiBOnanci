@@ -11,8 +11,11 @@ class AppTextField extends StatelessWidget {
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final FocusNode? focusNode;
   final TextCapitalization textCapitalization;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   final int maxLines;
   final bool autofocus;
   final double borderRadius;
@@ -28,8 +31,11 @@ class AppTextField extends StatelessWidget {
     this.prefixIcon,
     this.suffixIcon,
     this.keyboardType,
+    this.textInputAction,
+    this.focusNode,
     this.textCapitalization = TextCapitalization.none,
     this.onChanged,
+    this.onSubmitted,
     this.maxLines = 1,
     this.autofocus = false,
     this.borderRadius = 16,
@@ -42,11 +48,14 @@ class AppTextField extends StatelessWidget {
     final effectiveFill = fillColor ?? AppColors.canvasInputSearch;
     return TextField(
       controller: controller,
+      focusNode: focusNode,
       keyboardType: keyboardType,
+      textInputAction: textInputAction,
       textCapitalization: textCapitalization,
       autofocus: autofocus,
       maxLines: maxLines,
       onChanged: onChanged,
+      onSubmitted: onSubmitted,
       style: style ?? AppTypography.listTitle,
       decoration: InputDecoration(
         hintText: hintText,

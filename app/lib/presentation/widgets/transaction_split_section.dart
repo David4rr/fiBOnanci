@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/formatters/app_currency.dart';
@@ -7,12 +8,15 @@ import '../../domain/services/split_bill_service.dart';
 import '../theme/app_colors.dart';
 import 'transaction_split_rows.dart';
 
-export 'transaction_split_rows.dart' show resolveEffectiveSplitShares;
+export 'transaction_split_rows.dart' show extractRecentDebtorNames, resolveEffectiveSplitShares;
 
 class TransactionSplitSection extends StatefulWidget {
   final bool enabled, isEqualSplit, includeSelf;
   final TextEditingController amountController;
   final List<SplitShareDraft> debtors;
+  final List<String> recentDebtors;
+  final double alreadySettledTotal;
+  final List<Widget> settledHeaderRows;
   final ValueChanged<bool> onToggleEnabled, onModeChanged, onIncludeSelfChanged;
   final ValueChanged<String> onAddDebtor;
   final ValueChanged<int> onRemoveDebtor;
@@ -25,6 +29,9 @@ class TransactionSplitSection extends StatefulWidget {
     required this.includeSelf,
     required this.amountController,
     required this.debtors,
+    this.recentDebtors = const [],
+    this.alreadySettledTotal = 0.0,
+    this.settledHeaderRows = const [],
     required this.onToggleEnabled,
     required this.onModeChanged,
     required this.onIncludeSelfChanged,
@@ -39,143 +46,143 @@ class TransactionSplitSection extends StatefulWidget {
 
 class _TransactionSplitSectionState extends State<TransactionSplitSection> {
   final _nameCtrl = TextEditingController();
+  final _nameFocus = FocusNode();
 
   @override
   void dispose() {
+    _nameFocus.dispose();
     _nameCtrl.dispose();
     super.dispose();
   }
 
-  void _submitName() {
-    final name = _nameCtrl.text.trim();
+  void _submitName([String? quickName]) {
+    final name = (quickName ?? _nameCtrl.text).trim();
     if (name.isEmpty) return;
+    HapticFeedback.selectionClick();
     widget.onAddDebtor(name);
-    _nameCtrl.clear();
+    if (quickName == null) {
+      _nameCtrl.clear();
+      _nameFocus.requestFocus();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final isEn = AppL10n.of(context).localeName.startsWith('en');
     final fmt = AppCurrency.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GestureDetector(
-          key: const Key('tx_split_bill_toggle'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => widget.onToggleEnabled(!widget.enabled),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-            child: Row(
-              children: [
-                Icon(Icons.group_outlined, size: 17, color: widget.enabled ? AppColors.textAccent : AppColors.textMuted),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    isEn ? 'Split Bill / Reimbursement' : 'Split Bill / Talangan',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: widget.enabled ? AppColors.textWhite : AppColors.textMuted,
+    final suggestions = extractRecentDebtorNames(widget.recentDebtors, exclude: widget.debtors.map((d) => d.debtorName));
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      GestureDetector(
+        key: const Key('tx_split_bill_toggle'), behavior: HitTestBehavior.opaque,
+        onTap: () { HapticFeedback.selectionClick(); widget.onToggleEnabled(!widget.enabled); },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+          child: Row(children: [
+            Icon(Icons.group_outlined, size: 18, color: widget.enabled ? AppColors.textAccent : AppColors.textMuted),
+            const SizedBox(width: 8),
+            Expanded(child: Text(isEn ? 'Split Bill / Reimbursement' : 'Split Bill / Talangan', style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w600, color: widget.enabled ? AppColors.textWhite : AppColors.textMuted))),
+            if (widget.debtors.isNotEmpty && !widget.enabled)
+              Padding(padding: const EdgeInsets.only(right: 6), child: Text('${widget.debtors.length}', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textAccent))),
+            Icon(widget.enabled ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 22, color: AppColors.textMuted),
+          ]),
+        ),
+      ),
+      AnimatedSize(
+        duration: const Duration(milliseconds: 200), curve: Curves.easeOutCubic, alignment: Alignment.topCenter,
+        child: !widget.enabled ? const SizedBox.shrink() : ListenableBuilder(
+          listenable: widget.amountController,
+          builder: (ctx, _) {
+            final fullTotal = AppCurrency.parseInputOf(ctx, widget.amountController.text);
+            final avail = (fullTotal - widget.alreadySettledTotal).clamp(0.0, double.infinity);
+            final resolved = resolveEffectiveSplitShares(totalAmount: avail, debtors: widget.debtors, isEqualSplit: widget.isEqualSplit, includeSelf: widget.includeSelf);
+            final owed = resolved.fold<double>(0.0, (s, d) => s + d.amount);
+            final overflow = fullTotal > 0 && owed + widget.alreadySettledTotal > fullTotal + 0.01;
+            final myShare = (fullTotal - widget.alreadySettledTotal - owed).clamp(0.0, double.infinity);
+            final splitCount = widget.debtors.length + (widget.includeSelf ? 1 : 0);
+
+            return Container(
+              margin: const EdgeInsets.only(top: 4), padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: AppColors.surfaceSubtle, borderRadius: BorderRadius.circular(16)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ...widget.settledHeaderRows,
+                SplitModeBar(isEn: isEn, isEqualSplit: widget.isEqualSplit, onModeChanged: widget.onModeChanged),
+                if (widget.isEqualSplit)
+                  GestureDetector(
+                    key: const Key('tx_split_include_self'), behavior: HitTestBehavior.opaque,
+                    onTap: () { HapticFeedback.selectionClick(); widget.onIncludeSelfChanged(!widget.includeSelf); },
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 10, bottom: 4),
+                      child: Row(children: [
+                        Icon(widget.includeSelf ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 18, color: widget.includeSelf ? AppColors.textAccent : AppColors.textMuted),
+                        const SizedBox(width: 8),
+                        Text(
+                          isEn ? 'Include my share${splitCount > 0 ? ' (÷$splitCount)' : ''}' : 'Termasuk porsi saya${splitCount > 0 ? ' (÷$splitCount)' : ''}',
+                          style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.textMuted),
+                        ),
+                      ]),
                     ),
                   ),
-                ),
-                Icon(
-                  widget.enabled ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-                  size: 19,
-                  color: AppColors.textMuted,
-                ),
-              ],
-            ),
-          ),
-        ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: !widget.enabled
-              ? const SizedBox.shrink()
-              : ListenableBuilder(
-                  listenable: widget.amountController,
-                  builder: (ctx, _) {
-                    final total = AppCurrency.parseInputOf(ctx, widget.amountController.text);
-                    final resolved = resolveEffectiveSplitShares(
-                      totalAmount: total, debtors: widget.debtors,
-                      isEqualSplit: widget.isEqualSplit, includeSelf: widget.includeSelf,
-                    );
-                    final owed = resolved.fold<double>(0.0, (s, d) => s + d.amount);
-                    final overflow = total > 0 && owed > total + 0.01;
-                    final myShare = (total - owed).clamp(0.0, double.infinity);
-                    return Container(
-                      margin: const EdgeInsets.only(top: 6),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(color: AppColors.surfaceSubtle, borderRadius: BorderRadius.circular(16)),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SplitModeBar(isEn: isEn, isEqualSplit: widget.isEqualSplit, onModeChanged: widget.onModeChanged),
-                          if (widget.isEqualSplit)
-                            GestureDetector(
-                              key: const Key('tx_split_include_self'),
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => widget.onIncludeSelfChanged(!widget.includeSelf),
-                              child: Padding(
-                                padding: const EdgeInsets.only(top: 10, bottom: 2),
-                                child: Row(children: [
-                                  Icon(widget.includeSelf ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 16, color: widget.includeSelf ? AppColors.textAccent : AppColors.textMuted),
-                                  const SizedBox(width: 7),
-                                  Text(isEn ? 'Include my share' : 'Termasuk porsi saya', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.textMuted)),
-                                ]),
-                              ),
-                            ),
-                          const SizedBox(height: 10),
-                          Row(children: [
-                            Expanded(
-                              child: TextField(
-                                key: const Key('tx_split_debtor_input'),
-                                controller: _nameCtrl,
-                                textCapitalization: TextCapitalization.words,
-                                textInputAction: TextInputAction.done,
-                                onSubmitted: (_) => _submitName(),
-                                style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.textWhite),
-                                decoration: InputDecoration(
-                                  hintText: isEn ? 'Friend name (e.g. Budi)' : 'Nama teman (mis. Budi)',
-                                  hintStyle: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.textMuted),
-                                  isDense: true, filled: true, fillColor: AppColors.canvasBg,
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            GestureDetector(
-                              key: const Key('tx_split_add_debtor_btn'),
-                              onTap: _submitName,
-                              child: Container(
-                                width: 38, height: 38,
-                                decoration: BoxDecoration(color: AppColors.textAccent, borderRadius: BorderRadius.circular(12)),
-                                child: Icon(Icons.add_rounded, size: 20, color: AppColors.textDarkPrimary),
-                              ),
-                            ),
-                          ]),
-                          for (int i = 0; i < resolved.length; i++)
-                            SplitDebtorRow(
-                              index: i,
-                              share: resolved[i],
-                              isEqualSplit: widget.isEqualSplit,
-                              formatter: fmt,
-                              onCustomAmountChanged: (v) => widget.onCustomAmountChanged(i, v),
-                              onRemove: () => widget.onRemoveDebtor(i),
-                            ),
-                          if (resolved.isNotEmpty)
-                            SplitSummaryFooter(isEn: isEn, overflow: overflow, myShare: myShare, owed: owed, formatter: fmt),
-                        ],
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('tx_split_debtor_input'), controller: _nameCtrl, focusNode: _nameFocus,
+                      textCapitalization: TextCapitalization.words, textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _submitName(),
+                      style: GoogleFonts.plusJakartaSans(fontSize: 13.5, color: AppColors.textWhite),
+                      decoration: InputDecoration(
+                        hintText: isEn ? 'Friend name (e.g. Budi)' : 'Nama teman (mis. Budi)',
+                        hintStyle: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.textMuted),
+                        isDense: true, filled: true, fillColor: AppColors.canvasBg,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Material(
+                    color: AppColors.textAccent, borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      key: const Key('tx_split_add_debtor_btn'), borderRadius: BorderRadius.circular(12), onTap: _submitName,
+                      child: SizedBox(width: 42, height: 42, child: Icon(Icons.add_rounded, size: 22, color: AppColors.textDarkPrimary)),
+                    ),
+                  ),
+                ]),
+                if (suggestions.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      for (var i = 0; i < suggestions.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 6),
+                        InkWell(
+                          key: Key('tx_split_suggest_$i'), borderRadius: BorderRadius.circular(999), onTap: () => _submitName(suggestions[i]),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(color: AppColors.canvasBg, borderRadius: BorderRadius.circular(999)),
+                            child: Text('+ ${suggestions[i]}', style: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textWhite)),
+                          ),
+                        ),
+                      ],
+                    ]),
+                  ),
+                ],
+                for (var i = 0; i < resolved.length; i++)
+                  SplitDebtorRow(
+                    key: ValueKey('split_row_${i}_${resolved[i].debtorName}'),
+                    index: i, share: resolved[i], isEqualSplit: widget.isEqualSplit, isEn: isEn,
+                    remainingForRow: (avail - owed + resolved[i].amount).clamp(0.0, double.infinity),
+                    formatter: fmt, onCustomAmountChanged: (v) => widget.onCustomAmountChanged(i, v),
+                    onRemove: () => widget.onRemoveDebtor(i),
+                  ),
+                if (resolved.isNotEmpty || widget.alreadySettledTotal > 0)
+                  SplitSummaryFooter(isEn: isEn, overflow: overflow, myShare: myShare, owed: owed + widget.alreadySettledTotal, formatter: fmt),
+              ]),
+            );
+          },
         ),
-      ],
-    );
+      ),
+    ]);
   }
 }

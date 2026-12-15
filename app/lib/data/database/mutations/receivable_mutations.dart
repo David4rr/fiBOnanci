@@ -129,12 +129,14 @@ extension ReceivableMutations on AppDatabase {
   Future<void> _softDeleteSettlementTx(String settlementTxId, DateTime now) async {
     final sTx = await (select(transactions)..where((t) => t.id.equals(settlementTxId))).getSingleOrNull();
     if (sTx == null || sTx.isDeleted) return;
-    if (sTx.type != 'income') {
-      throw StateError('Transaksi pelunasan piutang harus bertipe pemasukan.');
+    final isBarter = SplitBillService.isBarterSettlementTransaction(sTx);
+    if (isBarter ? sTx.type != 'expense' : sTx.type != 'income') {
+      throw StateError('Tipe transaksi pelunasan piutang tidak valid.');
     }
     await (update(transactions)..where((t) => t.id.equals(settlementTxId))).write(
       TransactionsCompanion(isDeleted: const Value(true), updatedAt: Value(now), isSynced: const Value(false)),
     );
+    if (isBarter) return;
     await _applyWalletBalanceEffect(
       walletId: sTx.walletId,
       type: sTx.type,
@@ -147,8 +149,14 @@ extension ReceivableMutations on AppDatabase {
 
   Future<void> _reverseLinkedReceivablesForDeletedTx(TransactionEntry tx, DateTime now) async {
     final ref = tx.externalRef;
-    if (ref != null && ref.startsWith(SplitBillService.reimbursementRefPrefix)) {
-      final recId = ref.substring(SplitBillService.reimbursementRefPrefix.length);
+    final String? recId = ref == null
+        ? null
+        : ref.startsWith(SplitBillService.reimbursementRefPrefix)
+            ? ref.substring(SplitBillService.reimbursementRefPrefix.length)
+            : ref.startsWith(SplitBillService.barterRefPrefix)
+                ? ref.substring(SplitBillService.barterRefPrefix.length)
+                : null;
+    if (recId != null) {
       await (update(receivables)
             ..where((r) => r.id.equals(recId) & r.settlementTransactionId.equals(tx.id) & r.isDeleted.equals(false)))
           .write(ReceivablesCompanion(

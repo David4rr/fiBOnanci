@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/l10n/locale_notifier.dart';
 import '../../../core/smart_input/local_llm_compatibility.dart';
 import '../../../core/smart_input/local_llm_model_manager.dart';
+import '../../../core/storage/voice_ai_settings_storage.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/common/common_widgets.dart';
 import 'settings_style.dart';
@@ -23,6 +24,7 @@ class SettingsVoiceAiLocalSection extends StatefulWidget {
 }
 
 class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSection> {
+  static String? _cachedSizePath, _cachedSizeMb;
   late final TextEditingController _urlCtrl;
   String _selectedPresetId = LocalLlmModelManager.presets.first.id;
   bool _downloading = false, _cancelled = false, _hasFile = false, _showAdvancedUrl = false;
@@ -36,6 +38,8 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
     super.initState();
     _urlCtrl = TextEditingController(text: LocalLlmModelManager.presets.first.defaultUrl);
     _specs = LocalLlmCompatibility.instantSpecs;
+    _hasFile = widget.modelPath.isNotEmpty && widget.modelPath == VoiceAiSettingsStorage.localModelPath && VoiceAiSettingsStorage.localModelExists;
+    _sizeMb = _hasFile && _cachedSizePath == widget.modelPath ? _cachedSizeMb : null;
     if (_specs != null && widget.modelPath.isEmpty) _applyRecommendedPreset(_specs!);
     _refreshFileInfo();
     _loadSpecsAfterTransition();
@@ -50,13 +54,13 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
   Future<void> _refreshFileInfo() async {
     final path = widget.modelPath;
     if (path.isEmpty) {
-      if (mounted) setState(() { _hasFile = false; _sizeMb = null; });
+      if (mounted && (_hasFile || _sizeMb != null)) setState(() { _hasFile = false; _sizeMb = null; });
       return;
     }
-    final f = File(path);
-    final exists = await f.exists();
+    final f = File(path), exists = await f.exists();
     final size = exists ? (await f.length() / (1024 * 1024)).toStringAsFixed(1) : null;
-    if (mounted) setState(() { _hasFile = exists; _sizeMb = size; });
+    if (exists) { _cachedSizePath = path; _cachedSizeMb = size; }
+    if (mounted && (_hasFile != exists || _sizeMb != size)) setState(() { _hasFile = exists; _sizeMb = size; });
   }
 
   void _applyRecommendedPreset(DeviceLlmSpecs specs) {
@@ -71,7 +75,9 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
     if (!mounted) return;
     final specs = await LocalLlmCompatibility.fetchDeviceSpecs();
     if (!mounted || specs == null) return;
-    setState(() { _specs = specs; if (widget.modelPath.isEmpty) _applyRecommendedPreset(specs); });
+    final prev = _specs;
+    final same = prev != null && prev.abi == specs.abi && prev.is64Bit == specs.is64Bit && prev.totalRamMb == specs.totalRamMb && prev.freeStorageMb == specs.freeStorageMb;
+    if (!same) setState(() { _specs = specs; if (widget.modelPath.isEmpty) _applyRecommendedPreset(specs); });
   }
 
   @override
@@ -135,11 +141,7 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         LlmInstalledModelCard(modelPath: widget.modelPath, hasFile: _hasFile, sizeMb: _sizeMb, onDelete: _deleteCurrentModel),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          child: _specs == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: 12), child: SettingsVoiceAiCompatBanner(specs: _specs!)),
-        ),
+        if (_specs != null) Padding(padding: const EdgeInsets.only(top: 12), child: SettingsVoiceAiCompatBanner(specs: _specs!)),
         const SizedBox(height: 14),
         Text(l10n.settingsVoiceAiPresetHeader, style: SettingsStyle.sub.copyWith(fontSize: 12)),
         const SizedBox(height: 6),
@@ -151,17 +153,13 @@ class _SettingsVoiceAiLocalSectionState extends State<SettingsVoiceAiLocalSectio
             )),
         const SizedBox(height: 6),
         GestureDetector(
-          key: const Key('voice_ai_advanced_url_toggle'),
-          behavior: HitTestBehavior.opaque,
+          key: const Key('voice_ai_advanced_url_toggle'), behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => _showAdvancedUrl = !_showAdvancedUrl),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
-              Text(l10n.localeName.startsWith('en') ? 'Custom download URL' : 'URL unduhan kustom', style: SettingsStyle.sub.copyWith(fontSize: 11.5)),
-              const SizedBox(width: 4),
-              Icon(_showAdvancedUrl ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, size: 16, color: AppColors.textMuted),
-            ]),
-          ),
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
+            Text(l10n.localeName.startsWith('en') ? 'Custom download URL' : 'URL unduhan kustom', style: SettingsStyle.sub.copyWith(fontSize: 11.5)),
+            const SizedBox(width: 4),
+            Icon(_showAdvancedUrl ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, size: 16, color: AppColors.textMuted),
+          ])),
         ),
         if (_showAdvancedUrl)
           Padding(

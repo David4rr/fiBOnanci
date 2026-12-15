@@ -50,6 +50,7 @@ class UpdateTransactionEvent extends FinanceEvent {
   final String newCategoryId;
   final String? newDestinationWalletId;
   final String? newNotes;
+  final List<SplitShareDraft>? splitShares;
 
   const UpdateTransactionEvent({
     required this.transactionId,
@@ -59,6 +60,7 @@ class UpdateTransactionEvent extends FinanceEvent {
     required this.newCategoryId,
     this.newDestinationWalletId,
     this.newNotes,
+    this.splitShares,
   });
 }
 

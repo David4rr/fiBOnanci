@@ -181,6 +181,7 @@ class _TransactionModalState extends State<TransactionModal> {
                 splitSection: _type != 'expense' ? null : TransactionSplitSection(
                   enabled: _splitEnabled, isEqualSplit: _splitEqual, includeSelf: _splitIncludeSelf,
                   amountController: _amountController, debtors: _debtors,
+                  recentDebtors: state.receivables.where((r) => !r.isDeleted).map((r) => r.debtorName).toList(),
                   onToggleEnabled: (v) => setState(() => _splitEnabled = v),
                   onModeChanged: (eq) => setState(() => _splitEqual = eq),
                   onIncludeSelfChanged: (inc) => setState(() => _splitIncludeSelf = inc),

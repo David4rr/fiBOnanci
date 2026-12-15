@@ -1,5 +1,24 @@
 # Changelog fiBOnanci
 
+## v1.0.9 (2026-12-15)
+
+Pembaruan fokus pada pengalaman harian yang lebih mulus: Tanya AI model chat, Split Bill & barter yang matang, ringkasan masuk/keluar langsung terlihat, serta perbaikan akurasi AI lokal, suara, dan OCR.
+
+### Fitur Baru
+- **Tanya AI Bergaya Chat** — Tampilan Konsultasi AI sekarang mendukung riwayat percakapan multi-turn dalam sheet yang bisa ditarik ke layar penuh, format teks rapi (tebal & poin), tombol Kirim langsung dari keyboard, tombol **Stop** saat streaming, **Salin** jawaban, **Coba lagi** saat gagal, **Obrolan baru**, serta auto-scroll otomatis.
+- **Edit Transaksi ke Split Bill** — Transaksi pengeluaran biasa (termasuk hasil *notification parser*) kini bisa langsung diubah menjadi Split Bill dari layar Edit Transaksi. Porsi yang sudah ditandai **Lunas** tetap dipertahankan tanpa menggeser saldo rekening.
+- **Pelunasan Impas / Dibayarin (Barter)** — Mode baru di samping *Uang Balik* untuk kasus teman mengganti talangan dengan membayarin makan. Saldo rekening tidak berubah, piutang lunas, dan pengeluaran tetap tercatat akurat tanpa menambah pemasukan.
+- **Ringkasan Masuk / Keluar Langsung Terlihat** — Baris ringkas `+pemasukan` dan `-pengeluaran` kini tampil langsung di **Aktivitas Keuangan** (mengikuti tanggal atau filter), **Riwayat Hari Ini** di Dashboard, serta akumulasi **30 hari terakhir** tepat di atas grafik **Detail Rekening** tanpa perlu menekan grafik.
+
+### Perbaikan
+- **UX Split Bill Lebih Nyaman** — Area sentuh tombol hapus (`X`) diperbesar ke 40x40 dan tombol salin/lunas ke 38x38; ditambahkan tombol 1-tap `Sisa`, quick-add chip teman terakhir, indikator pembagi `(÷N)`, retensi fokus keyboard setelah menambah teman, serta perbaikan nominal kustom agar tidak bergeser saat baris dihapus.
+- **AI Lokal (Qwen 2.5) untuk Suara & Tanya AI** — Prompt memakai format chat Qwen dengan alias rekening/kategori pendek (`w0`/`c0`) dan batas token dinaikkan ke 1024 agar respons tidak terpotong; ditambahkan dukungan manifest `libOpenCL` opsional, indikator loading dan pesan error inline, serta kode error yang lebih jelas saat inferensi gagal.
+- **Animasi Halaman AI Smart Voice** — Menghilangkan glitch animasi ganda saat membuka pengaturan AI lokal.
+- **Pengenalan Bank Indonesia via Suara** — Memperluas kamus alias Tier-1 ke seluruh 25 preset dan bank/e-wallet/paylater populer di Indonesia (termasuk **Bank Jago** beserta variasi salah dengar seperti `"bang jago"`, `"djago"`, `"kantong jago"`).
+- **Pembacaan Nominal OCR Lebih Akurat** — Memprioritaskan baris `Total` lalu `Nominal`, mengabaikan angka `Saldo` / `Biaya Admin` / nomor referensi, serta menyatukan digit terpisah spasi tunggal pada struk thermal (misalnya `12 500` menjadi `12500`).
+
+---
+
 ## v1.0.8 (2026-12-15)
 
 Pembaruan besar untuk membuat pencatatan harian jauh lebih cepat, laporan lebih akurat, dan keamanan data di perangkat makin kokoh.

@@ -29,6 +29,7 @@ part 'mutations/pocket_sweep_mutation.dart';
 part 'mutations/profile_and_rule_mutations.dart';
 part 'mutations/cross_profile_mutations.dart';
 part 'mutations/receivable_mutations.dart';
+part 'mutations/receivable_sync_mutation.dart';
 part 'database_repair.dart';
 part 'database_backup_export.dart';
 

@@ -7,59 +7,57 @@ class IndonesianAmountParser {
     'sepuluh': 10, 'sebelas': 11,
   };
 
+  static final RegExp _totalPriorityRx = RegExp(
+    r'\b(grand\s*total|total\s*bayar|total\s*belanja|total\s*pembayaran|total\s*transaksi|total\s*tagihan|total\s*debi?t|total\s*harga|harga\s*jual|jumlah\s*bayar|total|netto|net|tagihan|ttl|tot)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _nominalPriorityRx = RegExp(
+    r'\b(nominal\s*transfer|jumlah\s*transfer|jumlah\s*transaksi|nilai\s*transaksi|nominal|amount)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _ignoreLineRegex = RegExp(
+    r'\b(kembali|kembalian|change|tunai|cash|diskon|hemat|voucher|ppn|tax|pajak|subtotal|sub\s*total|saldo|balance|biaya\s*(?:admin|layanan|transaksi|transfer)|admin\s*fee|fee|limit|no\.?\s*(?:trx|ref|rek|rekening|va|kartu|order|invoice|struk)|npwp|telp|tanggal|tgl|date|waktu|time|jam|pukul|kasir|cashier|meja|antrian)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _datePatternRegex = RegExp(
+    r'\b(?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{1,2}\s+(?:jan|feb|mar|apr|mei|jun|jul|agu|aug|sep|okt|oct|nov|des)\b|\d{1,2}[:.]\d{2}(?:[:.]\d{2})?)',
+    caseSensitive: false,
+  );
+
+  static double? _findAmountForPriority(List<String> lines, RegExp priorityRx) {
+    double? best;
+    for (int i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      if (!priorityRx.hasMatch(line) || _ignoreLineRegex.hasMatch(line)) continue;
+      final sameLine = _extractNumericAmountFromLine(line);
+      if (sameLine != null && sameLine >= 500) {
+        best = sameLine;
+        continue;
+      }
+      for (int off = 1; off <= 3 && i + off < lines.length; off++) {
+        final next = lines[i + off];
+        if (priorityRx.hasMatch(next)) break;
+        if (_ignoreLineRegex.hasMatch(next) || _datePatternRegex.hasMatch(next)) continue;
+        final nextAmt = _extractNumericAmountFromLine(next);
+        if (nextAmt != null && nextAmt >= 500) { best = nextAmt; break; }
+      }
+    }
+    return best;
+  }
+
   /// Extracts the primary transaction amount from a multi-line receipt or OCR text.
   static double? parseReceiptAmount(String text) {
     final lines = text.split(RegExp(r'[\r\n]+')).map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
-    final priorityRegex = RegExp(
-      r'\b(grand\s*total|total\s*bayar|total\s*belanja|total\s*pembayaran|total\s*transaksi|total\s*tagihan|nominal\s*transfer|jumlah\s*transfer|total\s*harga|harga\s*jual|jumlah\s*bayar|total|netto|net|tagihan|ttl|tot)\b',
-      caseSensitive: false,
-    );
-    final ignoreLineRegex = RegExp(
-      r'\b(kembali|kembalian|change|tunai|cash|diskon|hemat|voucher|ppn|tax|pajak|subtotal|sub\s*total|no\.?\s*trx|no\.?\s*ref|npwp|telp|tanggal|tgl|date|waktu|time|jam|pukul|kasir|cashier|meja|antrian)\b',
-      caseSensitive: false,
-    );
-    final datePatternRegex = RegExp(
-      r'\b(?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{1,2}\s+(?:jan|feb|mar|apr|mei|jun|jul|agu|aug|sep|okt|oct|nov|des)\b|\d{1,2}[:.]\d{2}(?:[:.]\d{2})?)',
-      caseSensitive: false,
-    );
-
-    double? bestTotal;
-    for (int i = 0; i < lines.length; i++) {
-      final line = lines[i];
-      final isDate = datePatternRegex.hasMatch(line) && !priorityRegex.hasMatch(line);
-      if (priorityRegex.hasMatch(line) && !ignoreLineRegex.hasMatch(line) && !isDate) {
-        final sameLineAmt = _extractNumericAmountFromLine(line);
-        if (sameLineAmt != null && sameLineAmt >= 500) {
-          bestTotal = sameLineAmt;
-        } else {
-          for (int off = 1; off <= 3 && i + off < lines.length; off++) {
-            final nextLine = lines[i + off];
-            if (priorityRegex.hasMatch(nextLine)) break;
-            if (ignoreLineRegex.hasMatch(nextLine) || datePatternRegex.hasMatch(nextLine)) continue;
-            final nextLineAmt = _extractNumericAmountFromLine(nextLine);
-            if (nextLineAmt != null && nextLineAmt >= 500) {
-              bestTotal = nextLineAmt;
-              break;
-            }
-          }
-        }
-      }
-    }
+    final bestTotal = _findAmountForPriority(lines, _totalPriorityRx) ?? _findAmountForPriority(lines, _nominalPriorityRx);
     if (bestTotal != null) return bestTotal;
-
-    final rpMatches = RegExp(
-      r'(?:Rp\.?|IDR)\s*([0-9]{1,3}(?:[.,][0-9]{3})+(?:[.,][0-9]{1,2})?|[0-9]{4,})',
-      caseSensitive: false,
-    ).allMatches(text);
+    final rpMatches = RegExp(r'(?:Rp\.?|IDR)\s*([0-9]{1,3}(?:(?:[.,]| )[0-9]{3})+(?:[.,][0-9]{1,2})?|[0-9]{4,})', caseSensitive: false).allMatches(text);
     double? maxRp;
     for (final m in rpMatches) {
-      final lineOfMatch = lines.firstWhere((l) => l.contains(m.group(0)!), orElse: () => '');
-      if (ignoreLineRegex.hasMatch(lineOfMatch) || (datePatternRegex.hasMatch(lineOfMatch) && !priorityRegex.hasMatch(lineOfMatch))) continue;
-      final raw = m.group(1);
-      if (raw != null) {
-        final val = parseFormattedIdr(raw);
-        if (val >= 500 && (maxRp == null || val > maxRp)) maxRp = val;
-      }
+      final line = lines.firstWhere((l) => l.contains(m.group(0)!), orElse: () => '');
+      final hasPriority = _totalPriorityRx.hasMatch(line) || _nominalPriorityRx.hasMatch(line);
+      if (_ignoreLineRegex.hasMatch(line) || (_datePatternRegex.hasMatch(line) && !hasPriority)) continue;
+      final val = m.group(1) == null ? 0.0 : parseFormattedIdr(m.group(1)!);
+      if (val >= 500 && (maxRp == null || val > maxRp)) maxRp = val;
     }
     return maxRp ?? parseVoiceOrInlineAmount(text);
   }
@@ -90,11 +88,13 @@ class IndonesianAmountParser {
   }
 
   static String _repairOcrNumericTokens(String line) {
-    return line.replaceAllMapped(RegExp(r'\b[0-9OoIl]{1,3}(?:[.,][0-9OoIl]{3})+\b'), (m) {
+    final fixed = line.replaceAllMapped(RegExp(r'\b[0-9OoIl]{1,3}(?:[.,][0-9OoIl]{3})+\b'), (m) {
       final token = m.group(0)!;
       if (!RegExp(r'\d').hasMatch(token)) return token;
       return token.replaceAll('O', '0').replaceAll('o', '0').replaceAll('I', '1').replaceAll('l', '1');
     });
+    // Collapse single-space OCR splits inside thousands groups (e.g. "12 500" -> "12500"), leaving multi-space columns intact.
+    return fixed.replaceAllMapped(RegExp(r'\b([0-9]{1,3}(?: [0-9]{3}){1,3})\b'), (m) => m.group(1)!.replaceAll(' ', ''));
   }
 
   static double? _extractNumericAmountFromLine(String line) {

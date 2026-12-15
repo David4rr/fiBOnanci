@@ -43,5 +43,29 @@ mixin DriftReceivableRepository on DriftRepoBase {
   }) =>
       db.settleReceivableMutation(receivableId: receivableId, targetWalletId: targetWalletId);
 
+  Future<void> settleReceivableBarter({
+    required String receivableId,
+    String? categoryId,
+    String? note,
+  }) =>
+      db.settleReceivableBarterMutation(
+        receivableId: receivableId,
+        categoryId: categoryId,
+        note: note,
+      );
+
   Future<void> deleteReceivable(String receivableId) => db.softDeleteReceivable(receivableId);
+
+  Future<void> syncTransactionReceivables({
+    required String transactionId,
+    required double totalAmount,
+    required List<SplitShareDraft> shares,
+    String? note,
+  }) =>
+      db.syncTransactionReceivables(
+        transactionId: transactionId,
+        totalAmount: totalAmount,
+        shares: shares,
+        note: note,
+      );
 }

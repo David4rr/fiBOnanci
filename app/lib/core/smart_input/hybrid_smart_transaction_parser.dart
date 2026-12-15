@@ -67,10 +67,14 @@ class HybridSmartTransactionParser {
       return SmartTransactionDraft(rawText: trimmed, source: source, confidence: 0.0);
     }
 
+    final canApplyDefault = aiDraft.type != 'transfer' &&
+        aiDraft.walletId == null &&
+        preferredWalletId != null &&
+        wallets.any((w) => !w.isDeleted && w.id == preferredWalletId);
     return SmartTransactionDraft(
       amount: aiDraft.amount,
       type: aiDraft.type,
-      walletId: aiDraft.walletId,
+      walletId: canApplyDefault ? preferredWalletId : aiDraft.walletId,
       destinationWalletId: aiDraft.destinationWalletId,
       categoryId: aiDraft.categoryId,
       notes: aiDraft.notes,
@@ -78,7 +82,7 @@ class HybridSmartTransactionParser {
       source: source,
       confidence: aiDraft.confidence,
       usedAiFallback: aiDraft.usedAiFallback,
-      usedDefaultWallet: aiDraft.usedDefaultWallet,
+      usedDefaultWallet: canApplyDefault || aiDraft.usedDefaultWallet,
     );
   }
 }

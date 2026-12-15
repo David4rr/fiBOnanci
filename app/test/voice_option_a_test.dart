@@ -164,6 +164,46 @@ void main() {
       expect(withoutDefault.walletId, isNull);
       expect(withoutDefault.usedDefaultWallet, isFalse);
     });
+
+    test('matches Bank Jago variants and broad Indonesian banks & e-wallets', () {
+      final cases = <String, String>{
+        'Bank Jago': 'beli makan 25rb pakai bank jago',
+        'Kantong Jago': 'beli kopi 20rb bang jago',
+        'Jago': 'bayar parkir 5rb beng jago',
+        'Jago Syariah': 'makan 30rb bank djago',
+        'CIMB Niaga': 'belanja 50rb pakai octo mobile',
+        'Permata': 'bayar listrik 100rb permata me',
+        'Danamon': 'kopi 25rb di bank danamon',
+        'Krom Bank': 'makan 40rb pakai krom',
+        'Superbank': 'jajan 15rb super bank',
+        'Neobank': 'beli pulsa 50rb bnc',
+        'Line Bank': 'belanja 75rb lain bank',
+        'Bank Saqu': 'kopi 22rb bank saku',
+        'BTN': 'bayar tagihan 100rb bale btn',
+        'OCBC NISP': 'makan 60rb one mobile ocbc',
+        'Maybank': 'bensin 50rb m2u',
+        'Bank Mega': 'belanja 80rb msmile',
+        'Sinarmas': 'makan 35rb simobi',
+        'BJB': 'bayar 40rb digi bjb',
+        'Bank DKI': 'parkir 10rb jakone',
+        'DBS': 'kopi 30rb digibank',
+        'UOB': 'makan 50rb tmrw',
+        'Aladin': 'sedekah 25rb bank aladin',
+        'Flip': 'belanja 45rb pakai flip',
+        'i.saku': 'indomaret 30rb i saku',
+        'AstraPay': 'bensin 20rb astra pay',
+      };
+      for (final entry in cases.entries) {
+        final target = mkWallet('w_target', entry.key);
+        final draft = SmartTransactionParser.parse(
+          rawText: entry.value,
+          source: SmartInputSource.voice,
+          wallets: [cash, bca, target],
+          categories: categories,
+        );
+        expect(draft.walletId, target.id, reason: 'wallet=${entry.key} text="${entry.value}"');
+      }
+    });
   });
 
   group('SmartVoiceConfirmView Option A UX', () {

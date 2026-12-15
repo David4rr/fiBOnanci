@@ -1,27 +1,9 @@
+import 'indonesian_wallet_aliases.dart';
+
 /// Centralized Indonesian NLP vocabulary and regex classifiers
 /// for Voice Speech-to-Text and smart text input.
 class SmartInputRules {
-  static const Map<String, List<String>> walletAliases = {
-    'kas': ['kas tunai', 'gas tunai', 'khas tunai', 'kas', 'uang tunai', 'tunai', 'cash', 'uang cash', 'dompet tunai'],
-    'tunai': ['kas tunai', 'gas tunai', 'khas tunai', 'uang tunai', 'tunai', 'kas', 'cash', 'uang cash', 'dompet tunai'],
-    'cash': ['uang cash', 'cash', 'kas tunai', 'uang tunai', 'tunai', 'kas', 'dompet tunai'],
-    'dompet': ['dompet tunai', 'kas tunai', 'uang tunai', 'tunai', 'cash'],
-    'bca': ['mybca', 'klikbca', 'be ce a', 'b c a', 'be ca', 'bca', 'tahapan'],
-    'blu': ['bca digital', 'blu'],
-    'mandiri': ['livin', 'li fin', 'lefin', 'mandiri'],
-    'bri': ['brimo', 'bri mo', 'be er i', 'b r i', 'bri'],
-    'bni': ['wondr', 'be en i', 'b n i', 'bni'],
-    'jago': ['bank jago', 'jago'],
-    'seabank': ['sea bank', 'si bank', 'ce bank', 'sibank', 'sibeng', 'seabank'],
-    'gopay': ['go pay', 'go pe', 'gope', 'gopay', 'gojek'],
-    'ovo': ['ovo'],
-    'dana': ['dana'],
-    'shopeepay': ['shopee pay', 'so pi pey', 'shopi pey', 'shopi', 'shopeepay'],
-    'linkaja': ['link aja', 'link a ja', 'linkaja'],
-    'jenius': ['jeniyus', 'jenius', 'btpn'],
-    'allo': ['allo bank', 'allo'],
-    'bsi': ['byond', 'be es i', 'b s i', 'bsi'],
-  };
+  static const Map<String, List<String>> walletAliases = IndonesianWalletAliases.walletAliases;
 
   static const Map<String, List<String>> categoryRules = {
     'makanan': ['makan', 'minum', 'kopi', 'coffee', 'cafe', 'resto', 'warung', 'nasi', 'ayam', 'bakso', 'mie', 'gofood', 'grabfood', 'shopeefood', 'starbucks', 'kenangan', 'fore', 'roti', 'snack', 'sarapan', 'dinner', 'lunch'],

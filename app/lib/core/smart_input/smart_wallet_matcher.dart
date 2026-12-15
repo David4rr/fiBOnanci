@@ -27,6 +27,7 @@ class SmartWalletMatcher {
     String? excludeId,
   }) {
     final low = text.toLowerCase();
+    final collapsedLow = low.replaceAll(' ', '');
     final inputTokens = RegExp(r'[a-z0-9]+')
         .allMatches(low)
         .map((m) => m.group(0)!)
@@ -40,6 +41,7 @@ class SmartWalletMatcher {
       if (excludeId != null && w.id == excludeId) continue;
       final wName = w.name.trim().toLowerCase();
       if (wName.isEmpty) continue;
+      final collapsedWName = wName.replaceAll(RegExp(r'[\s\-_/]+'), '');
 
       int score = 0;
       final matchedTokens = <String>[];
@@ -50,21 +52,28 @@ class SmartWalletMatcher {
       }
 
       final hasBrandKey = SmartInputRules.walletAliases.keys.any(
-        (k) => !_cashKeys.contains(k) && RegExp(r'\b' + RegExp.escape(k) + r'\b').hasMatch(wName),
+        (k) => !_cashKeys.contains(k) &&
+            (wName.contains(k) || collapsedWName.contains(k)) &&
+            (collapsedWName == k || RegExp(r'\b' + RegExp.escape(k) + r'\b').hasMatch(wName) || (k.length >= 4 && collapsedWName.contains(k))),
       );
 
       for (final entry in SmartInputRules.walletAliases.entries) {
-        if (hasBrandKey && _cashKeys.contains(entry.key)) continue;
-        if (!RegExp(r'\b' + RegExp.escape(entry.key) + r'\b').hasMatch(wName)) continue;
+        final key = entry.key;
+        if (hasBrandKey && _cashKeys.contains(key)) continue;
+        if (!wName.contains(key) && !collapsedWName.contains(key)) continue;
+        final matchesWalletKey = collapsedWName == key ||
+            RegExp(r'\b' + RegExp.escape(key) + r'\b').hasMatch(wName) ||
+            (key.length >= 4 && collapsedWName.contains(key));
+        if (!matchesWalletKey) continue;
         for (final alias in entry.value) {
-          if (RegExp(r'\b' + RegExp.escape(alias) + r'\b').hasMatch(low)) {
+          if (low.contains(alias) && RegExp(r'\b' + RegExp.escape(alias) + r'\b').hasMatch(low)) {
             score += 60 + alias.length;
             matchedTokens.add(alias);
             break;
           }
           if (alias.contains(' ')) {
             final collapsed = alias.replaceAll(' ', '');
-            if (collapsed.length >= 3 && RegExp(r'\b' + RegExp.escape(collapsed) + r'\b').hasMatch(low)) {
+            if (collapsed.length >= 3 && collapsedLow.contains(collapsed) && RegExp(r'\b' + RegExp.escape(collapsed) + r'\b').hasMatch(low)) {
               score += 60 + collapsed.length;
               matchedTokens.add(collapsed);
               break;

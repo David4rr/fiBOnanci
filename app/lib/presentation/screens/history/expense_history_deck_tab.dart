@@ -24,6 +24,7 @@ class ExpenseHistoryDeckTab extends StatelessWidget {
   final bool isFiltering;
   final List<CategoryEntry>? categories;
   final List<PocketEntry>? pockets;
+  final List<ReceivableEntry> receivables;
   final ValueChanged<String> onSearchChanged;
   final VoidCallback onClearSearch;
   final void Function(String type, String? walletId) onFilterApplied;
@@ -53,6 +54,7 @@ class ExpenseHistoryDeckTab extends StatelessWidget {
     required this.isFiltering,
     this.categories,
     this.pockets,
+    this.receivables = const [],
     required this.onSearchChanged,
     required this.onClearSearch,
     required this.onFilterApplied,
@@ -132,6 +134,7 @@ class ExpenseHistoryDeckTab extends StatelessWidget {
           wallets: wallets,
           categories: categories,
           pockets: pockets,
+          receivables: receivables,
           onManageTransaction: onManageTransaction,
           onDownwardDrag: (d) => sheetKey?.currentState?.handleHeaderDragUpdate(d),
           onDownwardDragEnd: (d) => sheetKey?.currentState?.handleHeaderDragEnd(d),

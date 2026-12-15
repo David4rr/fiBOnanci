@@ -79,13 +79,15 @@ extension TransactionMutations on AppDatabase {
         TransactionsCompanion(isDeleted: const Value(true), updatedAt: Value(now), isSynced: const Value(false)),
       );
       final isPocketRef = PocketLedgerMatcher.isPocketRef(tx.externalRef);
-      await _applyWalletBalanceEffect(
-        walletId: tx.walletId, destinationWalletId: tx.destinationWalletId,
-        type: tx.type, amount: tx.amount, sign: -1, now: now,
-        requireActiveWallets: false,
-        allowUnlinkedTransfer: isPocketRef,
-        isPocketWithdrawal: isPocketRef && PocketLedgerMatcher.isWithdrawal(tx),
-      );
+      if (!SplitBillService.isBarterSettlementTransaction(tx)) {
+        await _applyWalletBalanceEffect(
+          walletId: tx.walletId, destinationWalletId: tx.destinationWalletId,
+          type: tx.type, amount: tx.amount, sign: -1, now: now,
+          requireActiveWallets: false,
+          allowUnlinkedTransfer: isPocketRef,
+          isPocketWithdrawal: isPocketRef && PocketLedgerMatcher.isWithdrawal(tx),
+        );
+      }
       await _reverseCrossProfileSibling(tx, now);
       await _reverseLinkedReceivablesForDeletedTx(tx, now);
       await _adjustLinkedPocket(tx, now, isRevert: true);
@@ -115,8 +117,10 @@ extension TransactionMutations on AppDatabase {
 
       final normalizedDest = newType == 'transfer' ? newDestinationWalletId : null;
       final ref = oldTx.externalRef ?? '';
+      final isBarter = SplitBillService.isBarterSettlementTransaction(oldTx);
       final isLockedLink = ref.startsWith('cross_profile_') ||
           ref.startsWith(SplitBillService.reimbursementRefPrefix) ||
+          isBarter ||
           PocketLedgerMatcher.isCloseRefund(ref);
       final financialsChanged = newWalletId != oldTx.walletId ||
           newType != oldTx.type ||
@@ -151,24 +155,28 @@ extension TransactionMutations on AppDatabase {
       final now = DateTime.now().toUtc();
       final isPocketRef = PocketLedgerMatcher.isPocketRef(ref);
       final isPocketOut = isPocketRef && PocketLedgerMatcher.isWithdrawal(oldTx);
-      await _applyWalletBalanceEffect(
-        walletId: oldTx.walletId, destinationWalletId: oldTx.destinationWalletId,
-        type: oldTx.type, amount: oldTx.amount, sign: -1, now: now,
-        requireActiveWallets: false, allowUnlinkedTransfer: isPocketRef, isPocketWithdrawal: isPocketOut,
-      );
-      await _adjustLinkedPocket(oldTx, now, isRevert: true);
+      if (!isBarter) {
+        await _applyWalletBalanceEffect(
+          walletId: oldTx.walletId, destinationWalletId: oldTx.destinationWalletId,
+          type: oldTx.type, amount: oldTx.amount, sign: -1, now: now,
+          requireActiveWallets: false, allowUnlinkedTransfer: isPocketRef, isPocketWithdrawal: isPocketOut,
+        );
+        await _adjustLinkedPocket(oldTx, now, isRevert: true);
+      }
       final updatedTx = oldTx.copyWith(
         walletId: newWalletId, amount: newAmount, type: newType,
         destinationWalletId: Value(normalizedDest), notes: Value(newNotes),
       );
-      await _applyWalletBalanceEffect(
-        walletId: newWalletId, destinationWalletId: normalizedDest,
-        type: newType, amount: newAmount, sign: 1, now: now,
-        requireActiveWallets: true,
-        allowUnlinkedTransfer: isPocketRef && newType == 'transfer' && normalizedDest == null,
-        isPocketWithdrawal: isPocketRef && PocketLedgerMatcher.isWithdrawal(updatedTx),
-      );
-      await _adjustLinkedPocket(updatedTx, now, isRevert: false, overrideAmount: newAmount);
+      if (!isBarter) {
+        await _applyWalletBalanceEffect(
+          walletId: newWalletId, destinationWalletId: normalizedDest,
+          type: newType, amount: newAmount, sign: 1, now: now,
+          requireActiveWallets: true,
+          allowUnlinkedTransfer: isPocketRef && newType == 'transfer' && normalizedDest == null,
+          isPocketWithdrawal: isPocketRef && PocketLedgerMatcher.isWithdrawal(updatedTx),
+        );
+        await _adjustLinkedPocket(updatedTx, now, isRevert: false, overrideAmount: newAmount);
+      }
       await (update(transactions)..where((t) => t.id.equals(txId))).write(
         TransactionsCompanion(
           profileId: Value(targetWallet.profileId),

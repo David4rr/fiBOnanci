@@ -77,7 +77,7 @@ class FinanceBloc extends Bloc<FinanceEvent, FinanceState> {
     on<SetExchangeRateEvent>(handleSetExchangeRate); on<SyncExchangeRatesEvent>(handleSyncExchangeRates);
     on<SetHighRefreshRateEvent>(handleSetHighRefreshRate); on<ImportJsonBackupEvent>(handleImportJsonBackup);
     on<AddSplitTransactionEvent>(handleAddSplitTransaction); on<SettleReceivableEvent>(handleSettleReceivable);
-    on<DeleteReceivableEvent>(handleDeleteReceivable);
+    on<SettleReceivableBarterEvent>(handleSettleReceivableBarter); on<DeleteReceivableEvent>(handleDeleteReceivable);
 
     on<_WalletsUpdated>((event, emit) {
       final current = state.safeToSpendWalletIds;

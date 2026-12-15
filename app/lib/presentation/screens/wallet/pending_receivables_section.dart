@@ -122,24 +122,23 @@ class PendingReceivablesSection extends StatelessWidget {
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    GestureDetector(
-                      key: Key('receivable_wa_${r.id}'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _copyWa(context, r),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(Icons.copy_rounded, size: 16, color: AppColors.textMuted),
+                    const SizedBox(width: 4),
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: Key('receivable_wa_${r.id}'),
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => _copyWa(context, r),
+                        child: SizedBox(width: 38, height: 38, child: Icon(Icons.copy_rounded, size: 17, color: AppColors.textMuted)),
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    GestureDetector(
-                      key: Key('receivable_settle_${r.id}'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => SettleReceivableSheet.show(context, receivable: r, wallets: wallets),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(Icons.check_circle_outline_rounded, size: 18, color: AppColors.textAccent),
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: Key('receivable_settle_${r.id}'),
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => SettleReceivableSheet.show(context, receivable: r, wallets: wallets),
+                        child: SizedBox(width: 38, height: 38, child: Icon(Icons.check_circle_outline_rounded, size: 19, color: AppColors.textAccent)),
                       ),
                     ),
                   ],

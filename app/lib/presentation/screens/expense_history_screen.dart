@@ -167,6 +167,7 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                           isFiltering: isFiltering,
                           categories: blocState?.categories,
                           pockets: blocState?.pockets,
+                          receivables: blocState?.receivables ?? const [],
                           onSearchChanged: (q) => setState(() => _searchQuery = q.trim().toLowerCase()),
                           onClearSearch: () => setState(() => _searchQuery = ''),
                           onFilterApplied: (t, w) => setState(() { _typeFilter = t; _walletFilter = w; _selectedDayIndex = null; }),

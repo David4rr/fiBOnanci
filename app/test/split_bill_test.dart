@@ -257,6 +257,7 @@ void main() {
 
       for (final name in const ['Budi', 'Ani']) {
         await tester.enterText(find.byKey(const Key('tx_split_debtor_input')), name);
+        await tester.ensureVisible(find.byKey(const Key('tx_split_add_debtor_btn')));
         await tester.tap(find.byKey(const Key('tx_split_add_debtor_btn')));
         await tester.pumpAndSettle();
       }

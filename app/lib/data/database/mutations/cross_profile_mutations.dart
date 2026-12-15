@@ -4,6 +4,7 @@ extension CrossProfileMutations on AppDatabase {
   static const List<String> _nonRestorableRefPrefixes = [
     'cross_profile_',
     SplitBillService.reimbursementRefPrefix,
+    SplitBillService.barterRefPrefix,
     'pocket_',
     'sub_',
   ];

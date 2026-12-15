@@ -6,6 +6,7 @@ import '../../../domain/services/cashflow_analytics_service.dart';
 import '../../../core/l10n/locale_notifier.dart';
 import '../../modals/edit_balance_modal.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/inline_cashflow_strip.dart';
 import '../../widgets/transaction_modal.dart';
 import '../../widgets/trend_spline_chart.dart';
 import 'tactile_hero_card.dart';
@@ -30,6 +31,15 @@ class WalletDetailActionsAndChart extends StatelessWidget {
     final l10n = AppL10n.of(context);
     final hasActivity = wallet.balance > 0 ||
         transactions.any((t) => t.walletId == wallet.id || t.destinationWalletId == wallet.id);
+    final incomeSeries = hasActivity
+        ? CashflowAnalyticsService.compute30DaySeries(transactions, type: 'income', walletId: wallet.id)
+        : const <double>[];
+    final expenseSeries = hasActivity
+        ? CashflowAnalyticsService.compute30DaySeries(transactions, type: 'expense', walletId: wallet.id)
+        : const <double>[];
+    final income30d = incomeSeries.fold<double>(0.0, (s, v) => s + v);
+    final expense30d = expenseSeries.fold<double>(0.0, (s, v) => s + v);
+
     return Column(
       children: [
         Padding(
@@ -101,12 +111,19 @@ class WalletDetailActionsAndChart extends StatelessWidget {
         ),
         if (hasActivity) ...[
           const SizedBox(height: 16),
+          InlineCashflowStrip(
+            income: income30d,
+            expense: expense30d,
+            showZero: true,
+            trailingLabel: l10n.localeName.startsWith('en') ? 'Last 30 days' : '30 hari terakhir',
+            padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: RepaintBoundary(
               child: TrendSplineChart(
-                incomeValues: CashflowAnalyticsService.compute30DaySeries(transactions, type: 'income', walletId: wallet.id),
-                expenseValues: CashflowAnalyticsService.compute30DaySeries(transactions, type: 'expense', walletId: wallet.id),
+                incomeValues: incomeSeries,
+                expenseValues: expenseSeries,
                 labels: CashflowAnalyticsService.compute30DayLabels(),
                 lineColor: cardColor,
                 headline: 'Tren Mutasi ${wallet.name}',
