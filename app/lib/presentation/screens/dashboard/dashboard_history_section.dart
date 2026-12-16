@@ -95,7 +95,7 @@ class _DashboardHistorySectionState extends State<DashboardHistorySection> {
                 InlineCashflowStrip(
                   income: totals.income,
                   expense: totals.expense,
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.only(top: 2),
                 ),
             ],
           ),

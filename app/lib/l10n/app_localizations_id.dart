@@ -2412,11 +2412,11 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get settingsRouteVoiceAiTitle => 'AI Smart Voice';
+  String get settingsRouteVoiceAiTitle => 'Tanya AI';
 
   @override
   String get settingsRouteVoiceAiSub =>
-      'Pilih Local LLM offline atau Gemini API Key';
+      'Atur Local LLM offline atau Gemini untuk Konsultasi AI';
 
   @override
   String get settingsVoiceAiActiveLocal => 'Aktif (Local)';
@@ -2428,7 +2428,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsVoiceAiOffline => 'Offline';
 
   @override
-  String get settingsVoiceAiEnable => 'Aktifkan AI Tier 2';
+  String get settingsVoiceAiEnable => 'Aktifkan Tanya AI';
 
   @override
   String get settingsVoiceAiModeLocal => 'Local LLM (Offline)';
@@ -2460,10 +2460,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Unduh atau pilih file model Local LLM terlebih dahulu.';
 
   @override
-  String get settingsVoiceAiSavedActive => 'AI Smart Voice Aktif';
+  String get settingsVoiceAiSavedActive => 'Tanya AI Aktif';
 
   @override
-  String get settingsVoiceAiSavedOff => 'AI Smart Voice Nonaktif';
+  String get settingsVoiceAiSavedOff => 'Tanya AI Nonaktif';
 
   @override
   String get settingsVoiceAiSavedLocalMsg => 'Menggunakan Local LLM offline.';
@@ -2472,12 +2472,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsVoiceAiSavedApiMsg => 'Menggunakan Gemini Flash API.';
 
   @override
-  String get settingsVoiceAiSavedOffMsg =>
-      'Hanya parser offline Tier 1 yang digunakan.';
+  String get settingsVoiceAiSavedOffMsg => 'Fitur Tanya AI dinonaktifkan.';
 
   @override
   String get settingsVoiceAiHint =>
-      'Saat aktif, input suara & OCR langsung diproses oleh Tier 2 (Local LLM / Gemini) tanpa fallback. Saat nonaktif, hanya parser offline Tier 1 (Fuzzy & Fonetik) yang digunakan.';
+      'Digunakan untuk fitur Tanya AI di Laporan Keuangan (dan bantuan opsional format notifikasi tak dikenal jika diaktifkan di Pengaturan Notifikasi). Input suara & OCR selalu berjalan instan secara offline (Tier 1).';
 
   @override
   String get settingsVoiceAiNoModel => 'Belum ada model terpasang';

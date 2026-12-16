@@ -9,6 +9,7 @@ export 'financial_ai_message_bubble.dart';
 class AdvisorMessage {
   final String id;
   final String question;
+  final String? llmPrompt;
   final String answer;
   final String? error;
   final bool isStreaming;
@@ -17,6 +18,7 @@ class AdvisorMessage {
   const AdvisorMessage({
     required this.id,
     required this.question,
+    this.llmPrompt,
     this.answer = '',
     this.error,
     this.isStreaming = false,
@@ -33,6 +35,7 @@ class AdvisorMessage {
       AdvisorMessage(
         id: id,
         question: question,
+        llmPrompt: llmPrompt,
         answer: answer ?? this.answer,
         error: clearError ? null : (error ?? this.error),
         isStreaming: isStreaming ?? this.isStreaming,
@@ -43,14 +46,14 @@ class AdvisorMessage {
 class FinancialAiEmptyView extends StatelessWidget {
   final String subtitle;
   final List<String> quickPrompts;
-  final ValueChanged<String> onSelectPrompt;
+  final ValueChanged<int> onSelectPromptIndex;
   final ScrollController? scrollController;
 
   const FinancialAiEmptyView({
     super.key,
     required this.subtitle,
     required this.quickPrompts,
-    required this.onSelectPrompt,
+    required this.onSelectPromptIndex,
     this.scrollController,
   });
 
@@ -80,7 +83,7 @@ class FinancialAiEmptyView extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
-              onTap: () { HapticFeedback.selectionClick(); onSelectPrompt(quickPrompts[i]); },
+              onTap: () { HapticFeedback.selectionClick(); onSelectPromptIndex(i); },
               child: Container(
                 constraints: const BoxConstraints(minHeight: 50),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -113,13 +116,13 @@ class FinancialAiEmptyView extends StatelessWidget {
 class FinancialAiQuickChipBar extends StatelessWidget {
   final List<String> quickPrompts;
   final bool disabled;
-  final ValueChanged<String> onSelectPrompt;
+  final ValueChanged<int> onSelectPromptIndex;
 
   const FinancialAiQuickChipBar({
     super.key,
     required this.quickPrompts,
     required this.disabled,
-    required this.onSelectPrompt,
+    required this.onSelectPromptIndex,
   });
 
   @override
@@ -132,7 +135,7 @@ class FinancialAiQuickChipBar extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (_, i) => InkWell(
           borderRadius: BorderRadius.circular(999),
-          onTap: disabled ? null : () { HapticFeedback.selectionClick(); onSelectPrompt(quickPrompts[i]); },
+          onTap: disabled ? null : () { HapticFeedback.selectionClick(); onSelectPromptIndex(i); },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             alignment: Alignment.center,

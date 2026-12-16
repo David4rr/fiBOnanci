@@ -5,9 +5,13 @@ import '../../../core/l10n/locale_notifier.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../widgets/common/common_widgets.dart';
+import '../../widgets/inline_cashflow_strip.dart';
 
 class ExpenseHistoryAppBar extends StatelessWidget {
   final double totalFiltered;
+  final double? incomeTotal;
+  final double? expenseTotal;
+  final bool showBothFlows;
   final NumberFormat currencyFormatter;
   final GestureDragStartCallback? onDragStart;
   final GestureDragUpdateCallback? onDragUpdate;
@@ -26,6 +30,9 @@ class ExpenseHistoryAppBar extends StatelessWidget {
   const ExpenseHistoryAppBar({
     super.key,
     required this.totalFiltered,
+    this.incomeTotal,
+    this.expenseTotal,
+    this.showBothFlows = true,
     required this.currencyFormatter,
     this.onDragStart,
     this.onDragUpdate,
@@ -88,18 +95,25 @@ class ExpenseHistoryAppBar extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         if (!isInline || isEditing) const SizedBox(height: 4),
-                        Text(
-                          isEditing
-                              ? (customSubtitle ?? AppL10n.of(context).txEditSubDefault)
-                              : (isCalendarView
-                                  ? AppL10n.of(context).historySubCalendar
-                                  : (isIncomeFilter
-                                      ? '${AppL10n.of(context).reportIncome}: ${currencyFormatter.format(totalFiltered)}'
-                                      : AppL10n.of(context).historySubFiltered(currencyFormatter.format(totalFiltered)))),
-                          style: AppTypography.modalSubtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        if (!isEditing && !isCalendarView && incomeTotal != null && expenseTotal != null)
+                          InlineCashflowStrip(
+                            income: showBothFlows || isIncomeFilter ? incomeTotal! : 0,
+                            expense: showBothFlows || !isIncomeFilter ? expenseTotal! : 0,
+                            showZero: showBothFlows,
+                          )
+                        else
+                          Text(
+                            isEditing
+                                ? (customSubtitle ?? AppL10n.of(context).txEditSubDefault)
+                                : (isCalendarView
+                                    ? AppL10n.of(context).historySubCalendar
+                                    : (isIncomeFilter
+                                        ? '${AppL10n.of(context).reportIncome}: ${currencyFormatter.format(totalFiltered)}'
+                                        : AppL10n.of(context).historySubFiltered(currencyFormatter.format(totalFiltered)))),
+                            style: AppTypography.modalSubtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                       ],
                     ),
                     );

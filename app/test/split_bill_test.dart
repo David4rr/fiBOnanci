@@ -272,8 +272,14 @@ void main() {
       expect(bloc.state.monthlyCashflow.expense, 100000.0);
       expect(bloc.state.totalPendingReceivables, 200000.0);
       expect(find.text('PIUTANG BELUM LUNAS'), findsOneWidget);
+      expect(find.text('2 orang'), findsOneWidget);
 
       final budi = bloc.state.pendingReceivables.firstWhere((r) => r.debtorName == 'Budi');
+      expect(find.byKey(Key('receivable_settle_${budi.id}')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('pending_receivables_toggle')));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.byKey(Key('receivable_settle_${budi.id}')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm_settle_receivable_btn')));

@@ -150,7 +150,7 @@ class _SettingsNotifListenerSubPageState extends State<SettingsNotifListenerSubP
             title: isEn ? 'AI Assist for Unknown Formats' : 'Bantuan AI Format Tidak Dikenali',
             subtitle: VoiceAiSettingsStorage.isActive
                 ? (isEn ? 'Used only when standard bank patterns fail (OTP and promos remain blocked).' : 'Dipakai hanya saat pola bank standar gagal (OTP & promo tetap diblokir).')
-                : (isEn ? 'Activate AI Smart Voice first to enable fallback parsing.' : 'Aktifkan AI Smart Voice terlebih dulu untuk memakai bantuan ini.'),
+                : (isEn ? 'Activate Ask AI first to enable fallback parsing.' : 'Aktifkan Tanya AI terlebih dulu untuk memakai bantuan ini.'),
             value: aiEnabled,
             onChanged: NotificationPreferencesStorage.setAiFallbackEnabled,
           ),

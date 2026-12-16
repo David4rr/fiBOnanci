@@ -4265,13 +4265,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsRouteVoiceAiTitle.
   ///
   /// In id, this message translates to:
-  /// **'AI Smart Voice'**
+  /// **'Tanya AI'**
   String get settingsRouteVoiceAiTitle;
 
   /// No description provided for @settingsRouteVoiceAiSub.
   ///
   /// In id, this message translates to:
-  /// **'Pilih Local LLM offline atau Gemini API Key'**
+  /// **'Atur Local LLM offline atau Gemini untuk Konsultasi AI'**
   String get settingsRouteVoiceAiSub;
 
   /// No description provided for @settingsVoiceAiActiveLocal.
@@ -4295,7 +4295,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsVoiceAiEnable.
   ///
   /// In id, this message translates to:
-  /// **'Aktifkan AI Tier 2'**
+  /// **'Aktifkan Tanya AI'**
   String get settingsVoiceAiEnable;
 
   /// No description provided for @settingsVoiceAiModeLocal.
@@ -4355,13 +4355,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsVoiceAiSavedActive.
   ///
   /// In id, this message translates to:
-  /// **'AI Smart Voice Aktif'**
+  /// **'Tanya AI Aktif'**
   String get settingsVoiceAiSavedActive;
 
   /// No description provided for @settingsVoiceAiSavedOff.
   ///
   /// In id, this message translates to:
-  /// **'AI Smart Voice Nonaktif'**
+  /// **'Tanya AI Nonaktif'**
   String get settingsVoiceAiSavedOff;
 
   /// No description provided for @settingsVoiceAiSavedLocalMsg.
@@ -4379,13 +4379,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsVoiceAiSavedOffMsg.
   ///
   /// In id, this message translates to:
-  /// **'Hanya parser offline Tier 1 yang digunakan.'**
+  /// **'Fitur Tanya AI dinonaktifkan.'**
   String get settingsVoiceAiSavedOffMsg;
 
   /// No description provided for @settingsVoiceAiHint.
   ///
   /// In id, this message translates to:
-  /// **'Saat aktif, input suara & OCR langsung diproses oleh Tier 2 (Local LLM / Gemini) tanpa fallback. Saat nonaktif, hanya parser offline Tier 1 (Fuzzy & Fonetik) yang digunakan.'**
+  /// **'Digunakan untuk fitur Tanya AI di Laporan Keuangan (dan bantuan opsional format notifikasi tak dikenal jika diaktifkan di Pengaturan Notifikasi). Input suara & OCR selalu berjalan instan secara offline (Tier 1).'**
   String get settingsVoiceAiHint;
 
   /// No description provided for @settingsVoiceAiNoModel.

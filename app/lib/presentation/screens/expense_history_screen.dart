@@ -7,6 +7,7 @@ import '../../data/database/app_database.dart';
 import '../../domain/services/cashflow_analytics_service.dart';
 import '../widgets/calendar/activity_calendar_matrix.dart';
 import '../widgets/common/common_widgets.dart';
+import '../widgets/inline_cashflow_strip.dart';
 import '../widgets/transaction_detail_modal.dart';
 import 'history/daily_calendar_bar.dart';
 import 'history/expense_history_deck_tab.dart';
@@ -112,10 +113,15 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
     final isIncome = _typeFilter == 'income';
     final isFiltering = _searchQuery.isNotEmpty || _typeFilter != 'all' || _walletFilter != null || _dateRange != null;
     final totalFiltered = filtered.where((t) => isIncome ? t.type == 'income' : t.type == 'expense').fold(0.0, (s, t) => s + t.amount);
+    final headerTotals = InlineCashflowTotals.fromTransactions(filtered, receivables: blocState?.receivables ?? const []);
 
     Widget buildInner(ScrollController? scrollController) => Column(children: [
             ExpenseHistoryAppBar(
-              totalFiltered: totalFiltered, currencyFormatter: currencyFormatter,
+              totalFiltered: totalFiltered,
+              incomeTotal: _typeFilter == 'expense' ? 0 : headerTotals.income,
+              expenseTotal: _typeFilter == 'income' ? 0 : headerTotals.expense,
+              showBothFlows: _typeFilter == 'all',
+              currencyFormatter: currencyFormatter,
               isEditing: _currentTab != 0, isCalendarView: _isCalendarView, isIncomeFilter: isIncome, isInline: widget.isInline,
               onToggleView: () => setState(() => _isCalendarView = !_isCalendarView), onReturnToHistory: _goToHistory,
               customTitle: _currentTab != 0 ? AppL10n.of(ctx).txEditTitle : null,

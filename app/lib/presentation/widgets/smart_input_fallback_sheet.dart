@@ -2,9 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/l10n/locale_notifier.dart';
-import '../../core/smart_input/hybrid_smart_transaction_parser.dart';
 import '../../core/smart_input/smart_input_bridge.dart';
-import '../../core/smart_input/smart_transaction_draft.dart';
+import '../../core/smart_input/smart_transaction_parser.dart';
 import '../../core/storage/voice_input_preferences_storage.dart';
 import '../../data/database/app_database.dart';
 import '../theme/app_colors.dart';
@@ -100,12 +99,14 @@ class _SmartInputFallbackSheetState extends State<SmartInputFallbackSheet> {
     HapticFeedback.mediumImpact();
     if (!widget.confirmInPlace) { Navigator.pop(context, text); return; }
     setState(() { _isParsing = true; _parseError = null; });
-    try {
-      final draft = await HybridSmartTransactionParser.parseAsync(rawText: text, source: SmartInputSource.voice, wallets: widget.wallets, categories: widget.categories, preferredWalletId: _defaultWalletId);
-      if (mounted) setState(() { _isParsing = false; _confirmDraft = draft; _showDefaultPicker = false; });
-    } on AiProviderException catch (e) {
-      if (mounted) setState(() { _isParsing = false; _parseError = e.message; });
-    }
+    final draft = SmartTransactionParser.parse(
+      rawText: text,
+      source: SmartInputSource.voice,
+      wallets: widget.wallets,
+      categories: widget.categories,
+      preferredWalletId: _defaultWalletId,
+    );
+    if (mounted) setState(() { _isParsing = false; _confirmDraft = draft; _showDefaultPicker = false; });
   }
 
   Future<void> _setDefaultWallet(String? walletId) async {

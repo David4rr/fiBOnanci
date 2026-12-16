@@ -25,6 +25,9 @@ class FinancialAiAdvisorProvider {
   static Stream<String> askStream(
     String userText, {
     String systemInstruction = '',
+    String localRules = '',
+    String contextSnapshot = '',
+    String localeCode = 'id',
     HttpClient? client,
     Duration timeout = defaultTimeout,
   }) async* {
@@ -42,10 +45,17 @@ class FinancialAiAdvisorProvider {
     }
     if (VoiceAiSettingsStorage.mode == 'local') {
       final cleanUser = userText.replaceAll(_specialTokenRx, ' ').trim();
-      final sys = systemInstruction.replaceAll(_specialTokenRx, ' ').trim();
+      final cleanSnap = contextSnapshot.replaceAll(_specialTokenRx, ' ').trim();
+      final sysSource = (localRules.trim().isNotEmpty && cleanSnap.isNotEmpty) ? localRules : systemInstruction;
+      final sys = sysSource.replaceAll(_specialTokenRx, ' ').trim();
+      final userBlock = cleanSnap.isEmpty
+          ? cleanUser
+          : (localeCode == 'en'
+              ? 'Current Financial Snapshot (use these exact figures directly):\n$cleanSnap\n\nUser question:\n$cleanUser'
+              : 'Ringkasan Keuangan pengguna saat ini (gunakan langsung angka ini):\n$cleanSnap\n\nPertanyaan pengguna:\n$cleanUser');
       final prompt = sys.isEmpty
-          ? '<|im_start|>user\n$cleanUser<|im_end|>\n<|im_start|>assistant\n'
-          : '<|im_start|>system\n$sys<|im_end|>\n<|im_start|>user\n$cleanUser<|im_end|>\n<|im_start|>assistant\n';
+          ? '<|im_start|>user\n$userBlock<|im_end|>\n<|im_start|>assistant\n'
+          : '<|im_start|>system\n$sys<|im_end|>\n<|im_start|>user\n$userBlock<|im_end|>\n<|im_start|>assistant\n';
       yield* _streamLocalLlm(
         modelPath: VoiceAiSettingsStorage.localModelPath,
         prompt: prompt,

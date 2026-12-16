@@ -155,7 +155,7 @@ class _FinancialReportTabState extends State<FinancialReportTab> {
         ),
         switch (sub) {
           ReportSubRoute.aiAdvisor => FinancialAiAdvisorSheet(
-              state: widget.state, report: _subReport ?? _cachedReport, isInlineSubPage: hasParentHeader,
+              state: widget.state, report: _subReport ?? _cachedReport, periodTransactions: _subTxs ?? activeTxs, isInlineSubPage: hasParentHeader,
               onClose: hasParentHeader ? null : () { setState(() => _localRoute = null); _wasSubOpen = false; SmoothPageView.animateTo(_pageController, 0); },
             ),
           ReportSubRoute.history => ExpenseHistoryScreen(

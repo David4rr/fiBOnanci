@@ -1,5 +1,22 @@
 # Changelog fiBOnanci
 
+## v1.1.1 (2026-12-16)
+
+Pembaruan UX harian untuk Tanya AI, input Voice/OCR instan, tata letak ringkasan masuk/keluar yang lebih rapi, dan kartu Piutang Belum Lunas yang ringkas.
+
+### Perbaikan
+- **Tanya AI Membaca Arus Kas & Saldo Nyata** — Ringkasan saldo, rincian arus masuk/keluar per rekening, laju belanja harian (`BOROS`/`HEMAT`), top pengeluaran beserta frekuensi, transaksi terbesar, dan daftar tagihan/cicilan aktif kini disisipkan langsung ke konteks pertanyaan (termasuk di blok `user` untuk Local LLM) agar AI tidak lagi menjawab tidak punya akses saldo.
+- **Template Cepat Tanya AI Berbasis Angka** — Menekan *Evaluasi bulan ini*, *Cek kebocoran*, atau *Audit tagihan* kini mengirim instruksi analisis terstruktur berbasis data nyata sambil menjaga label gelembung chat tetap ringkas (termasuk saat menekan *Coba Lagi*).
+- **Form Input Tanya AI Langsung Bersih** — Teks pertanyaan langsung dikosongkan begitu dikirim; jika terjadi error, pertanyaan tetap tersimpan di gelembung chat dengan tombol *Coba Lagi*.
+- **Voice & OCR Kembali Instan (Tier 1)** — Input suara dan pemindaian struk kini selalu diproses langsung oleh parser offline Tier 1 (< 5 ms) tanpa menunggu LLM lokal; model AI/Gemini difokuskan untuk fitur **Tanya AI**.
+
+### Peningkatan
+- **Pengaturan Ganti Nama ke Tanya AI** — Label menu *AI Smart Voice* di Pengaturan diperbarui menjadi **Tanya AI** / **Ask AI** beserta keterangan yang sesuai fungsi aslinya.
+- **Ringkasan `+` / `-` Lebih Bersih & Menyatu** — Menghapus ikon titik di samping nominal masuk/keluar, menggabungkan strip langsung ke header Riwayat (menggantikan baris *Total Pengeluaran* & menghapus duplikat di atas deck), memasukkannya ke dalam kartu grafik **Detail Rekening**, serta merapatkan jaraknya di Dashboard.
+- **Card Expand Piutang Belum Lunas** — Daftar piutang split bill di Dashboard dan Rekening kini dibungkus kartu ringkas yang menampilkan jumlah orang & total nominal, dan bisa di-tap untuk membuka atau menutup detail baris.
+
+---
+
 ## v1.1.0 (2026-12-15)
 
 Pembaruan ini mengunci tampilan kartu Tagihan & Langganan agar tidak berubah-ubah, merapikan unduhan pembaruan APK tanpa file duplikat di folder Download, serta menyempurnakan stabilitas AI lokal, pengaturan live, backup SAF, dan navigasi Laporan Keuangan.

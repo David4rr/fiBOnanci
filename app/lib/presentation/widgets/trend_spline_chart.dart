@@ -17,6 +17,7 @@ class TrendSplineChart extends StatefulWidget {
   final Color lineColor;
   final String? headline;
   final String? subtitle;
+  final Widget? headerMeta;
   final double height;
   final bool embedded;
 
@@ -29,6 +30,7 @@ class TrendSplineChart extends StatefulWidget {
     this.lineColor = AppColors.neoMint,
     this.headline,
     this.subtitle,
+    this.headerMeta,
     this.height = 130,
     this.embedded = false,
   });
@@ -94,6 +96,10 @@ class _TrendSplineChartState extends State<TrendSplineChart> {
               Text(widget.subtitle!, style: AppTypography.badgeLabel.copyWith(color: widget.embedded ? AppColors.textMuted : widget.lineColor, fontSize: 10)),
           ],
         ),
+        if (widget.headerMeta != null) ...[
+          const SizedBox(height: 6),
+          widget.headerMeta!,
+        ],
         SizedBox(height: widget.embedded ? 8 : 12),
         LayoutBuilder(
           builder: (context, constraints) {

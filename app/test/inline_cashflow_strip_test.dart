@@ -2,7 +2,9 @@ import 'package:fibonanci_app/data/database/app_database.dart';
 import 'package:fibonanci_app/domain/services/split_bill_service.dart';
 import 'package:fibonanci_app/l10n/app_localizations.dart';
 import 'package:fibonanci_app/presentation/screens/dashboard/dashboard_history_section.dart';
+import 'package:fibonanci_app/presentation/screens/history/expense_history_app_bar.dart';
 import 'package:fibonanci_app/presentation/screens/history/expense_history_deck_view.dart';
+import 'package:intl/intl.dart';
 import 'package:fibonanci_app/presentation/screens/wallet_detail/wallet_detail_actions_and_chart.dart';
 import 'package:fibonanci_app/presentation/widgets/inline_cashflow_strip.dart';
 import 'package:flutter/material.dart';
@@ -99,6 +101,15 @@ void main() {
     await tester.pumpWidget(wrap(const InlineCashflowStrip(income: 0, expense: 45000, showZero: true)));
     expect(find.byKey(const Key('inline_cashflow_in')), findsOneWidget);
     expect(find.byKey(const Key('inline_cashflow_out')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(InlineCashflowStrip),
+        matching: find.byWidgetPredicate(
+          (w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).shape == BoxShape.circle,
+        ),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('DashboardHistorySection and ExpenseHistoryDeckView show daily totals inline', (tester) async {
@@ -120,6 +131,13 @@ void main() {
 
     final dayKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     await tester.pumpWidget(wrap(Column(children: [
+      ExpenseHistoryAppBar(
+        totalFiltered: 65000,
+        incomeTotal: 150000,
+        expenseTotal: 65000,
+        showBothFlows: true,
+        currencyFormatter: NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0),
+      ),
       ExpenseHistoryDeckView(
         isFiltering: false,
         searchQuery: '',
@@ -132,8 +150,12 @@ void main() {
       ),
     ])));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('inline_cashflow_in')), findsOneWidget);
+    expect(find.byKey(const Key('inline_cashflow_out')), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('inline_cashflow_in'))).data, '+Rp 150.000');
     expect(tester.widget<Text>(find.byKey(const Key('inline_cashflow_out'))).data, '-Rp 65.000');
+    expect(find.textContaining('Total Pengeluaran'), findsNothing);
+    expect(find.descendant(of: find.byType(ExpenseHistoryDeckView), matching: find.byType(InlineCashflowStrip)), findsNothing);
   });
 
   testWidgets('WalletDetailActionsAndChart shows static 30-day totals above chart without tapping', (tester) async {

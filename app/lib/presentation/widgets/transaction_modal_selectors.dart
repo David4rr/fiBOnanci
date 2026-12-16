@@ -1,7 +1,5 @@
-import 'dart:developer' as dev;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../core/smart_input/hybrid_smart_transaction_parser.dart';
 import '../../core/smart_input/smart_input_bridge.dart';
 import '../../core/smart_input/smart_transaction_parser.dart';
 import '../../data/database/app_database.dart';
@@ -46,21 +44,13 @@ Future<SmartTransactionDraft?> executeSmartTransactionCapture(
   }
   if (rawText == null || rawText.trim().isEmpty) return null;
 
-  try {
-    return await HybridSmartTransactionParser.parseAsync(
-      rawText: rawText,
-      source: source,
-      wallets: wallets,
-      categories: categories,
-      preferredWalletId: preferredWalletId,
-    );
-  } on AiProviderException catch (e) {
-    dev.log('Smart input AI failed: ${e.code}', name: 'fibonanci.ui.smart_input');
-    if (context.mounted) {
-      AppSnackBar.showWarning(context, 'AI tidak merespons', message: e.message);
-    }
-    return null;
-  }
+  return SmartTransactionParser.parse(
+    rawText: rawText,
+    source: source,
+    wallets: wallets,
+    categories: categories,
+    preferredWalletId: preferredWalletId,
+  );
 }
 
 String _ocrErrorMessage(String code) => switch (code) {

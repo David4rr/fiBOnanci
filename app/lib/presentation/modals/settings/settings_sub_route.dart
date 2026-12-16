@@ -18,7 +18,7 @@ enum SettingsSubRoute {
   exportData('Ekspor Data Transaksi', 'Simpan laporan transaksi ke file CSV atau Excel (.xls)'),
   clearTransactions('Bersihkan Riwayat Transaksi', 'Hapus seluruh mutasi & reset saldo profil aktif'),
   deleteProfile('Hapus Profil', 'Hapus atau reset akun profil aktif dari perangkat'),
-  voiceAi('AI Smart Voice', 'Atur AI lokal atau Gemini untuk input suara'),
+  voiceAi('Tanya AI', 'Atur AI lokal atau Gemini untuk Konsultasi AI'),
   aboutApp('Tentang Aplikasi', 'Informasi versi, lisensi, & status rilis'),
   billReminders('Pengingat Tagihan', 'Pilih jadwal notifikasi sebelum tagihan jatuh tempo');
 

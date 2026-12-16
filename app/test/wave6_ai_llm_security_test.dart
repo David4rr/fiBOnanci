@@ -500,7 +500,7 @@ void main() {
       expect(enSnap, contains('Total Savings Pockets: Rp 0'));
     });
 
-    testWidgets('preserves user draft on stream error and clears after success', (tester) async {
+    testWidgets('clears composer immediately on send and preserves question in chat bubble for retry on error', (tester) async {
       AtomicJsonFile.resetForTest();
       await VoiceAiSettingsStorage.save(enabled: true, mode: 'api', apiKey: 'AIzaTest');
       final state = FinanceState();
@@ -520,6 +520,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(const Key('report_ai_question_field')), 'Apa boros?');
+      await tester.pump();
       await tester.tap(find.byKey(const Key('report_ai_send_btn')));
       await tester.pumpAndSettle();
 
@@ -529,10 +530,12 @@ void main() {
           matching: find.byType(TextField),
         ),
       );
-      expect(field.controller!.text, 'Apa boros?');
+      expect(field.controller!.text, isEmpty);
+      expect(find.text('Apa boros?'), findsOneWidget);
+      expect(find.byKey(const Key('report_ai_retry_btn')), findsOneWidget);
 
       FinancialAiAdvisorProvider.testStreamOverride = (_) => Stream.value('Cukup aman.');
-      await tester.tap(find.byKey(const Key('report_ai_send_btn')));
+      await tester.tap(find.byKey(const Key('report_ai_retry_btn')));
       await tester.pumpAndSettle();
 
       expect(field.controller!.text, isEmpty);

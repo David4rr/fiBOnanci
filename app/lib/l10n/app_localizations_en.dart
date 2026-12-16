@@ -2410,11 +2410,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsRouteVoiceAiTitle => 'AI Smart Voice';
+  String get settingsRouteVoiceAiTitle => 'Ask AI';
 
   @override
   String get settingsRouteVoiceAiSub =>
-      'Choose offline Local LLM or Gemini API Key';
+      'Choose offline Local LLM or Gemini for AI Consultation';
 
   @override
   String get settingsVoiceAiActiveLocal => 'Active (Local)';
@@ -2426,7 +2426,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsVoiceAiOffline => 'Offline';
 
   @override
-  String get settingsVoiceAiEnable => 'Enable Tier-2 AI';
+  String get settingsVoiceAiEnable => 'Enable Ask AI';
 
   @override
   String get settingsVoiceAiModeLocal => 'Local LLM (Offline)';
@@ -2458,10 +2458,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Download or pick a Local LLM model file first.';
 
   @override
-  String get settingsVoiceAiSavedActive => 'AI Smart Voice Active';
+  String get settingsVoiceAiSavedActive => 'Ask AI Active';
 
   @override
-  String get settingsVoiceAiSavedOff => 'AI Smart Voice Disabled';
+  String get settingsVoiceAiSavedOff => 'Ask AI Disabled';
 
   @override
   String get settingsVoiceAiSavedLocalMsg => 'Using offline Local LLM.';
@@ -2470,12 +2470,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsVoiceAiSavedApiMsg => 'Using Gemini Flash API.';
 
   @override
-  String get settingsVoiceAiSavedOffMsg =>
-      'Only Tier-1 offline parser is used.';
+  String get settingsVoiceAiSavedOffMsg => 'Ask AI is disabled.';
 
   @override
   String get settingsVoiceAiHint =>
-      'When enabled, voice & OCR input is processed directly by Tier 2 (Local LLM / Gemini) with zero fallback. When disabled, only the Tier-1 offline parser (Fuzzy & Phonetic) is used.';
+      'Used for Ask AI in Financial Reports (and optional unknown notification assist if enabled in Notification Settings). Voice & OCR always run instantly offline (Tier 1).';
 
   @override
   String get settingsVoiceAiNoModel => 'No model installed';

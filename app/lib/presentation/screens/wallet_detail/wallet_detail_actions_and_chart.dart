@@ -111,13 +111,6 @@ class WalletDetailActionsAndChart extends StatelessWidget {
         ),
         if (hasActivity) ...[
           const SizedBox(height: 16),
-          InlineCashflowStrip(
-            income: income30d,
-            expense: expense30d,
-            showZero: true,
-            trailingLabel: l10n.localeName.startsWith('en') ? 'Last 30 days' : '30 hari terakhir',
-            padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
-          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: RepaintBoundary(
@@ -128,6 +121,12 @@ class WalletDetailActionsAndChart extends StatelessWidget {
                 lineColor: cardColor,
                 headline: 'Tren Mutasi ${wallet.name}',
                 subtitle: '30 Hari Terakhir',
+                headerMeta: InlineCashflowStrip(
+                  income: income30d,
+                  expense: expense30d,
+                  showZero: true,
+                  trailingLabel: l10n.localeName.startsWith('en') ? 'Last 30 days' : '30 hari terakhir',
+                ),
                 height: 100,
               ),
             ),
