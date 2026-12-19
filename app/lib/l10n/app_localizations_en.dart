@@ -1529,6 +1529,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catDefaultFood => 'Food & Beverage';
 
   @override
+  String get catDefaultCoffee => 'Coffee & Cafe';
+
+  @override
   String get catDefaultTransport => 'Transportation';
 
   @override
@@ -1538,13 +1541,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catDefaultBills => 'Bills & Utilities';
 
   @override
+  String get catDefaultHousing => 'Housing & Rent';
+
+  @override
+  String get catDefaultDebt => 'Debt & Installments';
+
+  @override
   String get catDefaultEntertainment => 'Entertainment & Subs';
+
+  @override
+  String get catDefaultTravel => 'Travel & Vacation';
 
   @override
   String get catDefaultHealth => 'Health';
 
   @override
+  String get catDefaultFitness => 'Fitness & Sports';
+
+  @override
+  String get catDefaultPersonalCare => 'Personal Care';
+
+  @override
   String get catDefaultEducation => 'Education & Courses';
+
+  @override
+  String get catDefaultFamily => 'Family & Kids';
+
+  @override
+  String get catDefaultCharity => 'Charity & Gifts';
+
+  @override
+  String get catDefaultPets => 'Pets';
+
+  @override
+  String get catDefaultSalary => 'Salary & Main Income';
+
+  @override
+  String get catDefaultBonus => 'Bonus & Freelance';
+
+  @override
+  String get catDefaultBusiness => 'Business & Sales';
+
+  @override
+  String get catDefaultInvestment => 'Investment & Interest';
+
+  @override
+  String get catDefaultGifts => 'Gifts & Cashback';
+
+  @override
+  String get catDefaultOtherIncome => 'Other Income';
+
+  @override
+  String get catDefaultTransfer => 'Account Transfer';
 
   @override
   String get healthStatusComfortable => 'Very Safe';
@@ -2414,7 +2462,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRouteVoiceAiSub =>
-      'Choose offline Local LLM or Gemini for AI Consultation';
+      'Configure your AI API provider (Gemini, Grok, OpenAI, etc.)';
 
   @override
   String get settingsVoiceAiActiveLocal => 'Active (Local)';
@@ -2474,7 +2522,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsVoiceAiHint =>
-      'Used for Ask AI in Financial Reports (and optional unknown notification assist if enabled in Notification Settings). Voice & OCR always run instantly offline (Tier 1).';
+      'Used for Ask AI in Financial Reports (and optional unknown notification assist if enabled in Notification Settings). API keys are stored encrypted on-device. Voice & OCR always run offline (Tier 1).';
 
   @override
   String get settingsVoiceAiNoModel => 'No model installed';
@@ -2630,7 +2678,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportAiTitle => 'AI Consultation';
 
   @override
-  String get reportAiSubLocal => 'Offline analysis via Local LLM';
+  String get reportAiSubLocal => 'Analysis via Cloud AI API';
 
   @override
   String get reportAiSubGemini => 'Analysis via Gemini Flash';
@@ -2654,4 +2702,374 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportAiErr => 'Failed to generate AI response. Please try again.';
+
+  @override
+  String reportAiAnalysisVia(String provider) {
+    return 'Analysis via $provider';
+  }
+
+  @override
+  String get reportAiNewChat => 'New chat';
+
+  @override
+  String get dashboardCashflowToday => 'Today';
+
+  @override
+  String get voiceListening => 'Listening...';
+
+  @override
+  String get voiceInputTitle => 'Voice Input';
+
+  @override
+  String get voiceNoDefault => 'No default';
+
+  @override
+  String get voiceAmountPlaceholder => 'Amount?';
+
+  @override
+  String get voicePickOrigin => 'Pick source ▾';
+
+  @override
+  String get voicePickDest => 'Pick destination ▾';
+
+  @override
+  String get voicePickCategory => 'Pick category ▾';
+
+  @override
+  String get voicePickWallet => 'Pick account ▾';
+
+  @override
+  String voiceWalletDefaultTag(String wallet) {
+    return '$wallet · default';
+  }
+
+  @override
+  String get voiceSaveBtn => 'Save';
+
+  @override
+  String get voiceRecordedTitle => 'Recorded!';
+
+  @override
+  String get catPickIconHeader => 'PICK ICON';
+
+  @override
+  String get catIconUtensils => 'Food';
+
+  @override
+  String get catIconCoffee => 'Coffee & Cafe';
+
+  @override
+  String get catIconShoppingBag => 'Shopping';
+
+  @override
+  String get catIconStorefront => 'Store & Market';
+
+  @override
+  String get catIconCar => 'Transport';
+
+  @override
+  String get catIconGas => 'Fuel';
+
+  @override
+  String get catIconReceipt => 'Bills';
+
+  @override
+  String get catIconBolt => 'Electricity';
+
+  @override
+  String get catIconWifi => 'Internet & Mobile';
+
+  @override
+  String get catIconFilm => 'Entertainment';
+
+  @override
+  String get catIconMusic => 'Music';
+
+  @override
+  String get catIconHealth => 'Health';
+
+  @override
+  String get catIconFitness => 'Fitness';
+
+  @override
+  String get catIconSpa => 'Personal Care';
+
+  @override
+  String get catIconEducation => 'Education';
+
+  @override
+  String get catIconFamily => 'Family';
+
+  @override
+  String get catIconHome => 'Housing & Rent';
+
+  @override
+  String get catIconCreditCard => 'Installments';
+
+  @override
+  String get catIconFlight => 'Travel';
+
+  @override
+  String get catIconPets => 'Pets';
+
+  @override
+  String get catIconDonation => 'Charity';
+
+  @override
+  String get catIconWork => 'Work';
+
+  @override
+  String get catIconBanknote => 'Salary & Cash';
+
+  @override
+  String get catIconBank => 'Bank & Other';
+
+  @override
+  String get catIconGift => 'Gifts';
+
+  @override
+  String get catIconBonus => 'Bonus';
+
+  @override
+  String get catIconInvestment => 'Investment';
+
+  @override
+  String get catIconOther => 'Other';
+
+  @override
+  String get settingsVoiceAiErrKeyEmpty => 'Enter your API key first.';
+
+  @override
+  String get settingsVoiceAiErrModelInvalid => 'Enter a valid model ID.';
+
+  @override
+  String get settingsVoiceAiErrEndpointInvalid =>
+      'Enter a valid public HTTPS endpoint URL.';
+
+  @override
+  String get settingsVoiceAiSaveErrTitle => 'Unable to save settings';
+
+  @override
+  String get settingsVoiceAiSaveErrMsg =>
+      'Check encrypted storage, model ID, or HTTPS URL.';
+
+  @override
+  String get settingsVoiceAiSavingAuto => 'Saving automatically...';
+
+  @override
+  String settingsVoiceAiStatusActive(String provider) {
+    return 'Active • $provider • Auto-saved';
+  }
+
+  @override
+  String get settingsVoiceAiStatusInactive => 'Inactive • Auto-saved';
+
+  @override
+  String get settingsVoiceAiProviderLabel => 'AI Provider';
+
+  @override
+  String get settingsVoiceAiProviderHint => 'Select provider';
+
+  @override
+  String settingsVoiceAiProviderApiKeyLabel(String provider) {
+    return '$provider API Key';
+  }
+
+  @override
+  String get settingsVoiceAiEndpointLabel => 'HTTPS Endpoint URL';
+
+  @override
+  String get settingsVoiceAiEndpointBad => 'Must be a valid public HTTPS URL.';
+
+  @override
+  String get settingsVoiceAiModelLabel => 'Model ID';
+
+  @override
+  String get settingsVoiceAiModelBad => 'Invalid model identifier.';
+
+  @override
+  String get splitSectionTitle => 'Split Bill / Reimbursement';
+
+  @override
+  String get splitModeEqual => 'Equal';
+
+  @override
+  String get splitModeCustom => 'Custom';
+
+  @override
+  String get splitIncludeSelf => 'Include my share';
+
+  @override
+  String get splitFriendHint => 'Friend name (e.g. Budi)';
+
+  @override
+  String get splitFillRest => 'Rest';
+
+  @override
+  String get splitPaidDirect => 'Paid direct';
+
+  @override
+  String get splitOwedToYou => 'Owed to you';
+
+  @override
+  String get splitWalletFallback => 'wallet';
+
+  @override
+  String splitPaidFromWallet(String wallet) {
+    return 'Paid from $wallet';
+  }
+
+  @override
+  String splitDiffVsBill(String diff) {
+    return 'Diff vs bill $diff';
+  }
+
+  @override
+  String get splitReset => 'Reset';
+
+  @override
+  String get splitAdjustPaid => 'Adjust paid amount (rounding / fee)';
+
+  @override
+  String splitYourShare(String amount) {
+    return 'Your share: $amount';
+  }
+
+  @override
+  String splitOwedTotal(String amount) {
+    return 'Owed: $amount';
+  }
+
+  @override
+  String splitDirectPaidTotal(String amount) {
+    return 'Paid direct by friends: $amount';
+  }
+
+  @override
+  String get splitErrInvalidBill => 'Invalid split bill total.';
+
+  @override
+  String get splitErrEmptyShares => 'Add at least one friend to split.';
+
+  @override
+  String get splitErrEmptyName => 'Friend name cannot be empty.';
+
+  @override
+  String splitErrNameTooLong(int max) {
+    return 'Friend name max $max chars.';
+  }
+
+  @override
+  String splitErrInvalidShare(String name) {
+    return 'Invalid amount for $name.';
+  }
+
+  @override
+  String splitErrExceedsTotal(String amount) {
+    return 'Exceeds total ($amount)';
+  }
+
+  @override
+  String get splitErrInvalidDebit => 'Invalid wallet payment amount.';
+
+  @override
+  String get splitErrDebitZero => 'Wallet payment is 0 — nothing to debit.';
+
+  @override
+  String splitErrDebitBelowOwed(String amount) {
+    return 'Paid $amount less than owed';
+  }
+
+  @override
+  String get splitStatusOffset => 'Offset';
+
+  @override
+  String get splitStatusPaid => 'Paid';
+
+  @override
+  String get splitStatusPaidDeleted => 'Paid (deleted)';
+
+  @override
+  String splitSummaryReturned(String amount) {
+    return 'Returned: $amount';
+  }
+
+  @override
+  String splitSummaryOffset(String amount) {
+    return 'Offset: $amount';
+  }
+
+  @override
+  String get splitTileOffset => 'Offset (no wallet change)';
+
+  @override
+  String get splitTileReimburse => 'Reimbursement';
+
+  @override
+  String get splitTileAllPaid => 'Split · All paid';
+
+  @override
+  String splitTileProgress(int settled, int total) {
+    return 'Split · $settled/$total paid';
+  }
+
+  @override
+  String get settleDepositHeader => 'DEPOSIT TO ACCOUNT';
+
+  @override
+  String get settleMarkOffsetBtn => 'Mark as Offset';
+
+  @override
+  String get settleMarkPaidBtn => 'Mark as Settled';
+
+  @override
+  String get settleCopyWa => 'Copy WA';
+
+  @override
+  String get settleReminderCopied => 'Reminder copied';
+
+  @override
+  String get settleOffsetDoneTitle => 'Marked as offset';
+
+  @override
+  String get settleOffsetDoneMsg =>
+      'Recorded as expense without changing wallet balance.';
+
+  @override
+  String get settlePaidDoneTitle => 'Marked as settled';
+
+  @override
+  String get settlePaidDoneMsg => 'Wallet credited without inflating income.';
+
+  @override
+  String get settleDeleteTitle => 'Delete receivable?';
+
+  @override
+  String settleDeleteContent(String name) {
+    return 'Removes $name\'s share from the split tracker.';
+  }
+
+  @override
+  String get txEditInvalidWalletTitle => 'Invalid Account';
+
+  @override
+  String get txEditInvalidWalletMsg =>
+      'Source and destination accounts cannot be the same!';
+
+  @override
+  String get txEditSplitActiveTitle => 'Split Bill Active';
+
+  @override
+  String get txEditSplitActiveMsg =>
+      'Remove friend shares before changing transaction type.';
+
+  @override
+  String get txEditBelowSettledMsg =>
+      'Amount is less than the already settled shares.';
+
+  @override
+  String get txUpdatedTitle => 'Transaction Updated';
+
+  @override
+  String get txUpdatedMsg => 'Transaction & wallet balance updated!';
 }

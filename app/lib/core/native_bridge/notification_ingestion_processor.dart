@@ -51,11 +51,7 @@ class NotificationIngestionProcessor {
       return;
     }
 
-    final resolvedCat = SmartCategoryMatcher.matchCategory(
-          categories: categories, type: parsed.type, text: text, title: title, counterparty: parsed.counterparty,
-        ) ??
-        categories.where((c) => c.type == parsed.type).firstOrNull;
-    if (resolvedCat == null) return;
+    if (!categories.any((c) => c.type == parsed.type)) return;
 
     final targetWallet = await NotificationWalletResolver.resolve(
       db: db, pkg: pkg, title: title, text: text, txType: parsed.type,
@@ -66,6 +62,18 @@ class NotificationIngestionProcessor {
       );
       return;
     }
+
+    final recentTxs = await db.getTransactionsPage(profileId: targetWallet.profileId, limit: 200);
+    final resolvedCat = SmartCategoryMatcher.matchCategory(
+          categories: categories,
+          type: parsed.type,
+          text: text,
+          title: title,
+          counterparty: parsed.counterparty,
+          recentTransactions: recentTxs,
+        ) ??
+        categories.where((c) => c.type == parsed.type).firstOrNull;
+    if (resolvedCat == null) return;
 
     final isDup = await NotificationDeduplicator.isDuplicate(
       db: db, walletId: targetWallet.id, type: parsed.type, amount: parsed.amount,

@@ -58,45 +58,34 @@ class _DashboardHistorySectionState extends State<DashboardHistorySection> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.searchQuery.isNotEmpty
-                          ? l10n.dashboardSearchResults(widget.filteredTransactions.length)
-                          : l10n.dashboardHistoryTitle,
-                      style: AppTypography.sectionTitle,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => AllTransactionsModal.show(context, allTransactions: widget.allTransactions, wallets: widget.wallets),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      child: Text(
-                        l10n.dashboardViewAll,
-                        style: AppTypography.cardMetricLabel.copyWith(
-                          color: AppColors.textAccent,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (!totals.isEmpty)
-                InlineCashflowStrip(
-                  income: totals.income,
-                  expense: totals.expense,
-                  padding: const EdgeInsets.only(top: 2),
+              Expanded(
+                child: Text(
+                  widget.searchQuery.isNotEmpty
+                      ? l10n.dashboardSearchResults(widget.filteredTransactions.length)
+                      : l10n.dashboardHistoryTitle,
+                  style: AppTypography.sectionTitle,
+                  overflow: TextOverflow.ellipsis,
                 ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => AllTransactionsModal.show(context, allTransactions: widget.allTransactions, wallets: widget.wallets),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Text(
+                    l10n.dashboardViewAll,
+                    style: AppTypography.cardMetricLabel.copyWith(
+                      color: AppColors.textAccent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -128,11 +117,18 @@ class _DashboardHistorySectionState extends State<DashboardHistorySection> {
                     pockets: widget.pockets,
                     expandedTxId: _expandedTxId,
                     onToggleExpand: (id) => setState(() => _expandedTxId = id),
-                    bottomPadding: 30.0,
+                    bottomPadding: 14.0,
                     enableInternalScroll: true,
                   ),
           ),
         ),
+        if (!totals.isEmpty)
+          InlineCashflowStrip(
+            income: totals.income,
+            expense: totals.expense,
+            trailingLabel: widget.isFiltering ? null : l10n.dashboardCashflowToday,
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+          ),
       ],
     );
   }

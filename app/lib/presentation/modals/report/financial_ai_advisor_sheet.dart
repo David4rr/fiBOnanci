@@ -106,7 +106,6 @@ class _FinancialAiAdvisorSheetState extends State<FinancialAiAdvisorSheet> {
       categories: widget.state.categories, receivables: widget.state.receivables,
       referenceDate: DateTime.now(), formatAmount: AppCurrency.of(context).format, localeCode: localeCode,
     );
-    final rules = FinancialAiAdvisorService.buildRulesOnly(localeCode: localeCode);
     final systemInstruction = FinancialAiAdvisorService.buildSystemInstruction(snapshot: snapshot, localeCode: localeCode);
 
     final reqId = ++_requestId;
@@ -120,9 +119,7 @@ class _FinancialAiAdvisorSheetState extends State<FinancialAiAdvisorSheet> {
     });
     _scrollToBottom(force: true);
 
-    _sub = FinancialAiAdvisorProvider.askStream(
-      userPayload, systemInstruction: systemInstruction, localRules: rules, contextSnapshot: snapshot, localeCode: localeCode,
-    ).listen(
+    _sub = FinancialAiAdvisorProvider.askStream(userPayload, systemInstruction: systemInstruction).listen(
       (chunk) { if (!mounted || reqId != _requestId) return; setState(() => _updateMessage(msgId, (m) => m.copyWith(answer: m.answer + chunk))); _scrollToBottom(); },
       onError: (Object e, StackTrace st) {
         dev.log('Advisor stream failed: ${e.runtimeType}', name: 'fibonanci.ui.advisor', error: e, stackTrace: st);
@@ -145,7 +142,7 @@ class _FinancialAiAdvisorSheetState extends State<FinancialAiAdvisorSheet> {
   Widget _buildContent(BuildContext context, ScrollController scrollCtrl, {required bool handleBottomInset}) {
     final l10n = AppL10n.of(context);
     final isEn = l10n.localeName.startsWith('en');
-    final isLocal = VoiceAiSettingsStorage.mode == 'local';
+    final providerName = VoiceAiSettingsStorage.activePreset.displayName;
     final quickPrompts = [l10n.reportAiQuickEval, l10n.reportAiQuickLeak, l10n.reportAiQuickBills];
     final bottomInset = handleBottomInset ? MediaQuery.of(context).viewInsets.bottom : 0.0;
 
@@ -160,7 +157,7 @@ class _FinancialAiAdvisorSheetState extends State<FinancialAiAdvisorSheet> {
         children: [
           if (!widget.isInlineSubPage) ...[
             FinancialAiHeaderBar(
-              title: l10n.reportAiTitle, subtitle: isLocal ? l10n.reportAiSubLocal : l10n.reportAiSubGemini,
+              title: l10n.reportAiTitle, subtitle: l10n.reportAiAnalysisVia(providerName),
               isEn: isEn, canReset: _messages.isNotEmpty, onReset: _resetChat, onClose: widget.onClose ?? () => Navigator.of(context).pop(),
               onDragStart: widget.isExpandableSheet ? (d) => _sheetKey.currentState?.handleHeaderDragStart(d) : null,
               onDragUpdate: widget.isExpandableSheet ? (d) => _sheetKey.currentState?.handleHeaderDragUpdate(d) : null,
@@ -174,7 +171,7 @@ class _FinancialAiAdvisorSheetState extends State<FinancialAiAdvisorSheet> {
             const SizedBox(height: 8),
             Row(children: [
               Expanded(child: FinancialAiQuickChipBar(quickPrompts: quickPrompts, disabled: _generating, onSelectPromptIndex: (i) => _askQuick(i, quickPrompts))),
-              if (widget.isInlineSubPage) IconButton(key: const Key('report_ai_reset_btn'), tooltip: isEn ? 'New chat' : 'Obrolan baru', constraints: const BoxConstraints(minWidth: 38, minHeight: 38), onPressed: _resetChat, icon: Icon(Icons.refresh_rounded, size: 19, color: AppColors.textMuted)),
+              if (widget.isInlineSubPage) IconButton(key: const Key('report_ai_reset_btn'), tooltip: l10n.reportAiNewChat, constraints: const BoxConstraints(minWidth: 38, minHeight: 38), onPressed: _resetChat, icon: Icon(Icons.refresh_rounded, size: 19, color: AppColors.textMuted)),
             ]),
           ],
           const SizedBox(height: 10),

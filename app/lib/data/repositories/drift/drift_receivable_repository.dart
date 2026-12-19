@@ -7,6 +7,9 @@ mixin DriftReceivableRepository on DriftRepoBase {
   Future<List<ReceivableEntry>> getReceivables({String? profileId}) =>
       db.getActiveReceivables(profileId: profileId);
 
+  Future<List<TransactionEntry>> getTransactionsByIds(Iterable<String> ids, {String? profileId}) =>
+      db.getTransactionsByIds(ids, profileId: profileId);
+
   Future<String> addSplitTransaction({
     required String walletId,
     required String categoryId,

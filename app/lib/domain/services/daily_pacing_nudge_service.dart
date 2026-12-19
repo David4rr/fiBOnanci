@@ -9,11 +9,12 @@ class DailyPacingNudgeService {
   static String getCompactSubtitle({
     required SafeToSpendMetrics metrics,
     required double todayExpense,
+    double? dailyLimitOverride,
     DateTime? referenceDate,
     int streak = 0,
     String localeCode = 'id',
   }) {
-    final dailyQuota = metrics.safeToSpendDaily;
+    final dailyQuota = dailyLimitOverride ?? metrics.safeToSpendDaily;
     final isDeficit = metrics.healthStatus == FinancialHealthStatus.deficit || dailyQuota <= 0;
 
     return MultiVectorInsightEngine.generateCompact(
@@ -30,11 +31,12 @@ class DailyPacingNudgeService {
   static String getDetailedNudge({
     required SafeToSpendMetrics metrics,
     required double todayExpense,
+    double? dailyLimitOverride,
     DateTime? referenceDate,
     int streak = 0,
     String localeCode = 'id',
   }) {
-    final dailyQuota = metrics.safeToSpendDaily;
+    final dailyQuota = dailyLimitOverride ?? metrics.safeToSpendDaily;
     final isDeficit = metrics.healthStatus == FinancialHealthStatus.deficit || dailyQuota <= 0;
 
     return MultiVectorInsightEngine.generate(

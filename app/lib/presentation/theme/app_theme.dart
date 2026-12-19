@@ -16,6 +16,19 @@ final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier<ThemeMode>(
   parseAppThemeMode(ProfilePreferencesStorage.getThemeMode()),
 );
 
+final ValueNotifier<bool> blurEffectsEnabledNotifier = ValueNotifier<bool>(
+  ProfilePreferencesStorage.getBlurEffectsEnabled(),
+);
+
+void setBlurEffectsEnabled(bool enabled) {
+  blurEffectsEnabledNotifier.value = enabled;
+  unawaited(
+    ProfilePreferencesStorage.setBlurEffectsEnabled(enabled).catchError((Object e, StackTrace st) {
+      dev.log('setBlurEffectsEnabled persistence failed: ${e.runtimeType}', name: 'fibonanci.theme', error: e, stackTrace: st);
+    }),
+  );
+}
+
 typedef ThemeSwitchHandler = Future<void> Function(ThemeMode mode, {Offset? origin});
 ThemeSwitchHandler? _revealHandler;
 

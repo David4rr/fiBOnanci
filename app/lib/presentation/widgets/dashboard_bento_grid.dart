@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../data/database/app_database.dart';
 import '../../domain/services/cashflow_calendar_service.dart';
+import '../../domain/services/daily_pace_calculator.dart';
 import '../../domain/services/daily_pacing_nudge_service.dart';
 import '../../domain/services/safe_to_spend_service.dart';
 import '../../core/l10n/locale_notifier.dart';
@@ -24,6 +25,7 @@ class DashboardBentoGrid extends StatelessWidget {
   final VoidCallback onNavigateToSubscriptions;
   final bool isBalanceHidden;
   final double todayExpense;
+  final double? todayOperationalDebit;
   final int streak;
   final DateTime? referenceDate;
   final DateTime? trackingStartDate;
@@ -39,6 +41,7 @@ class DashboardBentoGrid extends StatelessWidget {
     required this.onNavigateToSubscriptions,
     this.isBalanceHidden = false,
     this.todayExpense = 0.0,
+    this.todayOperationalDebit,
     this.streak = 0,
     this.referenceDate,
     this.trackingStartDate,
@@ -69,10 +72,11 @@ class DashboardBentoGrid extends StatelessWidget {
     );
   }
 
-  String _dailyPaceSubtitle(BuildContext context) {
+  String _dailyPaceSubtitle(BuildContext context, DailyPaceSnapshot pace) {
     return DailyPacingNudgeService.getCompactSubtitle(
       metrics: metrics,
-      todayExpense: todayExpense,
+      todayExpense: pace.todayExpense,
+      dailyLimitOverride: pace.dailyLimit,
       referenceDate: referenceDate,
       streak: _resolveStreak(),
       localeCode: AppL10n.of(context).localeName,
@@ -82,6 +86,11 @@ class DashboardBentoGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
+    final pace = DailyPaceCalculator.calculate(
+      metrics: metrics,
+      todayExpense: todayExpense,
+      todayOperationalDebit: todayOperationalDebit,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
       child: Column(
@@ -144,16 +153,17 @@ class DashboardBentoGrid extends StatelessWidget {
                 child: BentoFolderCard(
                   backgroundColor: AppColors.neoCyan,
                   iconData: Icons.pie_chart_outline,
-                  title: _fmt(metrics.safeToSpendDaily),
-                  titleWidget: _countingMetric(metrics.safeToSpendDaily),
+                  title: _fmt(pace.displayAmount),
+                  titleWidget: _countingMetric(pace.displayAmount),
                   isBalanceHidden: isBalanceHidden,
-                  subtitle: _dailyPaceSubtitle(context),
+                  subtitle: _dailyPaceSubtitle(context, pace),
                   subtitleMaxLines: 2,
                   trailingIcon: const Icon(Icons.info_outline, color: AppColors.textDarkSecondary, size: 13),
                   onTap: () => DailyPaceModal.show(
                     context,
                     metrics,
-                    todayExpense: todayExpense,
+                    todayExpense: pace.todayExpense,
+                    todayOperationalDebit: todayOperationalDebit,
                     referenceDate: referenceDate,
                     streak: _resolveStreak(),
                   ),

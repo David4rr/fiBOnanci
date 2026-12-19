@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../bloc/finance/finance_bloc.dart';
 import '../../bloc/finance/finance_event.dart';
 import '../../core/formatters/app_currency.dart';
+import '../../core/l10n/locale_notifier.dart';
 import 'common/common_widgets.dart';
 import 'smart_input_fallback_sheet.dart';
 import 'transaction_modal.dart';
@@ -15,6 +16,7 @@ Future<void> runQuickVoiceCapture(BuildContext hostCtx) async {
     profileId: state.profile.id,
     wallets: state.wallets,
     categories: state.categories,
+    recentTransactions: state.transactions,
   );
   if (!hostCtx.mounted || result == null) return;
   final d = result.draft;
@@ -38,5 +40,5 @@ Future<void> runQuickVoiceCapture(BuildContext hostCtx) async {
       ? null
       : state.wallets.where((w) => w.id == d.destinationWalletId).map((w) => w.name).firstOrNull;
   final target = destName != null ? '$walletName → $destName' : walletName;
-  AppSnackBar.showSuccess(hostCtx, 'Tercatat!', message: '${AppCurrency.of(hostCtx).format(d.amount!)} · $target');
+  AppSnackBar.showSuccess(hostCtx, AppL10n.of(hostCtx).voiceRecordedTitle, message: '${AppCurrency.of(hostCtx).format(d.amount!)} · $target');
 }

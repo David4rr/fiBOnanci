@@ -1,5 +1,25 @@
 # Changelog fiBOnanci
 
+## v1.1.2 (2026-12-19)
+
+Pembaruan akurasi **Split Bill**, **Daily Pace** yang turun langsung mengikuti pengeluaran hari ini, **Tanya AI** khusus cloud API multi-provider (tanpa LLM lokal), pembelajaran kategori offline untuk input **Voice/OCR** beserta **23 kategori default**, **Efek Blur** status bar transparan, dan penyelarasan penuh lokalisasi ID/EN.
+
+### Fitur Baru
+- **Tanya AI Multi-Provider Cloud API** — Model LLM lokal (MediaPipe `.task`/`.bin`, `LocalLlmHelper.kt`) dihapus sepenuhnya agar ukuran aplikasi lebih ringan dan jawaban jauh lebih akurat. Kini mendukung **Google Gemini**, **Grok (xAI)**, **OpenAI**, **OpenRouter**, **Groq**, **DeepSeek**, dan endpoint **Custom HTTPS OpenAI-compatible** dengan ID model fleksibel, penyimpanan API key terenkripsi Keystore, dan migrasi pengaturan lama otomatis.
+- **Pembelajaran Kategori Offline (Voice/OCR)** — Input suara dan struk belajar otomatis dari catatan transaksi sebelumnya sehingga kategori buatan sendiri langsung dikenali pada pencatatan berikutnya (100% offline, tanpa cloud AI). Dilengkapi pencocokan batas kata Unicode agar tidak salah cocok (mis. `kursus` tidak cocok ke `rs`, `kostum` ke `kos`, atau `botol` ke `tol`), dan input tak dikenal menampilkan *Pilih kategori* alih-alih diam-diam masuk ke *Makanan & Minuman*.
+- **23 Kategori Default Dunia Nyata** — Daftar kategori awal diperluas dari 11 menjadi 23 (16 pengeluaran + 6 pemasukan + 1 transfer) dengan tambahan *Kopi & Kafe*, *Rumah & Kos*, *Cicilan & Utang*, *Travel & Liburan*, *Olahraga & Kebugaran*, *Perawatan & Kecantikan*, *Keluarga & Anak*, *Donasi & Sosial*, *Hewan Peliharaan*, *Usaha & Penjualan*, *Hadiah & Cashback*, dan *Pendapatan Lainnya*. Upgrade pengguna lama bersifat idempoten (`insertOrIgnore`) tanpa menimpa nama yang diubah atau memunculkan kembali kategori yang sudah dihapus.
+- **Efek Blur Status Bar Progresif** — Tampilan edge-to-edge dengan status bar transparan dan opsi **Efek Blur** di Pengaturan.
+
+### Perbaikan
+- **Akurasi Saldo & Pelacakan Split Bill** — Memisahkan total tagihan dari nominal riil yang keluar dari rekening (`actualWalletDebit`) dengan toggle **Bayar langsung** per teman dan koreksi nominal bayar saat ada pembulatan/selisih. Pelunasan **Impas / Dibayarin** tidak lagi dihitung sebagai arus keluar pada Detail Rekening, riwayat induk menampilkan badge `Split · X/Y lunas`, detail transaksi menampilkan rekening tujuan pelunasan (termasuk di luar jendela 120 hari), dan form pelunasan default ke rekening asal transaksi.
+- **Daily Pace Turun Real-Time** — Nominal kartu *Daily Pace* di Dashboard dan modalnya langsung berkurang mengikuti pengeluaran hari ini tanpa double-counting dari saldo awal hari.
+
+### Peningkatan
+- **Posisi Ringkasan Masuk/Keluar di Homepage** — Strip ringkasan harian dipindahkan ke bagian bawah tumpukan kartu riwayat transaksi di Dashboard agar tampilan lebih lega.
+- **Lokalisasi Penuh ID/EN** — Seluruh teks fitur baru (Voice 1-tap, pemilih ikon kategori, pengaturan & header Tanya AI, Split Bill, Detail Rekening, dan strip homepage) dipindahkan ke `app_id.arb` / `app_en.arb`, termasuk pemformatan tanggal adaptif (`id_ID` / `en_US`) serta nama kategori kustom/ubah-nama yang tetap dipertahankan apa adanya.
+
+---
+
 ## v1.1.1 (2026-12-16)
 
 Pembaruan UX harian untuk Tanya AI, input Voice/OCR instan, tata letak ringkasan masuk/keluar yang lebih rapi, dan kartu Piutang Belum Lunas yang ringkas.

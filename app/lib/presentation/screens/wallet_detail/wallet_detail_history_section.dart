@@ -17,6 +17,7 @@ enum WalletTxFilter { all, income, expense, transfer }
 class WalletDetailHistorySection extends StatelessWidget {
   final WalletEntry wallet;
   final List<TransactionEntry> filteredTx;
+  final List<ReceivableEntry> receivables;
   final TextEditingController searchController;
   final String searchQuery;
   final WalletTxFilter selectedFilter;
@@ -30,6 +31,7 @@ class WalletDetailHistorySection extends StatelessWidget {
     super.key,
     required this.wallet,
     required this.filteredTx,
+    this.receivables = const [],
     required this.searchController,
     required this.searchQuery,
     required this.selectedFilter,
@@ -144,12 +146,14 @@ class WalletDetailHistorySection extends StatelessWidget {
             delegate: SliverChildBuilderDelegate(
               (context, index) {
                 final tx = filteredTx[index];
+                final linked = receivables.where((r) => !r.isDeleted && r.transactionId == tx.id).toList();
                 return WalletDetailTransactionTile(
                   key: ValueKey(tx.id),
                   tx: tx,
                   walletId: wallet.id,
                   currencyFormatter: currencyFormatter,
                   onEditTransaction: onEditTransaction,
+                  linkedReceivables: linked,
                 );
               },
               childCount: filteredTx.length,

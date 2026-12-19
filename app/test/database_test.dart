@@ -18,7 +18,7 @@ void main() {
 
   test('Database seeds initial categories and default wallets on creation', () async {
     final categories = await db.select(db.categories).get();
-    expect(categories.length, 11);
+    expect(categories.length, 23);
     expect(categories.any((c) => c.name == 'Makanan & Minuman'), isTrue);
     expect(categories.any((c) => c.name == 'Gaji & Pendapatan Pokok'), isTrue);
 

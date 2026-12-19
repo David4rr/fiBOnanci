@@ -6,12 +6,15 @@ import '../../core/formatters/app_currency.dart';
 import '../../core/l10n/locale_notifier.dart';
 import '../../domain/services/split_bill_service.dart';
 import '../theme/app_colors.dart';
+import 'transaction_split_checkout_bar.dart';
 import 'transaction_split_rows.dart';
 
-export 'transaction_split_rows.dart' show extractRecentDebtorNames, resolveEffectiveSplitShares;
+export 'transaction_split_rows.dart' show extractRecentDebtorNames, localizedSplitCheckoutError, resolveEffectiveSplitShares;
 
 class TransactionSplitSection extends StatefulWidget {
-  final bool enabled, isEqualSplit, includeSelf;
+  final bool enabled, isEqualSplit, includeSelf, allowDebitOverride;
+  final String? walletName;
+  final double? actualDebitOverride;
   final TextEditingController amountController;
   final List<SplitShareDraft> debtors;
   final List<String> recentDebtors;
@@ -20,24 +23,18 @@ class TransactionSplitSection extends StatefulWidget {
   final ValueChanged<bool> onToggleEnabled, onModeChanged, onIncludeSelfChanged;
   final ValueChanged<String> onAddDebtor;
   final ValueChanged<int> onRemoveDebtor;
+  final ValueChanged<int>? onTogglePaidDirect;
+  final ValueChanged<double?>? onActualDebitOverrideChanged;
   final void Function(int index, double amount) onCustomAmountChanged;
 
   const TransactionSplitSection({
-    super.key,
-    required this.enabled,
-    required this.isEqualSplit,
-    required this.includeSelf,
-    required this.amountController,
-    required this.debtors,
-    this.recentDebtors = const [],
-    this.alreadySettledTotal = 0.0,
-    this.settledHeaderRows = const [],
-    required this.onToggleEnabled,
-    required this.onModeChanged,
-    required this.onIncludeSelfChanged,
-    required this.onAddDebtor,
-    required this.onRemoveDebtor,
-    required this.onCustomAmountChanged,
+    super.key, required this.enabled, required this.isEqualSplit, required this.includeSelf,
+    this.allowDebitOverride = false, this.walletName, this.actualDebitOverride,
+    required this.amountController, required this.debtors, this.recentDebtors = const [],
+    this.alreadySettledTotal = 0.0, this.settledHeaderRows = const [],
+    required this.onToggleEnabled, required this.onModeChanged, required this.onIncludeSelfChanged,
+    required this.onAddDebtor, required this.onRemoveDebtor, this.onTogglePaidDirect,
+    this.onActualDebitOverrideChanged, required this.onCustomAmountChanged,
   });
 
   @override
@@ -68,7 +65,7 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
 
   @override
   Widget build(BuildContext context) {
-    final isEn = AppL10n.of(context).localeName.startsWith('en');
+    final l10n = AppL10n.of(context);
     final fmt = AppCurrency.of(context);
     final suggestions = extractRecentDebtorNames(widget.recentDebtors, exclude: widget.debtors.map((d) => d.debtorName));
 
@@ -81,7 +78,8 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
           child: Row(children: [
             Icon(Icons.group_outlined, size: 18, color: widget.enabled ? AppColors.textAccent : AppColors.textMuted),
             const SizedBox(width: 8),
-            Expanded(child: Text(isEn ? 'Split Bill / Reimbursement' : 'Split Bill / Talangan', style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w600, color: widget.enabled ? AppColors.textWhite : AppColors.textMuted))),
+            Expanded(child: Text(l10n.splitSectionTitle,
+                style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w600, color: widget.enabled ? AppColors.textWhite : AppColors.textMuted))),
             if (widget.debtors.isNotEmpty && !widget.enabled)
               Padding(padding: const EdgeInsets.only(right: 6), child: Text('${widget.debtors.length}', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textAccent))),
             Icon(widget.enabled ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 22, color: AppColors.textMuted),
@@ -96,9 +94,8 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
             final fullTotal = AppCurrency.parseInputOf(ctx, widget.amountController.text);
             final avail = (fullTotal - widget.alreadySettledTotal).clamp(0.0, double.infinity);
             final resolved = resolveEffectiveSplitShares(totalAmount: avail, debtors: widget.debtors, isEqualSplit: widget.isEqualSplit, includeSelf: widget.includeSelf);
-            final owed = resolved.fold<double>(0.0, (s, d) => s + d.amount);
-            final overflow = fullTotal > 0 && owed + widget.alreadySettledTotal > fullTotal + 0.01;
-            final myShare = (fullTotal - widget.alreadySettledTotal - owed).clamp(0.0, double.infinity);
+            final enteredTotal = resolved.fold<double>(0.0, (s, d) => s + d.amount);
+            final summary = SplitCheckoutCalculator.evaluate(billTotal: avail, shares: resolved, actualWalletDebitOverride: widget.actualDebitOverride);
             final splitCount = widget.debtors.length + (widget.includeSelf ? 1 : 0);
 
             return Container(
@@ -106,7 +103,7 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
               decoration: BoxDecoration(color: AppColors.surfaceSubtle, borderRadius: BorderRadius.circular(16)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 ...widget.settledHeaderRows,
-                SplitModeBar(isEn: isEn, isEqualSplit: widget.isEqualSplit, onModeChanged: widget.onModeChanged),
+                SplitModeBar(isEqualSplit: widget.isEqualSplit, onModeChanged: widget.onModeChanged),
                 if (widget.isEqualSplit)
                   GestureDetector(
                     key: const Key('tx_split_include_self'), behavior: HitTestBehavior.opaque,
@@ -116,10 +113,8 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
                       child: Row(children: [
                         Icon(widget.includeSelf ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 18, color: widget.includeSelf ? AppColors.textAccent : AppColors.textMuted),
                         const SizedBox(width: 8),
-                        Text(
-                          isEn ? 'Include my share${splitCount > 0 ? ' (÷$splitCount)' : ''}' : 'Termasuk porsi saya${splitCount > 0 ? ' (÷$splitCount)' : ''}',
-                          style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.textMuted),
-                        ),
+                        Text('${l10n.splitIncludeSelf}${splitCount > 0 ? ' (÷$splitCount)' : ''}',
+                            style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.textMuted)),
                       ]),
                     ),
                   ),
@@ -132,7 +127,7 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
                       onSubmitted: (_) => _submitName(),
                       style: GoogleFonts.plusJakartaSans(fontSize: 13.5, color: AppColors.textWhite),
                       decoration: InputDecoration(
-                        hintText: isEn ? 'Friend name (e.g. Budi)' : 'Nama teman (mis. Budi)',
+                        hintText: l10n.splitFriendHint,
                         hintStyle: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.textMuted),
                         isDense: true, filled: true, fillColor: AppColors.canvasBg,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -171,13 +166,19 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
                 for (var i = 0; i < resolved.length; i++)
                   SplitDebtorRow(
                     key: ValueKey('split_row_${i}_${resolved[i].debtorName}'),
-                    index: i, share: resolved[i], isEqualSplit: widget.isEqualSplit, isEn: isEn,
-                    remainingForRow: (avail - owed + resolved[i].amount).clamp(0.0, double.infinity),
+                    index: i, share: resolved[i], isEqualSplit: widget.isEqualSplit,
+                    remainingForRow: (avail - enteredTotal + resolved[i].amount).clamp(0.0, double.infinity),
                     formatter: fmt, onCustomAmountChanged: (v) => widget.onCustomAmountChanged(i, v),
                     onRemove: () => widget.onRemoveDebtor(i),
+                    onTogglePaidDirect: widget.onTogglePaidDirect == null ? null : () => widget.onTogglePaidDirect!(i),
                   ),
                 if (resolved.isNotEmpty || widget.alreadySettledTotal > 0)
-                  SplitSummaryFooter(isEn: isEn, overflow: overflow, myShare: myShare, owed: owed + widget.alreadySettledTotal, formatter: fmt),
+                  SplitCheckoutSummaryBar(
+                    allowDebitOverride: widget.allowDebitOverride, walletName: widget.walletName,
+                    summary: summary, actualDebitOverride: widget.actualDebitOverride,
+                    alreadySettledTotal: widget.alreadySettledTotal, formatter: fmt,
+                    onActualDebitOverrideChanged: widget.onActualDebitOverrideChanged,
+                  ),
               ]),
             );
           },

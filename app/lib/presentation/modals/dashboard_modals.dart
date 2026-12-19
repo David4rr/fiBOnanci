@@ -3,6 +3,7 @@ export 'profile_modal.dart';
 import 'package:flutter/material.dart';
 import '../../core/formatters/app_currency.dart';
 import '../../core/l10n/locale_notifier.dart';
+import '../../domain/services/daily_pace_calculator.dart';
 import '../../domain/services/daily_pacing_nudge_service.dart';
 import '../../domain/services/safe_to_spend_service.dart';
 import '../widgets/common/common_widgets.dart';
@@ -30,6 +31,7 @@ class DailyPaceModal {
     BuildContext context,
     SafeToSpendMetrics metrics, {
     double todayExpense = 0.0,
+    double? todayOperationalDebit,
     DateTime? referenceDate,
     int streak = 0,
   }) {
@@ -40,8 +42,13 @@ class DailyPaceModal {
       backgroundColor: AppColors.canvasCardSurface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (ctx) {
-        final remaining = metrics.safeToSpendDaily - todayExpense;
-        final hasNoExpense = todayExpense <= 0;
+        final pace = DailyPaceCalculator.calculate(
+          metrics: metrics,
+          todayExpense: todayExpense,
+          todayOperationalDebit: todayOperationalDebit,
+        );
+        final remaining = pace.remainingQuota;
+        final hasNoExpense = pace.todayExpense <= 0;
         final isUnderBudget = remaining >= 0;
 
         return SingleChildScrollView(
@@ -83,7 +90,8 @@ class DailyPaceModal {
                       child: Text(
                         DailyPacingNudgeService.getDetailedNudge(
                           metrics: metrics,
-                          todayExpense: todayExpense,
+                          todayExpense: pace.todayExpense,
+                          dailyLimitOverride: pace.dailyLimit,
                           referenceDate: referenceDate,
                           streak: streak,
                           localeCode: AppL10n.of(ctx).localeName,
@@ -105,14 +113,14 @@ class DailyPaceModal {
                   children: [
                     buildCalcRow(AppL10n.of(ctx).dailyPaceRemainingDays, AppL10n.of(ctx).dailyPaceDaysCount(metrics.daysRemainingInMonth), AppColors.textWhite),
                     const SizedBox(height: 6),
-                    buildCalcRow(AppL10n.of(ctx).dailyPaceSafeLimit, currencyFormatter.format(metrics.safeToSpendDaily), AppColors.neoCyan, isBold: true),
+                    buildCalcRow(AppL10n.of(ctx).dailyPaceSafeLimit, currencyFormatter.format(pace.dailyLimit), AppColors.neoCyan, isBold: true),
                     const SizedBox(height: 6),
                     buildCalcRow(
                       AppL10n.of(ctx).dailyPaceTodayExpense,
-                      currencyFormatter.format(todayExpense),
+                      currencyFormatter.format(pace.todayExpense),
                       hasNoExpense ? AppColors.textMuted : (isUnderBudget ? AppColors.textIncome : AppColors.neoCoral),
                     ),
-                    if (todayExpense > 0) ...[
+                    if (pace.todayExpense > 0) ...[
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         child: Container(height: 0.6, color: AppColors.dividerSubtle),

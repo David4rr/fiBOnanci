@@ -1531,6 +1531,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get catDefaultFood => 'Makanan & Minuman';
 
   @override
+  String get catDefaultCoffee => 'Kopi & Kafe';
+
+  @override
   String get catDefaultTransport => 'Transportasi';
 
   @override
@@ -1540,13 +1543,58 @@ class AppLocalizationsId extends AppLocalizations {
   String get catDefaultBills => 'Tagihan & Utilitas';
 
   @override
+  String get catDefaultHousing => 'Rumah & Kos';
+
+  @override
+  String get catDefaultDebt => 'Cicilan & Utang';
+
+  @override
   String get catDefaultEntertainment => 'Hiburan & Langganan';
+
+  @override
+  String get catDefaultTravel => 'Travel & Liburan';
 
   @override
   String get catDefaultHealth => 'Kesehatan';
 
   @override
+  String get catDefaultFitness => 'Olahraga & Kebugaran';
+
+  @override
+  String get catDefaultPersonalCare => 'Perawatan & Kecantikan';
+
+  @override
   String get catDefaultEducation => 'Pendidikan & Kursus';
+
+  @override
+  String get catDefaultFamily => 'Keluarga & Anak';
+
+  @override
+  String get catDefaultCharity => 'Donasi & Sosial';
+
+  @override
+  String get catDefaultPets => 'Hewan Peliharaan';
+
+  @override
+  String get catDefaultSalary => 'Gaji & Pendapatan Pokok';
+
+  @override
+  String get catDefaultBonus => 'Bonus & Freelance';
+
+  @override
+  String get catDefaultBusiness => 'Usaha & Penjualan';
+
+  @override
+  String get catDefaultInvestment => 'Investasi & Bunga';
+
+  @override
+  String get catDefaultGifts => 'Hadiah & Cashback';
+
+  @override
+  String get catDefaultOtherIncome => 'Pendapatan Lainnya';
+
+  @override
+  String get catDefaultTransfer => 'Transfer Antar Rekening';
 
   @override
   String get healthStatusComfortable => 'Sangat Aman';
@@ -2416,7 +2464,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsRouteVoiceAiSub =>
-      'Atur Local LLM offline atau Gemini untuk Konsultasi AI';
+      'Atur penyedia API AI (Gemini, Grok, OpenAI, dll.)';
 
   @override
   String get settingsVoiceAiActiveLocal => 'Aktif (Local)';
@@ -2476,7 +2524,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsVoiceAiHint =>
-      'Digunakan untuk fitur Tanya AI di Laporan Keuangan (dan bantuan opsional format notifikasi tak dikenal jika diaktifkan di Pengaturan Notifikasi). Input suara & OCR selalu berjalan instan secara offline (Tier 1).';
+      'Digunakan untuk Tanya AI di Laporan Keuangan (dan bantuan opsional format notifikasi tak dikenal jika diaktifkan di Pengaturan Notifikasi). API key disimpan terenkripsi di perangkat. Input suara & OCR tetap berjalan offline (Tier 1).';
 
   @override
   String get settingsVoiceAiNoModel => 'Belum ada model terpasang';
@@ -2632,7 +2680,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get reportAiTitle => 'Konsultasi AI';
 
   @override
-  String get reportAiSubLocal => 'Analisis offline via Local LLM';
+  String get reportAiSubLocal => 'Analisis via API AI Cloud';
 
   @override
   String get reportAiSubGemini => 'Analisis via Gemini Flash';
@@ -2655,4 +2703,379 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get reportAiErr => 'Gagal memproses jawaban AI. Coba lagi.';
+
+  @override
+  String reportAiAnalysisVia(String provider) {
+    return 'Analisis via $provider';
+  }
+
+  @override
+  String get reportAiNewChat => 'Obrolan baru';
+
+  @override
+  String get dashboardCashflowToday => 'Hari ini';
+
+  @override
+  String get voiceListening => 'Mendengarkan...';
+
+  @override
+  String get voiceInputTitle => 'Input Suara';
+
+  @override
+  String get voiceNoDefault => 'Tanpa default';
+
+  @override
+  String get voiceAmountPlaceholder => 'Nominal?';
+
+  @override
+  String get voicePickOrigin => 'Pilih asal ▾';
+
+  @override
+  String get voicePickDest => 'Pilih tujuan ▾';
+
+  @override
+  String get voicePickCategory => 'Pilih kategori ▾';
+
+  @override
+  String get voicePickWallet => 'Pilih rekening ▾';
+
+  @override
+  String voiceWalletDefaultTag(String wallet) {
+    return '$wallet · default';
+  }
+
+  @override
+  String get voiceSaveBtn => 'Simpan';
+
+  @override
+  String get voiceRecordedTitle => 'Tercatat!';
+
+  @override
+  String get catPickIconHeader => 'PILIH IKON';
+
+  @override
+  String get catIconUtensils => 'Makanan';
+
+  @override
+  String get catIconCoffee => 'Kopi & Kafe';
+
+  @override
+  String get catIconShoppingBag => 'Belanja';
+
+  @override
+  String get catIconStorefront => 'Toko & Pasar';
+
+  @override
+  String get catIconCar => 'Transportasi';
+
+  @override
+  String get catIconGas => 'Bahan Bakar';
+
+  @override
+  String get catIconReceipt => 'Tagihan';
+
+  @override
+  String get catIconBolt => 'Listrik';
+
+  @override
+  String get catIconWifi => 'Internet & Pulsa';
+
+  @override
+  String get catIconFilm => 'Hiburan';
+
+  @override
+  String get catIconMusic => 'Musik';
+
+  @override
+  String get catIconHealth => 'Kesehatan';
+
+  @override
+  String get catIconFitness => 'Olahraga';
+
+  @override
+  String get catIconSpa => 'Perawatan';
+
+  @override
+  String get catIconEducation => 'Pendidikan';
+
+  @override
+  String get catIconFamily => 'Keluarga';
+
+  @override
+  String get catIconHome => 'Rumah & Kost';
+
+  @override
+  String get catIconCreditCard => 'Cicilan';
+
+  @override
+  String get catIconFlight => 'Travel';
+
+  @override
+  String get catIconPets => 'Hewan';
+
+  @override
+  String get catIconDonation => 'Donasi';
+
+  @override
+  String get catIconWork => 'Pekerjaan';
+
+  @override
+  String get catIconBanknote => 'Gaji & Kas';
+
+  @override
+  String get catIconBank => 'Bank & Lainnya';
+
+  @override
+  String get catIconGift => 'Hadiah';
+
+  @override
+  String get catIconBonus => 'Bonus';
+
+  @override
+  String get catIconInvestment => 'Investasi';
+
+  @override
+  String get catIconOther => 'Lainnya';
+
+  @override
+  String get settingsVoiceAiErrKeyEmpty => 'Masukkan API key terlebih dahulu.';
+
+  @override
+  String get settingsVoiceAiErrModelInvalid => 'Masukkan ID model yang valid.';
+
+  @override
+  String get settingsVoiceAiErrEndpointInvalid =>
+      'Masukkan URL endpoint HTTPS publik yang valid.';
+
+  @override
+  String get settingsVoiceAiSaveErrTitle => 'Gagal menyimpan pengaturan';
+
+  @override
+  String get settingsVoiceAiSaveErrMsg =>
+      'Periksa penyimpanan terenkripsi, ID model, atau URL HTTPS.';
+
+  @override
+  String get settingsVoiceAiSavingAuto => 'Menyimpan otomatis...';
+
+  @override
+  String settingsVoiceAiStatusActive(String provider) {
+    return 'Aktif • $provider • Tersimpan otomatis';
+  }
+
+  @override
+  String get settingsVoiceAiStatusInactive => 'Nonaktif • Tersimpan otomatis';
+
+  @override
+  String get settingsVoiceAiProviderLabel => 'Penyedia AI';
+
+  @override
+  String get settingsVoiceAiProviderHint => 'Pilih penyedia';
+
+  @override
+  String settingsVoiceAiProviderApiKeyLabel(String provider) {
+    return '$provider API Key';
+  }
+
+  @override
+  String get settingsVoiceAiEndpointLabel => 'URL Endpoint HTTPS';
+
+  @override
+  String get settingsVoiceAiEndpointBad =>
+      'Harus berupa URL HTTPS publik yang valid.';
+
+  @override
+  String get settingsVoiceAiModelLabel => 'ID Model';
+
+  @override
+  String get settingsVoiceAiModelBad => 'Format ID model tidak valid.';
+
+  @override
+  String get splitSectionTitle => 'Split Bill / Talangan';
+
+  @override
+  String get splitModeEqual => 'Bagi Rata';
+
+  @override
+  String get splitModeCustom => 'Kustom';
+
+  @override
+  String get splitIncludeSelf => 'Termasuk porsi saya';
+
+  @override
+  String get splitFriendHint => 'Nama teman (mis. Budi)';
+
+  @override
+  String get splitFillRest => 'Sisa';
+
+  @override
+  String get splitPaidDirect => 'Bayar langsung';
+
+  @override
+  String get splitOwedToYou => 'Utang ke kamu';
+
+  @override
+  String get splitWalletFallback => 'rekening';
+
+  @override
+  String splitPaidFromWallet(String wallet) {
+    return 'Keluar dari $wallet';
+  }
+
+  @override
+  String splitDiffVsBill(String diff) {
+    return 'Selisih $diff';
+  }
+
+  @override
+  String get splitReset => 'Reset';
+
+  @override
+  String get splitAdjustPaid => 'Sesuaikan nominal bayar (bulat / selisih)';
+
+  @override
+  String splitYourShare(String amount) {
+    return 'Porsi kamu: $amount';
+  }
+
+  @override
+  String splitOwedTotal(String amount) {
+    return 'Talangan: $amount';
+  }
+
+  @override
+  String splitDirectPaidTotal(String amount) {
+    return 'Bayar langsung teman: $amount';
+  }
+
+  @override
+  String get splitErrInvalidBill => 'Total transaksi split bill tidak valid.';
+
+  @override
+  String get splitErrEmptyShares =>
+      'Minimal satu teman patungan harus ditambahkan.';
+
+  @override
+  String get splitErrEmptyName => 'Nama teman patungan tidak boleh kosong.';
+
+  @override
+  String splitErrNameTooLong(int max) {
+    return 'Nama teman maksimal $max karakter.';
+  }
+
+  @override
+  String splitErrInvalidShare(String name) {
+    return 'Nominal patungan untuk $name tidak valid.';
+  }
+
+  @override
+  String splitErrExceedsTotal(String amount) {
+    return 'Melebihi total ($amount)';
+  }
+
+  @override
+  String get splitErrInvalidDebit => 'Nominal keluar rekening tidak valid.';
+
+  @override
+  String get splitErrDebitZero =>
+      'Nominal keluar rekening 0 — tidak ada yang dipotong.';
+
+  @override
+  String splitErrDebitBelowOwed(String amount) {
+    return 'Kurang $amount dari piutang';
+  }
+
+  @override
+  String get splitStatusOffset => 'Impas';
+
+  @override
+  String get splitStatusPaid => 'Lunas';
+
+  @override
+  String get splitStatusPaidDeleted => 'Lunas (rek. dihapus)';
+
+  @override
+  String splitSummaryReturned(String amount) {
+    return 'Balik: $amount';
+  }
+
+  @override
+  String splitSummaryOffset(String amount) {
+    return 'Impas: $amount';
+  }
+
+  @override
+  String get splitTileOffset => 'Impas (saldo tetap)';
+
+  @override
+  String get splitTileReimburse => 'Pelunasan patungan';
+
+  @override
+  String get splitTileAllPaid => 'Split · Lunas';
+
+  @override
+  String splitTileProgress(int settled, int total) {
+    return 'Split · $settled/$total lunas';
+  }
+
+  @override
+  String get settleDepositHeader => 'MASUK KE REKENING';
+
+  @override
+  String get settleMarkOffsetBtn => 'Tandai Impas';
+
+  @override
+  String get settleMarkPaidBtn => 'Tandai Lunas';
+
+  @override
+  String get settleCopyWa => 'Salin WA';
+
+  @override
+  String get settleReminderCopied => 'Teks reminder disalin';
+
+  @override
+  String get settleOffsetDoneTitle => 'Piutang ditandai impas';
+
+  @override
+  String get settleOffsetDoneMsg =>
+      'Tercatat sebagai pengeluaran tanpa mengubah saldo rekening.';
+
+  @override
+  String get settlePaidDoneTitle => 'Piutang ditandai lunas';
+
+  @override
+  String get settlePaidDoneMsg =>
+      'Saldo rekening bertambah tanpa tercatat sebagai pemasukan.';
+
+  @override
+  String get settleDeleteTitle => 'Hapus piutang?';
+
+  @override
+  String settleDeleteContent(String name) {
+    return 'Porsi $name akan dihapus dari daftar piutang.';
+  }
+
+  @override
+  String get txEditInvalidWalletTitle => 'Rekening Tidak Valid';
+
+  @override
+  String get txEditInvalidWalletMsg =>
+      'Rekening asal dan tujuan tidak boleh sama!';
+
+  @override
+  String get txEditSplitActiveTitle => 'Split Bill Aktif';
+
+  @override
+  String get txEditSplitActiveMsg =>
+      'Hapus porsi teman dulu sebelum mengubah tipe transaksi.';
+
+  @override
+  String get txEditBelowSettledMsg =>
+      'Nominal lebih kecil dari porsi yang sudah dilunasi.';
+
+  @override
+  String get txUpdatedTitle => 'Transaksi Diperbarui';
+
+  @override
+  String get txUpdatedMsg =>
+      'Perubahan transaksi & saldo dompet berhasil diperbarui!';
 }

@@ -150,6 +150,7 @@ class AppDatabase extends _$AppDatabase {
 
           await ensurePerformanceIndexes();
           await repairAndMigrateProfiles();
+          await ensureDefaultCategories();
           final needsCardThemeBackfill = (await customSelect(
             "SELECT 1 FROM subscriptions WHERE is_deleted = 0 AND status != 'cancelled' AND card_theme_index IS NULL LIMIT 1",
           ).get()).isNotEmpty;

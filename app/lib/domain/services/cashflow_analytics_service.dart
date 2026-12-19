@@ -76,7 +76,7 @@ class CashflowAnalyticsService {
       double value = tx.amount;
       if (walletId != null) {
         if (tx.type == 'transfer' && tx.destinationWalletId == tx.walletId) continue;
-        final isOut = (tx.type == 'expense' && tx.walletId == walletId) || _isWalletTransferOut(tx, walletId);
+        final isOut = (!SplitBillService.isBarterSettlementTransaction(tx) && tx.type == 'expense' && tx.walletId == walletId) || _isWalletTransferOut(tx, walletId);
         final isIn = (tx.type == 'income' && tx.walletId == walletId) || _isWalletTransferIn(tx, walletId);
         if (type == 'expense' && !isOut) continue;
         if (type == 'income' && !isIn) continue;
@@ -120,7 +120,7 @@ class CashflowAnalyticsService {
       if (walletId != null) {
         if (tx.type == 'transfer' && tx.destinationWalletId == tx.walletId) continue;
         final isIn = (tx.type == 'income' && tx.walletId == walletId) || _isWalletTransferIn(tx, walletId);
-        final isOut = (tx.type == 'expense' && tx.walletId == walletId) || _isWalletTransferOut(tx, walletId);
+        final isOut = (!SplitBillService.isBarterSettlementTransaction(tx) && tx.type == 'expense' && tx.walletId == walletId) || _isWalletTransferOut(tx, walletId);
         if (type == 'income' && !isIn) continue;
         if (type == 'transfer' && (tx.type != 'transfer' || (tx.walletId != walletId && tx.destinationWalletId != walletId))) continue;
         if (type != 'income' && type != 'transfer' && !isOut) continue;

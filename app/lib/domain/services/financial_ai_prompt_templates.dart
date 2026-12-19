@@ -107,8 +107,9 @@ class FinancialAiPromptTemplates {
     List<SubscriptionEntry> subscriptions,
     DateTime now,
     String Function(double) fmt,
-    bool isEn,
-  ) {
+    bool isEn, {
+    int limit = 10,
+  }) {
     final active = subscriptions
         .where((s) => !s.isDeleted && s.status != 'cancelled' && s.cost.isFinite && s.cost > 0)
         .toList()
@@ -117,7 +118,7 @@ class FinancialAiPromptTemplates {
     final months = isEn
         ? const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
         : const ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    return active.take(10).map((s) {
+    return active.take(limit).map((s) {
       final paidLocal = s.lastPaidDate?.toLocal();
       final isPaidThisMonth = s.status == 'completed' ||
           (paidLocal != null && paidLocal.year == now.year && paidLocal.month == now.month);
@@ -133,8 +134,9 @@ class FinancialAiPromptTemplates {
     List<CategoryEntry> categories,
     List<ReceivableEntry> receivables,
     String Function(double) fmt,
-    bool isEn,
-  ) {
+    bool isEn, {
+    int limit = 5,
+  }) {
     final catMap = {for (final c in categories) c.id: c.name};
     final recTotals = SplitBillService.totalsByTransaction(receivables);
     final items = <({DateTime date, String label, double amt})>[];
@@ -150,7 +152,7 @@ class FinancialAiPromptTemplates {
     }
     if (items.isEmpty) return '';
     items.sort((a, b) => b.amt.compareTo(a.amt));
-    return items.take(5).map((e) => '${e.date.day}/${e.date.month} ${e.label} (${fmt(e.amt)})').join('; ');
+    return items.take(limit).map((e) => '${e.date.day}/${e.date.month} ${e.label} (${fmt(e.amt)})').join('; ');
   }
 
   static String formatPocketDetails(

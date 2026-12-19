@@ -108,7 +108,7 @@ class GeminiRestClient {
         );
       }
 
-      final rawBody = await _readBoundedUtf8(res, remaining, maxResponseBytes);
+      final rawBody = await readBoundedUtf8(res, remaining, maxResponseBytes);
       return extractCandidateText(jsonDecode(rawBody));
     } on AiProviderException {
       rethrow;
@@ -126,7 +126,7 @@ class GeminiRestClient {
     }
   }
 
-  static Future<String> _readBoundedUtf8(
+  static Future<String> readBoundedUtf8(
     Stream<List<int>> stream,
     Duration Function() remaining,
     int maxBytes,

@@ -23,6 +23,15 @@ extension DatabaseSeeder on AppDatabase {
     }
   }
 
+  /// Inserts any newly introduced default categories without overwriting user
+  /// renames or resurrecting soft-deleted rows.
+  Future<void> ensureDefaultCategories() async {
+    final now = DateTime.now().toUtc();
+    for (final cat in getDefaultCategoriesSeed(now)) {
+      await into(categories).insert(cat, mode: InsertMode.insertOrIgnore);
+    }
+  }
+
   Future<void> _seedDefaultProfile() async {
     final now = DateTime.now().toUtc();
     final isTest = RuntimeEnv.isFlutterTest;

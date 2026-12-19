@@ -33,7 +33,9 @@ class _CategoryIconGridState extends State<CategoryIconGrid> {
     final items = q.isEmpty
         ? CategoryIconResolver.availableIcons
         : CategoryIconResolver.availableIcons
-            .where((i) => i.label.toLowerCase().contains(q) || i.id.toLowerCase().contains(q))
+            .where((i) =>
+                CategoryIconResolver.localizedLabel(l10n, i.id).toLowerCase().contains(q) ||
+                i.id.toLowerCase().contains(q))
             .toList();
 
     return Column(

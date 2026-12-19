@@ -1,8 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fibonanci_app/bloc/finance/finance_state.dart';
-import 'package:fibonanci_app/core/storage/atomic_json_file.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
 import 'package:fibonanci_app/core/smart_input/financial_ai_advisor_provider.dart';
 import 'package:fibonanci_app/core/storage/voice_ai_settings_storage.dart';
@@ -13,9 +13,64 @@ import 'package:fibonanci_app/presentation/modals/report/financial_ai_markdown_t
 import 'package:fibonanci_app/presentation/modals/report/financial_ai_message_bubble.dart';
 import 'package:fibonanci_app/presentation/modals/report/financial_report_tab.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
+class _AdvisorHeaders implements HttpHeaders {
+  final Map<String, List<String>> values = {};
+  @override
+  ContentType? contentType;
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) => values[name.toLowerCase()] = [value.toString()];
+  @override
+  String? value(String name) => values[name.toLowerCase()]?.firstOrNull;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _AdvisorResponse extends Stream<List<int>> implements HttpClientResponse {
+  @override
+  final int statusCode;
+  final List<int> _bytes;
+  _AdvisorResponse(this.statusCode, this._bytes);
+  @override
+  StreamSubscription<List<int>> listen(void Function(List<int>)? onData, {Function? onError, void Function()? onDone, bool? cancelOnError}) =>
+      Stream<List<int>>.value(_bytes).listen(onData, onError: onError, onDone: onDone, cancelOnError: cancelOnError);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _AdvisorRequest implements HttpClientRequest {
+  @override
+  final Uri uri;
+  @override
+  final _AdvisorHeaders headers = _AdvisorHeaders();
+  @override
+  bool followRedirects = true;
+  @override
+  int maxRedirects = 5;
+  final List<int> bodyBytes = [];
+  final _AdvisorResponse response;
+  _AdvisorRequest(this.uri, this.response);
+  @override
+  void add(List<int> data) => bodyBytes.addAll(data);
+  @override
+  Future<HttpClientResponse> close() async => response;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _AdvisorHttpClient implements HttpClient {
+  final _AdvisorResponse response;
+  _AdvisorRequest? lastRequest;
+  _AdvisorHttpClient(this.response);
+  @override
+  Future<HttpClientRequest> postUrl(Uri url) async => lastRequest = _AdvisorRequest(url, response);
+  @override
+  void close({bool force = false}) {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID', null));
@@ -143,66 +198,32 @@ void main() {
       expect(paceUnder, contains('HEMAT 30%'));
     });
 
-    test('local LLM mode embeds financial snapshot directly inside user turn', () async {
-      final tmpDir = await Directory.systemTemp.createTemp('fibonanci_advisor_local_');
-      final modelFile = File('${tmpDir.path}/qwen.task')..writeAsStringSync('stub');
-      final storageFile = File('${tmpDir.path}/voice_ai.json');
-      final prevDiskIo = AtomicJsonFile.diskIoDisabledResolver;
-      AtomicJsonFile.diskIoDisabledResolver = () => false;
-      VoiceAiSettingsStorage.resetForTest(
-        customFile: storageFile,
-        allowedModelDirOverride: tmpDir,
-      );
-      addTearDown(() async {
-        AtomicJsonFile.diskIoDisabledResolver = prevDiskIo;
-        VoiceAiSettingsStorage.resetForTest();
-        if (tmpDir.existsSync()) await tmpDir.delete(recursive: true);
-      });
-      await VoiceAiSettingsStorage.save(
-        enabled: true,
-        mode: 'local',
-        localModelPath: modelFile.path,
-      );
-      String? capturedPrompt;
-      const streamChannel = MethodChannel('com.fibonanci.app/local_llm_stream');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        streamChannel,
-        (call) async {
-          if (call.method == 'listen') {
-            final args = call.arguments as Map<dynamic, dynamic>;
-            capturedPrompt = args['prompt'] as String?;
-            await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
-              'com.fibonanci.app/local_llm_stream',
-              const StandardMethodCodec().encodeSuccessEnvelope('Aman dibeli.'),
-              (_) {},
-            );
-            await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
-              'com.fibonanci.app/local_llm_stream',
-              null,
-              (_) {},
-            );
-          }
-          return null;
-        },
-      );
-      addTearDown(() {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(streamChannel, null);
-      });
+    test('routes advisor requests to Grok (xAI) via Bearer OpenAI-compatible API', () async {
+      await VoiceAiSettingsStorage.save(enabled: true, provider: 'xai', apiKey: 'xai-secret-123', model: 'grok-4.1-fast');
+      final client = _AdvisorHttpClient(_AdvisorResponse(
+        200,
+        utf8.encode(jsonEncode({
+          'choices': [
+            {
+              'message': {'content': 'Aman dibeli.'},
+            },
+          ],
+        })),
+      ));
 
       final chunks = await FinancialAiAdvisorProvider.askStream(
         FinancialAiAdvisorService.buildUserPayload('Apakah beli sepatu 500rb aman?'),
-        localRules: FinancialAiAdvisorService.buildRulesOnly(localeCode: 'id'),
-        contextSnapshot: 'Total Saldo Semua Rekening: Rp 5.000.000\nSisa Aman Bulanan: Rp 2.000.000 (Aman)',
-        localeCode: 'id',
+        systemInstruction: 'SYS-SNAPSHOT',
+        client: client,
       ).toList();
 
       expect(chunks.join(), 'Aman dibeli.');
-      expect(capturedPrompt, isNotNull);
-      final userPart = capturedPrompt!.split('<|im_start|>user\n').last;
-      expect(userPart, contains('Total Saldo Semua Rekening: Rp 5.000.000'));
-      expect(userPart, contains('Sisa Aman Bulanan: Rp 2.000.000 (Aman)'));
-      expect(userPart, contains('Apakah beli sepatu 500rb aman?'));
-      expect(capturedPrompt, contains('JANGAN pernah mengatakan tidak memiliki akses'));
+      expect(client.lastRequest!.uri.toString(), 'https://api.x.ai/v1/chat/completions');
+      expect(client.lastRequest!.headers.value('authorization'), 'Bearer xai-secret-123');
+      expect(client.lastRequest!.followRedirects, isFalse);
+      final body = jsonDecode(utf8.decode(client.lastRequest!.bodyBytes)) as Map<String, dynamic>;
+      expect(body['model'], 'grok-4.1-fast');
+      expect((body['messages'] as List).first['role'], 'system');
     });
   });
 
@@ -223,7 +244,7 @@ void main() {
     });
 
     testWidgets('shows Tanya AI button when AI toggle is ON, streams answer, and sends rich quick prompt on tap and retry', (tester) async {
-      await VoiceAiSettingsStorage.save(enabled: true, mode: 'api', apiKey: 'AIzaTest123');
+      await VoiceAiSettingsStorage.save(enabled: true, provider: 'gemini', apiKey: 'AIzaTest123');
       final captured = <String>[];
       FinancialAiAdvisorProvider.testStreamOverride = (prompt) {
         captured.add(prompt);
@@ -261,7 +282,7 @@ void main() {
     });
 
     testWidgets('supports multi-turn chat, keyboard send, markdown formatting, stop, retry, and reset', (tester) async {
-      await VoiceAiSettingsStorage.save(enabled: true, mode: 'api', apiKey: 'AIzaTest123');
+      await VoiceAiSettingsStorage.save(enabled: true, provider: 'gemini', apiKey: 'AIzaTest123');
       final firstCtrl = StreamController<String>();
       FinancialAiAdvisorProvider.testStreamOverride = (_) => firstCtrl.stream;
 
@@ -340,7 +361,7 @@ void main() {
     });
 
     testWidgets('opens Tanya AI and Riwayat inline via onNavigate without pushing modal sheets', (tester) async {
-      await VoiceAiSettingsStorage.save(enabled: true, mode: 'api', apiKey: 'AIzaTest123');
+      await VoiceAiSettingsStorage.save(enabled: true, provider: 'gemini', apiKey: 'AIzaTest123');
       ReportSubRoute? route;
       await tester.pumpWidget(StatefulBuilder(
         builder: (_, setState) => MaterialApp(

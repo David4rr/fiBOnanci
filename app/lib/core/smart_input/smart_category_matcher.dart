@@ -1,28 +1,44 @@
 import '../../data/database/app_database.dart';
 import 'category_keywords.dart';
+import 'smart_category_history.dart';
 
-/// Centralized deterministic Indonesian category matching engine for
-/// auto-logged push notifications, voice transcripts, and receipt/proof OCR.
+export 'smart_category_history.dart' show SmartCategoryHistoryLearner;
+
+/// Centralized deterministic Indonesian category matching engine with word-boundary
+/// safety and offline history-based learning for custom categories.
 class SmartCategoryMatcher {
+  static const String _transferCategoryId = '11111111-1111-4111-8111-111111111111';
+  static final RegExp _lineSplitRx = RegExp(r'[\r\n]+');
+  static final RegExp _wordSplitRx = RegExp(r'[\s&/,\-]+');
+
   static CategoryEntry? matchCategory({
     required List<CategoryEntry> categories,
     required String type,
     required String text,
     String? title,
     String? counterparty,
+    List<TransactionEntry> recentTransactions = const [],
+    bool allowFallback = true,
   }) {
-    final matching = categories.where((c) => c.type == type && !c.isDeleted).toList();
+    final matching = categories
+        .where((c) => c.type == type && !c.isDeleted && c.id != _transferCategoryId)
+        .toList();
     if (matching.isEmpty) return null;
-    if (matching.length == 1) return matching.first;
+    if (matching.length == 1 && allowFallback) return matching.first;
 
     final lowText = text.toLowerCase();
     final lowTitle = (title ?? '').toLowerCase();
     final lowCounterparty = (counterparty ?? '').toLowerCase();
-
-    final lines = lowText.split(RegExp(r'[\r\n]+')).map((l) => l.trim()).toList();
-    final headerLines = lines.take(2).join(' ');
+    final headerLines = lowText.split(_lineSplitRx).map((l) => l.trim()).take(2).join(' ');
     final headerContext = '$lowCounterparty $lowTitle $headerLines';
     final fullContext = '$lowCounterparty $lowTitle $lowText';
+
+    final historyScores = SmartCategoryHistoryLearner.score(
+      recentTransactions: recentTransactions,
+      categories: matching,
+      type: type,
+      fullContext: fullContext,
+    );
 
     CategoryEntry? bestCat;
     int bestScore = 0;
@@ -30,17 +46,19 @@ class SmartCategoryMatcher {
     for (final c in matching) {
       final cName = c.name.toLowerCase();
       final cIcon = c.iconName.toLowerCase();
-      int score = 0;
+      int score = historyScores[c.id] ?? 0;
 
-      // 1. Direct Category Name Match (+12 exact, +6 per word)
-      if (fullContext.contains(cName)) {
+      // 1. Direct Category Name Match (word-boundary safe, min word length 3 excl. stopwords)
+      if (SmartCategoryHistoryLearner.containsWord(fullContext, cName)) {
         score += 12;
       } else {
-        final words = cName.split(RegExp(r'[\s&/,\-]+')).where((w) => w.length >= 4);
+        final words = cName
+            .split(_wordSplitRx)
+            .where((w) => w.length >= 3 && !SmartCategoryHistoryLearner.stopwords.contains(w));
         for (final w in words) {
-          if (headerContext.contains(w)) {
+          if (SmartCategoryHistoryLearner.containsWord(headerContext, w)) {
             score += 8;
-          } else if (fullContext.contains(w)) {
+          } else if (SmartCategoryHistoryLearner.containsWord(fullContext, w)) {
             score += 5;
           }
         }
@@ -51,9 +69,9 @@ class SmartCategoryMatcher {
         final clusterKey = entry.key;
         if (cName.contains(clusterKey) || cIcon == clusterKey) {
           for (final kw in entry.value) {
-            if (headerContext.contains(kw)) {
+            if (SmartCategoryHistoryLearner.containsWord(headerContext, kw)) {
               score += 5;
-            } else if (fullContext.contains(kw)) {
+            } else if (SmartCategoryHistoryLearner.containsWord(fullContext, kw)) {
               score += 2;
             }
           }
@@ -64,9 +82,9 @@ class SmartCategoryMatcher {
       final iconKws = CategoryKeywords.iconKeywords[cIcon];
       if (iconKws != null) {
         for (final kw in iconKws) {
-          if (headerContext.contains(kw)) {
+          if (SmartCategoryHistoryLearner.containsWord(headerContext, kw)) {
             score += 6;
-          } else if (fullContext.contains(kw)) {
+          } else if (SmartCategoryHistoryLearner.containsWord(fullContext, kw)) {
             score += 3;
           }
         }
@@ -78,6 +96,7 @@ class SmartCategoryMatcher {
       }
     }
 
-    return bestScore > 0 ? bestCat : matching.first;
+    if (bestScore > 0) return bestCat;
+    return allowFallback ? matching.first : null;
   }
 }

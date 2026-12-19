@@ -74,17 +74,6 @@ class NotificationBridge {
     }
   }
 
-  static Future<Map<dynamic, dynamic>?> getDeviceSpecs() async {
-    try {
-      return await _methodChannel.invokeMethod<Map<dynamic, dynamic>>('getDeviceSpecs');
-    } on PlatformException catch (e, st) {
-      dev.log('getDeviceSpecs failed: ${e.code}', name: _logName, error: e, stackTrace: st);
-      return null;
-    } on MissingPluginException {
-      return null;
-    }
-  }
-
   static Future<List<Map<String, dynamic>>> getPendingRawNotifications({AppDatabase? db}) => NotificationInbox.getPendingRawNotifications(db: db);
   static void removePendingNotification(Map<String, dynamic> raw) => NotificationInbox.removePendingNotification(raw);
   static Future<bool> confirmNotification(Map<String, dynamic> item, {AppDatabase? db}) => NotificationInbox.confirmNotification(item, db: db);

@@ -2762,6 +2762,12 @@ abstract class AppLocalizations {
   /// **'Makanan & Minuman'**
   String get catDefaultFood;
 
+  /// No description provided for @catDefaultCoffee.
+  ///
+  /// In id, this message translates to:
+  /// **'Kopi & Kafe'**
+  String get catDefaultCoffee;
+
   /// No description provided for @catDefaultTransport.
   ///
   /// In id, this message translates to:
@@ -2780,11 +2786,29 @@ abstract class AppLocalizations {
   /// **'Tagihan & Utilitas'**
   String get catDefaultBills;
 
+  /// No description provided for @catDefaultHousing.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah & Kos'**
+  String get catDefaultHousing;
+
+  /// No description provided for @catDefaultDebt.
+  ///
+  /// In id, this message translates to:
+  /// **'Cicilan & Utang'**
+  String get catDefaultDebt;
+
   /// No description provided for @catDefaultEntertainment.
   ///
   /// In id, this message translates to:
   /// **'Hiburan & Langganan'**
   String get catDefaultEntertainment;
+
+  /// No description provided for @catDefaultTravel.
+  ///
+  /// In id, this message translates to:
+  /// **'Travel & Liburan'**
+  String get catDefaultTravel;
 
   /// No description provided for @catDefaultHealth.
   ///
@@ -2792,11 +2816,83 @@ abstract class AppLocalizations {
   /// **'Kesehatan'**
   String get catDefaultHealth;
 
+  /// No description provided for @catDefaultFitness.
+  ///
+  /// In id, this message translates to:
+  /// **'Olahraga & Kebugaran'**
+  String get catDefaultFitness;
+
+  /// No description provided for @catDefaultPersonalCare.
+  ///
+  /// In id, this message translates to:
+  /// **'Perawatan & Kecantikan'**
+  String get catDefaultPersonalCare;
+
   /// No description provided for @catDefaultEducation.
   ///
   /// In id, this message translates to:
   /// **'Pendidikan & Kursus'**
   String get catDefaultEducation;
+
+  /// No description provided for @catDefaultFamily.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluarga & Anak'**
+  String get catDefaultFamily;
+
+  /// No description provided for @catDefaultCharity.
+  ///
+  /// In id, this message translates to:
+  /// **'Donasi & Sosial'**
+  String get catDefaultCharity;
+
+  /// No description provided for @catDefaultPets.
+  ///
+  /// In id, this message translates to:
+  /// **'Hewan Peliharaan'**
+  String get catDefaultPets;
+
+  /// No description provided for @catDefaultSalary.
+  ///
+  /// In id, this message translates to:
+  /// **'Gaji & Pendapatan Pokok'**
+  String get catDefaultSalary;
+
+  /// No description provided for @catDefaultBonus.
+  ///
+  /// In id, this message translates to:
+  /// **'Bonus & Freelance'**
+  String get catDefaultBonus;
+
+  /// No description provided for @catDefaultBusiness.
+  ///
+  /// In id, this message translates to:
+  /// **'Usaha & Penjualan'**
+  String get catDefaultBusiness;
+
+  /// No description provided for @catDefaultInvestment.
+  ///
+  /// In id, this message translates to:
+  /// **'Investasi & Bunga'**
+  String get catDefaultInvestment;
+
+  /// No description provided for @catDefaultGifts.
+  ///
+  /// In id, this message translates to:
+  /// **'Hadiah & Cashback'**
+  String get catDefaultGifts;
+
+  /// No description provided for @catDefaultOtherIncome.
+  ///
+  /// In id, this message translates to:
+  /// **'Pendapatan Lainnya'**
+  String get catDefaultOtherIncome;
+
+  /// No description provided for @catDefaultTransfer.
+  ///
+  /// In id, this message translates to:
+  /// **'Transfer Antar Rekening'**
+  String get catDefaultTransfer;
 
   /// No description provided for @healthStatusComfortable.
   ///
@@ -4271,7 +4367,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsRouteVoiceAiSub.
   ///
   /// In id, this message translates to:
-  /// **'Atur Local LLM offline atau Gemini untuk Konsultasi AI'**
+  /// **'Atur penyedia API AI (Gemini, Grok, OpenAI, dll.)'**
   String get settingsRouteVoiceAiSub;
 
   /// No description provided for @settingsVoiceAiActiveLocal.
@@ -4385,7 +4481,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsVoiceAiHint.
   ///
   /// In id, this message translates to:
-  /// **'Digunakan untuk fitur Tanya AI di Laporan Keuangan (dan bantuan opsional format notifikasi tak dikenal jika diaktifkan di Pengaturan Notifikasi). Input suara & OCR selalu berjalan instan secara offline (Tier 1).'**
+  /// **'Digunakan untuk Tanya AI di Laporan Keuangan (dan bantuan opsional format notifikasi tak dikenal jika diaktifkan di Pengaturan Notifikasi). API key disimpan terenkripsi di perangkat. Input suara & OCR tetap berjalan offline (Tier 1).'**
   String get settingsVoiceAiHint;
 
   /// No description provided for @settingsVoiceAiNoModel.
@@ -4655,7 +4751,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportAiSubLocal.
   ///
   /// In id, this message translates to:
-  /// **'Analisis offline via Local LLM'**
+  /// **'Analisis via API AI Cloud'**
   String get reportAiSubLocal;
 
   /// No description provided for @reportAiSubGemini.
@@ -4699,6 +4795,666 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Gagal memproses jawaban AI. Coba lagi.'**
   String get reportAiErr;
+
+  /// No description provided for @reportAiAnalysisVia.
+  ///
+  /// In id, this message translates to:
+  /// **'Analisis via {provider}'**
+  String reportAiAnalysisVia(String provider);
+
+  /// No description provided for @reportAiNewChat.
+  ///
+  /// In id, this message translates to:
+  /// **'Obrolan baru'**
+  String get reportAiNewChat;
+
+  /// No description provided for @dashboardCashflowToday.
+  ///
+  /// In id, this message translates to:
+  /// **'Hari ini'**
+  String get dashboardCashflowToday;
+
+  /// No description provided for @voiceListening.
+  ///
+  /// In id, this message translates to:
+  /// **'Mendengarkan...'**
+  String get voiceListening;
+
+  /// No description provided for @voiceInputTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Input Suara'**
+  String get voiceInputTitle;
+
+  /// No description provided for @voiceNoDefault.
+  ///
+  /// In id, this message translates to:
+  /// **'Tanpa default'**
+  String get voiceNoDefault;
+
+  /// No description provided for @voiceAmountPlaceholder.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal?'**
+  String get voiceAmountPlaceholder;
+
+  /// No description provided for @voicePickOrigin.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih asal ▾'**
+  String get voicePickOrigin;
+
+  /// No description provided for @voicePickDest.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih tujuan ▾'**
+  String get voicePickDest;
+
+  /// No description provided for @voicePickCategory.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih kategori ▾'**
+  String get voicePickCategory;
+
+  /// No description provided for @voicePickWallet.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih rekening ▾'**
+  String get voicePickWallet;
+
+  /// No description provided for @voiceWalletDefaultTag.
+  ///
+  /// In id, this message translates to:
+  /// **'{wallet} · default'**
+  String voiceWalletDefaultTag(String wallet);
+
+  /// No description provided for @voiceSaveBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan'**
+  String get voiceSaveBtn;
+
+  /// No description provided for @voiceRecordedTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tercatat!'**
+  String get voiceRecordedTitle;
+
+  /// No description provided for @catPickIconHeader.
+  ///
+  /// In id, this message translates to:
+  /// **'PILIH IKON'**
+  String get catPickIconHeader;
+
+  /// No description provided for @catIconUtensils.
+  ///
+  /// In id, this message translates to:
+  /// **'Makanan'**
+  String get catIconUtensils;
+
+  /// No description provided for @catIconCoffee.
+  ///
+  /// In id, this message translates to:
+  /// **'Kopi & Kafe'**
+  String get catIconCoffee;
+
+  /// No description provided for @catIconShoppingBag.
+  ///
+  /// In id, this message translates to:
+  /// **'Belanja'**
+  String get catIconShoppingBag;
+
+  /// No description provided for @catIconStorefront.
+  ///
+  /// In id, this message translates to:
+  /// **'Toko & Pasar'**
+  String get catIconStorefront;
+
+  /// No description provided for @catIconCar.
+  ///
+  /// In id, this message translates to:
+  /// **'Transportasi'**
+  String get catIconCar;
+
+  /// No description provided for @catIconGas.
+  ///
+  /// In id, this message translates to:
+  /// **'Bahan Bakar'**
+  String get catIconGas;
+
+  /// No description provided for @catIconReceipt.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan'**
+  String get catIconReceipt;
+
+  /// No description provided for @catIconBolt.
+  ///
+  /// In id, this message translates to:
+  /// **'Listrik'**
+  String get catIconBolt;
+
+  /// No description provided for @catIconWifi.
+  ///
+  /// In id, this message translates to:
+  /// **'Internet & Pulsa'**
+  String get catIconWifi;
+
+  /// No description provided for @catIconFilm.
+  ///
+  /// In id, this message translates to:
+  /// **'Hiburan'**
+  String get catIconFilm;
+
+  /// No description provided for @catIconMusic.
+  ///
+  /// In id, this message translates to:
+  /// **'Musik'**
+  String get catIconMusic;
+
+  /// No description provided for @catIconHealth.
+  ///
+  /// In id, this message translates to:
+  /// **'Kesehatan'**
+  String get catIconHealth;
+
+  /// No description provided for @catIconFitness.
+  ///
+  /// In id, this message translates to:
+  /// **'Olahraga'**
+  String get catIconFitness;
+
+  /// No description provided for @catIconSpa.
+  ///
+  /// In id, this message translates to:
+  /// **'Perawatan'**
+  String get catIconSpa;
+
+  /// No description provided for @catIconEducation.
+  ///
+  /// In id, this message translates to:
+  /// **'Pendidikan'**
+  String get catIconEducation;
+
+  /// No description provided for @catIconFamily.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluarga'**
+  String get catIconFamily;
+
+  /// No description provided for @catIconHome.
+  ///
+  /// In id, this message translates to:
+  /// **'Rumah & Kost'**
+  String get catIconHome;
+
+  /// No description provided for @catIconCreditCard.
+  ///
+  /// In id, this message translates to:
+  /// **'Cicilan'**
+  String get catIconCreditCard;
+
+  /// No description provided for @catIconFlight.
+  ///
+  /// In id, this message translates to:
+  /// **'Travel'**
+  String get catIconFlight;
+
+  /// No description provided for @catIconPets.
+  ///
+  /// In id, this message translates to:
+  /// **'Hewan'**
+  String get catIconPets;
+
+  /// No description provided for @catIconDonation.
+  ///
+  /// In id, this message translates to:
+  /// **'Donasi'**
+  String get catIconDonation;
+
+  /// No description provided for @catIconWork.
+  ///
+  /// In id, this message translates to:
+  /// **'Pekerjaan'**
+  String get catIconWork;
+
+  /// No description provided for @catIconBanknote.
+  ///
+  /// In id, this message translates to:
+  /// **'Gaji & Kas'**
+  String get catIconBanknote;
+
+  /// No description provided for @catIconBank.
+  ///
+  /// In id, this message translates to:
+  /// **'Bank & Lainnya'**
+  String get catIconBank;
+
+  /// No description provided for @catIconGift.
+  ///
+  /// In id, this message translates to:
+  /// **'Hadiah'**
+  String get catIconGift;
+
+  /// No description provided for @catIconBonus.
+  ///
+  /// In id, this message translates to:
+  /// **'Bonus'**
+  String get catIconBonus;
+
+  /// No description provided for @catIconInvestment.
+  ///
+  /// In id, this message translates to:
+  /// **'Investasi'**
+  String get catIconInvestment;
+
+  /// No description provided for @catIconOther.
+  ///
+  /// In id, this message translates to:
+  /// **'Lainnya'**
+  String get catIconOther;
+
+  /// No description provided for @settingsVoiceAiErrKeyEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan API key terlebih dahulu.'**
+  String get settingsVoiceAiErrKeyEmpty;
+
+  /// No description provided for @settingsVoiceAiErrModelInvalid.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan ID model yang valid.'**
+  String get settingsVoiceAiErrModelInvalid;
+
+  /// No description provided for @settingsVoiceAiErrEndpointInvalid.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan URL endpoint HTTPS publik yang valid.'**
+  String get settingsVoiceAiErrEndpointInvalid;
+
+  /// No description provided for @settingsVoiceAiSaveErrTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal menyimpan pengaturan'**
+  String get settingsVoiceAiSaveErrTitle;
+
+  /// No description provided for @settingsVoiceAiSaveErrMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Periksa penyimpanan terenkripsi, ID model, atau URL HTTPS.'**
+  String get settingsVoiceAiSaveErrMsg;
+
+  /// No description provided for @settingsVoiceAiSavingAuto.
+  ///
+  /// In id, this message translates to:
+  /// **'Menyimpan otomatis...'**
+  String get settingsVoiceAiSavingAuto;
+
+  /// No description provided for @settingsVoiceAiStatusActive.
+  ///
+  /// In id, this message translates to:
+  /// **'Aktif • {provider} • Tersimpan otomatis'**
+  String settingsVoiceAiStatusActive(String provider);
+
+  /// No description provided for @settingsVoiceAiStatusInactive.
+  ///
+  /// In id, this message translates to:
+  /// **'Nonaktif • Tersimpan otomatis'**
+  String get settingsVoiceAiStatusInactive;
+
+  /// No description provided for @settingsVoiceAiProviderLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Penyedia AI'**
+  String get settingsVoiceAiProviderLabel;
+
+  /// No description provided for @settingsVoiceAiProviderHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih penyedia'**
+  String get settingsVoiceAiProviderHint;
+
+  /// No description provided for @settingsVoiceAiProviderApiKeyLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'{provider} API Key'**
+  String settingsVoiceAiProviderApiKeyLabel(String provider);
+
+  /// No description provided for @settingsVoiceAiEndpointLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'URL Endpoint HTTPS'**
+  String get settingsVoiceAiEndpointLabel;
+
+  /// No description provided for @settingsVoiceAiEndpointBad.
+  ///
+  /// In id, this message translates to:
+  /// **'Harus berupa URL HTTPS publik yang valid.'**
+  String get settingsVoiceAiEndpointBad;
+
+  /// No description provided for @settingsVoiceAiModelLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'ID Model'**
+  String get settingsVoiceAiModelLabel;
+
+  /// No description provided for @settingsVoiceAiModelBad.
+  ///
+  /// In id, this message translates to:
+  /// **'Format ID model tidak valid.'**
+  String get settingsVoiceAiModelBad;
+
+  /// No description provided for @splitSectionTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Split Bill / Talangan'**
+  String get splitSectionTitle;
+
+  /// No description provided for @splitModeEqual.
+  ///
+  /// In id, this message translates to:
+  /// **'Bagi Rata'**
+  String get splitModeEqual;
+
+  /// No description provided for @splitModeCustom.
+  ///
+  /// In id, this message translates to:
+  /// **'Kustom'**
+  String get splitModeCustom;
+
+  /// No description provided for @splitIncludeSelf.
+  ///
+  /// In id, this message translates to:
+  /// **'Termasuk porsi saya'**
+  String get splitIncludeSelf;
+
+  /// No description provided for @splitFriendHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama teman (mis. Budi)'**
+  String get splitFriendHint;
+
+  /// No description provided for @splitFillRest.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa'**
+  String get splitFillRest;
+
+  /// No description provided for @splitPaidDirect.
+  ///
+  /// In id, this message translates to:
+  /// **'Bayar langsung'**
+  String get splitPaidDirect;
+
+  /// No description provided for @splitOwedToYou.
+  ///
+  /// In id, this message translates to:
+  /// **'Utang ke kamu'**
+  String get splitOwedToYou;
+
+  /// No description provided for @splitWalletFallback.
+  ///
+  /// In id, this message translates to:
+  /// **'rekening'**
+  String get splitWalletFallback;
+
+  /// No description provided for @splitPaidFromWallet.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluar dari {wallet}'**
+  String splitPaidFromWallet(String wallet);
+
+  /// No description provided for @splitDiffVsBill.
+  ///
+  /// In id, this message translates to:
+  /// **'Selisih {diff}'**
+  String splitDiffVsBill(String diff);
+
+  /// No description provided for @splitReset.
+  ///
+  /// In id, this message translates to:
+  /// **'Reset'**
+  String get splitReset;
+
+  /// No description provided for @splitAdjustPaid.
+  ///
+  /// In id, this message translates to:
+  /// **'Sesuaikan nominal bayar (bulat / selisih)'**
+  String get splitAdjustPaid;
+
+  /// No description provided for @splitYourShare.
+  ///
+  /// In id, this message translates to:
+  /// **'Porsi kamu: {amount}'**
+  String splitYourShare(String amount);
+
+  /// No description provided for @splitOwedTotal.
+  ///
+  /// In id, this message translates to:
+  /// **'Talangan: {amount}'**
+  String splitOwedTotal(String amount);
+
+  /// No description provided for @splitDirectPaidTotal.
+  ///
+  /// In id, this message translates to:
+  /// **'Bayar langsung teman: {amount}'**
+  String splitDirectPaidTotal(String amount);
+
+  /// No description provided for @splitErrInvalidBill.
+  ///
+  /// In id, this message translates to:
+  /// **'Total transaksi split bill tidak valid.'**
+  String get splitErrInvalidBill;
+
+  /// No description provided for @splitErrEmptyShares.
+  ///
+  /// In id, this message translates to:
+  /// **'Minimal satu teman patungan harus ditambahkan.'**
+  String get splitErrEmptyShares;
+
+  /// No description provided for @splitErrEmptyName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama teman patungan tidak boleh kosong.'**
+  String get splitErrEmptyName;
+
+  /// No description provided for @splitErrNameTooLong.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama teman maksimal {max} karakter.'**
+  String splitErrNameTooLong(int max);
+
+  /// No description provided for @splitErrInvalidShare.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal patungan untuk {name} tidak valid.'**
+  String splitErrInvalidShare(String name);
+
+  /// No description provided for @splitErrExceedsTotal.
+  ///
+  /// In id, this message translates to:
+  /// **'Melebihi total ({amount})'**
+  String splitErrExceedsTotal(String amount);
+
+  /// No description provided for @splitErrInvalidDebit.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal keluar rekening tidak valid.'**
+  String get splitErrInvalidDebit;
+
+  /// No description provided for @splitErrDebitZero.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal keluar rekening 0 — tidak ada yang dipotong.'**
+  String get splitErrDebitZero;
+
+  /// No description provided for @splitErrDebitBelowOwed.
+  ///
+  /// In id, this message translates to:
+  /// **'Kurang {amount} dari piutang'**
+  String splitErrDebitBelowOwed(String amount);
+
+  /// No description provided for @splitStatusOffset.
+  ///
+  /// In id, this message translates to:
+  /// **'Impas'**
+  String get splitStatusOffset;
+
+  /// No description provided for @splitStatusPaid.
+  ///
+  /// In id, this message translates to:
+  /// **'Lunas'**
+  String get splitStatusPaid;
+
+  /// No description provided for @splitStatusPaidDeleted.
+  ///
+  /// In id, this message translates to:
+  /// **'Lunas (rek. dihapus)'**
+  String get splitStatusPaidDeleted;
+
+  /// No description provided for @splitSummaryReturned.
+  ///
+  /// In id, this message translates to:
+  /// **'Balik: {amount}'**
+  String splitSummaryReturned(String amount);
+
+  /// No description provided for @splitSummaryOffset.
+  ///
+  /// In id, this message translates to:
+  /// **'Impas: {amount}'**
+  String splitSummaryOffset(String amount);
+
+  /// No description provided for @splitTileOffset.
+  ///
+  /// In id, this message translates to:
+  /// **'Impas (saldo tetap)'**
+  String get splitTileOffset;
+
+  /// No description provided for @splitTileReimburse.
+  ///
+  /// In id, this message translates to:
+  /// **'Pelunasan patungan'**
+  String get splitTileReimburse;
+
+  /// No description provided for @splitTileAllPaid.
+  ///
+  /// In id, this message translates to:
+  /// **'Split · Lunas'**
+  String get splitTileAllPaid;
+
+  /// No description provided for @splitTileProgress.
+  ///
+  /// In id, this message translates to:
+  /// **'Split · {settled}/{total} lunas'**
+  String splitTileProgress(int settled, int total);
+
+  /// No description provided for @settleDepositHeader.
+  ///
+  /// In id, this message translates to:
+  /// **'MASUK KE REKENING'**
+  String get settleDepositHeader;
+
+  /// No description provided for @settleMarkOffsetBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tandai Impas'**
+  String get settleMarkOffsetBtn;
+
+  /// No description provided for @settleMarkPaidBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Tandai Lunas'**
+  String get settleMarkPaidBtn;
+
+  /// No description provided for @settleCopyWa.
+  ///
+  /// In id, this message translates to:
+  /// **'Salin WA'**
+  String get settleCopyWa;
+
+  /// No description provided for @settleReminderCopied.
+  ///
+  /// In id, this message translates to:
+  /// **'Teks reminder disalin'**
+  String get settleReminderCopied;
+
+  /// No description provided for @settleOffsetDoneTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Piutang ditandai impas'**
+  String get settleOffsetDoneTitle;
+
+  /// No description provided for @settleOffsetDoneMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Tercatat sebagai pengeluaran tanpa mengubah saldo rekening.'**
+  String get settleOffsetDoneMsg;
+
+  /// No description provided for @settlePaidDoneTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Piutang ditandai lunas'**
+  String get settlePaidDoneTitle;
+
+  /// No description provided for @settlePaidDoneMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo rekening bertambah tanpa tercatat sebagai pemasukan.'**
+  String get settlePaidDoneMsg;
+
+  /// No description provided for @settleDeleteTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus piutang?'**
+  String get settleDeleteTitle;
+
+  /// No description provided for @settleDeleteContent.
+  ///
+  /// In id, this message translates to:
+  /// **'Porsi {name} akan dihapus dari daftar piutang.'**
+  String settleDeleteContent(String name);
+
+  /// No description provided for @txEditInvalidWalletTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekening Tidak Valid'**
+  String get txEditInvalidWalletTitle;
+
+  /// No description provided for @txEditInvalidWalletMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekening asal dan tujuan tidak boleh sama!'**
+  String get txEditInvalidWalletMsg;
+
+  /// No description provided for @txEditSplitActiveTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Split Bill Aktif'**
+  String get txEditSplitActiveTitle;
+
+  /// No description provided for @txEditSplitActiveMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus porsi teman dulu sebelum mengubah tipe transaksi.'**
+  String get txEditSplitActiveMsg;
+
+  /// No description provided for @txEditBelowSettledMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Nominal lebih kecil dari porsi yang sudah dilunasi.'**
+  String get txEditBelowSettledMsg;
+
+  /// No description provided for @txUpdatedTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Transaksi Diperbarui'**
+  String get txUpdatedTitle;
+
+  /// No description provided for @txUpdatedMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Perubahan transaksi & saldo dompet berhasil diperbarui!'**
+  String get txUpdatedMsg;
 }
 
 class _AppLocalizationsDelegate

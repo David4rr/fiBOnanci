@@ -17,6 +17,7 @@ Future<SmartTransactionDraft?> executeSmartTransactionCapture(
   required List<WalletEntry> wallets,
   required List<CategoryEntry> categories,
   String? preferredWalletId,
+  List<TransactionEntry> recentTransactions = const [],
 }) async {
   String? rawText;
   if (source == SmartInputSource.voice) {
@@ -50,6 +51,7 @@ Future<SmartTransactionDraft?> executeSmartTransactionCapture(
     wallets: wallets,
     categories: categories,
     preferredWalletId: preferredWalletId,
+    recentTransactions: recentTransactions,
   );
 }
 

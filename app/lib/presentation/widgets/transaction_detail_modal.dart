@@ -1,3 +1,4 @@
+import 'dart:developer' as dev;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../bloc/finance/finance_bloc.dart';
@@ -41,6 +42,7 @@ class _TransactionDetailModalState extends State<TransactionDetailModal> {
   bool _splitEnabled = false, _splitEqual = true, _splitIncludeSelf = true, _hadSplit = false;
   List<SplitShareDraft> _debtors = const [];
   List<ReceivableEntry> _settled = const [];
+  Map<String, TransactionEntry> _extraSettlementTxs = const {};
 
   bool get _isPocketTx => widget.transaction.externalRef?.startsWith('pocket_') ?? false;
   bool get _isReimbursement =>
@@ -58,59 +60,52 @@ class _TransactionDetailModalState extends State<TransactionDetailModal> {
     _walletId = widget.transaction.walletId;
     _categoryId = widget.transaction.categoryId;
     _destinationWalletId = widget.transaction.destinationWalletId;
-    final linked = context.read<FinanceBloc>().state.receivables.where((r) => !r.isDeleted && r.transactionId == widget.transaction.id).toList();
+    final bloc = context.read<FinanceBloc>();
+    final state = bloc.state;
+    final linked = state.receivables.where((r) => !r.isDeleted && r.transactionId == widget.transaction.id).toList();
     _settled = linked.where((r) => r.isSettled).toList();
     _debtors = linked.where((r) => !r.isSettled).map((r) => SplitShareDraft(debtorName: r.debtorName, amount: r.amount)).toList();
     _hadSplit = _settled.isNotEmpty || _debtors.isNotEmpty;
     _splitEnabled = _hadSplit;
     _splitEqual = _debtors.isEmpty;
+    final inMemIds = {for (final t in state.transactions) t.id};
+    final missing = _settled.map((r) => r.settlementTransactionId).whereType<String>().where((id) => !inMemIds.contains(id)).toSet();
+    if (missing.isNotEmpty) {
+      bloc.repository.getTransactionsByIds(missing, profileId: state.profile.id).then((rows) {
+        if (!mounted || rows.isEmpty) return;
+        setState(() => _extraSettlementTxs = {for (final t in rows) t.id: t});
+      }).catchError((Object e, StackTrace st) {
+        dev.log('Failed loading settlement txs', name: 'fibonanci.split', error: e, stackTrace: st);
+      });
+    }
   }
 
   @override
-  void dispose() {
-    _amountController.dispose();
-    _notesController.dispose();
-    super.dispose();
-  }
+  void dispose() { _amountController.dispose(); _notesController.dispose(); super.dispose(); }
 
   void _saveChanges(BuildContext context) {
+    final l10n = AppL10n.of(context);
     final newAmount = AppCurrency.parseInputOf(context, _amountController.text);
     if (newAmount <= 0) return;
-    if (_type == 'transfer' && !_isPocketTx && (_destinationWalletId == null || _destinationWalletId == _walletId)) {
-      AppSnackBar.showWarning(context, 'Rekening Tidak Valid', message: 'Rekening asal dan tujuan tidak boleh sama!');
-      return;
-    }
-    if (!_canSplit && (_settled.isNotEmpty || _debtors.isNotEmpty)) {
-      AppSnackBar.showWarning(context, 'Split Bill Aktif', message: 'Hapus porsi teman dulu sebelum mengubah tipe transaksi.');
-      return;
-    }
+    if (_type == 'transfer' && !_isPocketTx && (_destinationWalletId == null || _destinationWalletId == _walletId)) { AppSnackBar.showWarning(context, l10n.txEditInvalidWalletTitle, message: l10n.txEditInvalidWalletMsg); return; }
+    if (!_canSplit && (_settled.isNotEmpty || _debtors.isNotEmpty)) { AppSnackBar.showWarning(context, l10n.txEditSplitActiveTitle, message: l10n.txEditSplitActiveMsg); return; }
     final avail = newAmount - _settledSum;
-    if (_canSplit && _settled.isNotEmpty && avail < -0.01) {
-      AppSnackBar.showWarning(context, 'Split Bill', message: 'Nominal lebih kecil dari porsi yang sudah dilunasi.');
-      return;
-    }
+    if (_canSplit && _settled.isNotEmpty && avail < -0.01) { AppSnackBar.showWarning(context, 'Split Bill', message: l10n.txEditBelowSettledMsg); return; }
     List<SplitShareDraft>? splitShares;
     if (_canSplit && _splitEnabled && _debtors.isNotEmpty) {
       try {
         final resolved = resolveEffectiveSplitShares(totalAmount: avail.clamp(0.0, double.infinity), debtors: _debtors, isEqualSplit: _splitEqual, includeSelf: _splitIncludeSelf);
         splitShares = SplitBillService.validateShares(totalAmount: avail.clamp(0.0, double.infinity), shares: resolved);
-      } on ArgumentError catch (e) {
-        AppSnackBar.showWarning(context, 'Split Bill', message: '${e.message}');
-        return;
-      }
-    } else if (_canSplit && _hadSplit) {
-      splitShares = const [];
-    }
+      } on ArgumentError catch (e) { AppSnackBar.showWarning(context, 'Split Bill', message: '${e.message}'); return; }
+    } else if (_canSplit && _hadSplit) { splitShares = const []; }
     context.read<FinanceBloc>().add(UpdateTransactionEvent(
       transactionId: widget.transaction.id, newAmount: newAmount,
       newCategoryId: _type == 'transfer' ? '11111111-1111-4111-8111-111111111111' : _categoryId,
       newNotes: _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null,
-      newType: _type, newWalletId: _walletId,
-      newDestinationWalletId: (_type == 'transfer' && !_isPocketTx) ? _destinationWalletId : null,
-      splitShares: splitShares,
+      newType: _type, newWalletId: _walletId, newDestinationWalletId: (_type == 'transfer' && !_isPocketTx) ? _destinationWalletId : null, splitShares: splitShares,
     ));
     if (widget.onSaved != null) { widget.onSaved!(); } else { Navigator.pop(context); }
-    AppSnackBar.showSuccess(context, 'Transaksi Diperbarui', message: 'Perubahan transaksi & saldo dompet berhasil diperbarui!');
+    AppSnackBar.showSuccess(context, l10n.txUpdatedTitle, message: l10n.txUpdatedMsg);
   }
 
   @override
@@ -118,7 +113,6 @@ class _TransactionDetailModalState extends State<TransactionDetailModal> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final state = context.watch<FinanceBloc>().state;
     final l10n = AppL10n.of(context);
-    final isEn = l10n.localeName.startsWith('en');
     final wallets = state.wallets, categories = state.categories;
     _walletId = wallets.any((w) => w.id == _walletId) ? _walletId : (wallets.isNotEmpty ? wallets.first.id : '');
     final destWallets = wallets.where((w) => w.id != _walletId).toList();
@@ -168,12 +162,16 @@ class _TransactionDetailModalState extends State<TransactionDetailModal> {
               const SizedBox(height: 8),
               TransactionSplitSection(
                 enabled: _splitEnabled, isEqualSplit: _splitEqual, includeSelf: _splitIncludeSelf,
+                walletName: wallets.where((w) => w.id == _walletId).firstOrNull?.name,
                 amountController: _amountController, debtors: _debtors,
                 recentDebtors: state.receivables.where((r) => !r.isDeleted).map((r) => r.debtorName).toList(),
                 alreadySettledTotal: _settledSum,
-                settledHeaderRows: buildSettledReceivableRows(_settled, AppCurrency.of(context), isEn),
-                onToggleEnabled: (v) => setState(() => _splitEnabled = v),
-                onModeChanged: (eq) => setState(() => _splitEqual = eq),
+                settledHeaderRows: buildSettledReceivableRows(
+                  _settled, AppCurrency.of(context), l10n,
+                  txById: {..._extraSettlementTxs, for (final t in state.transactions) t.id: t},
+                  walletById: {for (final w in wallets) w.id: w},
+                ),
+                onToggleEnabled: (v) => setState(() => _splitEnabled = v), onModeChanged: (eq) => setState(() => _splitEqual = eq),
                 onIncludeSelfChanged: (inc) => setState(() => _splitIncludeSelf = inc),
                 onAddDebtor: (name) => setState(() => _debtors = [..._debtors, SplitShareDraft(debtorName: name, amount: 0)]),
                 onRemoveDebtor: (i) => setState(() => _debtors = [..._debtors]..removeAt(i)),

@@ -99,6 +99,7 @@ void main() {
       for (final rowKey in const [
         'settings_hide_balance_row',
         'settings_refresh_rate_row',
+        'settings_blur_effects_row',
         'settings_biometric_row',
         'settings_privacy_screen_row',
         'settings_theme_menu_row',

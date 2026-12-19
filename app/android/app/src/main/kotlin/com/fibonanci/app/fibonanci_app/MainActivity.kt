@@ -1,6 +1,5 @@
 package com.fibonanci.app.fibonanci_app
 
-import android.app.ActivityManager
 import android.app.DownloadManager
 import android.content.ComponentName
 import android.content.Context
@@ -10,7 +9,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
-import android.os.StatFs
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.util.Log
@@ -38,10 +36,7 @@ class MainActivity : FlutterActivity() {
     private val METHOD_CHANNEL = "com.fibonanci.app/notification_service"
     private val EVENT_CHANNEL = "com.fibonanci.app/live_notifications"
     private val SMART_INPUT_CHANNEL = "com.fibonanci.app/smart_input"
-    private val LOCAL_LLM_CHANNEL = "com.fibonanci.app/local_llm"
-    private val LOCAL_LLM_STREAM_CHANNEL = "com.fibonanci.app/local_llm_stream"
     private lateinit var smartInputHelper: SmartInputHelper
-    private lateinit var localLlmHelper: LocalLlmHelper
     private var pendingAuthCallback: ((Boolean) -> Unit)? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -53,41 +48,7 @@ class MainActivity : FlutterActivity() {
         )
         ensureNotificationListenerBound()
         smartInputHelper = SmartInputHelper(this)
-        localLlmHelper = LocalLlmHelper(applicationContext)
         Thread { cleanupStaleApks(removeInstalledOrOlder = true) }.start()
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LOCAL_LLM_CHANNEL).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "generateResponse" -> {
-                    val modelPath = call.argument<String>("modelPath")
-                    val prompt = call.argument<String>("prompt")
-                    val maxTokens = (call.argument<Any>("maxTokens") as? Number)?.toInt() ?: 1024
-                    if (modelPath.isNullOrBlank() || prompt.isNullOrBlank()) {
-                        result.error("INVALID_ARGS", "modelPath and prompt are required", null)
-                    } else {
-                        localLlmHelper.generateResponse(modelPath, prompt, maxTokens, result)
-                    }
-                }
-                else -> result.notImplemented()
-            }
-        }
-        EventChannel(flutterEngine.dartExecutor.binaryMessenger, LOCAL_LLM_STREAM_CHANNEL).setStreamHandler(
-            object : EventChannel.StreamHandler {
-                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
-                    val args = arguments as? Map<*, *>
-                    val modelPath = args?.get("modelPath") as? String
-                    val prompt = args?.get("prompt") as? String
-                    val maxTokens = (args?.get("maxTokens") as? Number)?.toInt() ?: 768
-                    if (modelPath.isNullOrBlank() || prompt.isNullOrBlank()) {
-                        events?.error("INVALID_ARGS", "modelPath and prompt are required", null)
-                        return
-                    }
-                    localLlmHelper.streamResponse(modelPath, prompt, maxTokens, events)
-                }
-                override fun onCancel(arguments: Any?) {
-                    localLlmHelper.cancelStream()
-                }
-            }
-        )
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getDatabaseEncryptionKey" -> {
@@ -209,24 +170,6 @@ class MainActivity : FlutterActivity() {
                 "getDeviceAbi" -> {
                     val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
                     result.success(abi)
-                }
-                "getDeviceSpecs" -> {
-                    val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
-                    val is64Bit = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
-                    val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-                    val memInfo = ActivityManager.MemoryInfo()
-                    am.getMemoryInfo(memInfo)
-                    val totalRamMb = (memInfo.totalMem / (1024L * 1024L)).toInt()
-                    val stat = StatFs(filesDir.absolutePath)
-                    val freeStorageMb = (stat.availableBytes / (1024L * 1024L)).toInt()
-                    result.success(
-                        mapOf(
-                            "abi" to abi,
-                            "is64Bit" to is64Bit,
-                            "totalRamMb" to totalRamMb,
-                            "freeStorageMb" to freeStorageMb
-                        )
-                    )
                 }
                 "sendReportEmail" -> {
                     val toEmail = call.argument<String>("toEmail") ?: ""
@@ -784,9 +727,6 @@ class MainActivity : FlutterActivity() {
         FibonanciNotificationListener.liveNotificationListener = null
         if (::smartInputHelper.isInitialized) {
             smartInputHelper.dispose()
-        }
-        if (::localLlmHelper.isInitialized) {
-            localLlmHelper.close()
         }
         super.onDestroy()
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -20,6 +21,7 @@ import 'presentation/widgets/common/common_widgets.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await initializeDateFormatting('id_ID', null);
   await initializeDateFormatting('en_US', null);
   await ProfilePreferencesStorage.load();
@@ -72,8 +74,30 @@ class FiBOnanciApp extends StatelessWidget {
                     ? platformBrightness
                     : (themeMode == ThemeMode.dark ? Brightness.dark : Brightness.light);
                 AppColors.updateBrightness(effectiveBrightness);
-                return ThemeCircleReveal(
-                  child: IPhoneViewportContainer(child: child),
+                final isDark = effectiveBrightness == Brightness.dark;
+                return AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: SystemUiOverlayStyle(
+                    statusBarColor: Colors.transparent,
+                    statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+                    statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+                    systemStatusBarContrastEnforced: false,
+                  ),
+                  child: ThemeCircleReveal(
+                    child: IPhoneViewportContainer(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          child,
+                          const Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            child: ProgressiveStatusBarBlur(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 );
               },
               home: FibonanciSplashGate(child: MainShell(db: database)),

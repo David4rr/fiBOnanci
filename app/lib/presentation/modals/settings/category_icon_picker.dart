@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/l10n/locale_notifier.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/category_icon_resolver.dart';
@@ -17,6 +18,7 @@ class CategoryIconPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
     final activeColor = accentColor ?? AppColors.neoChartreuse;
     final currentItem = CategoryIconResolver.availableIcons.firstWhere(
       (item) => item.id == selectedIcon,
@@ -30,7 +32,7 @@ class CategoryIconPicker extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'PILIH IKON',
+              l10n.catPickIconHeader,
               style: AppTypography.badgeLabel.copyWith(
                 color: AppColors.textSubtle,
                 letterSpacing: 1.2,
@@ -42,7 +44,7 @@ class CategoryIconPicker extends StatelessWidget {
                 Icon(currentItem.icon, size: 13, color: activeColor),
                 const SizedBox(width: 4),
                 Text(
-                  currentItem.label,
+                  CategoryIconResolver.localizedLabel(l10n, currentItem.id),
                   style: AppTypography.badgeLabel.copyWith(
                     color: activeColor,
                     fontWeight: FontWeight.w600,

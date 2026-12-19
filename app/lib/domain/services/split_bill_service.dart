@@ -1,18 +1,23 @@
 import '../../data/database/app_database.dart';
 
+export 'split_bill_checkout.dart';
+
 /// Input value object describing one friend's share of a split expense.
 class SplitShareDraft {
   final String debtorName;
   final double amount;
+  final bool isPaidDirect;
 
   const SplitShareDraft({
     required this.debtorName,
     required this.amount,
+    this.isPaidDirect = false,
   });
 
-  SplitShareDraft copyWith({String? debtorName, double? amount}) => SplitShareDraft(
+  SplitShareDraft copyWith({String? debtorName, double? amount, bool? isPaidDirect}) => SplitShareDraft(
         debtorName: debtorName ?? this.debtorName,
         amount: amount ?? this.amount,
+        isPaidDirect: isPaidDirect ?? this.isPaidDirect,
       );
 }
 

@@ -41,6 +41,11 @@ class SettingsAutomationDataSection extends StatelessWidget {
           onTap: () => onNavigate(SettingsSubRoute.refreshRate),
         ),
         SettingsStyle.menuRow(
+          key: const Key('settings_blur_effects_row'),
+          title: l10n.localeName.startsWith('en') ? 'Blur Effects' : 'Efek Blur',
+          onTap: () => onNavigate(SettingsSubRoute.blurEffects),
+        ),
+        SettingsStyle.menuRow(
           key: const Key('settings_biometric_row'),
           title: l10n.settingsBiometricLock,
           onTap: () => onNavigate(SettingsSubRoute.biometricLock),

@@ -181,6 +181,7 @@ abstract class FinanceRepository {
   Future<void> restoreJsonBackup(Map<String, dynamic> data);
   Stream<List<ReceivableEntry>> watchReceivables({String? profileId});
   Future<List<ReceivableEntry>> getReceivables({String? profileId});
+  Future<List<TransactionEntry>> getTransactionsByIds(Iterable<String> ids, {String? profileId});
   Future<String> addSplitTransaction({
     required String walletId, required String categoryId, required double amount,
     required List<SplitShareDraft> shares, String? notes, DateTime? transactionDate, String? profileId,

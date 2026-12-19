@@ -128,6 +128,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const Key('inline_cashflow_in'))).data, '+Rp 150.000');
     expect(tester.widget<Text>(find.byKey(const Key('inline_cashflow_out'))).data, '-Rp 65.000');
+    expect(find.text('Hari ini'), findsOneWidget);
+    final deckBottom = tester.getBottomLeft(find.byType(Hero)).dy;
+    final stripTop = tester.getTopLeft(find.byType(InlineCashflowStrip)).dy;
+    expect(stripTop, greaterThanOrEqualTo(deckBottom));
 
     final dayKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     await tester.pumpWidget(wrap(Column(children: [

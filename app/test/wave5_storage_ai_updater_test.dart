@@ -135,7 +135,6 @@ void main() {
 
   group('Wave 5 — VoiceAiSettingsStorage', () {
     late Directory tmpDir;
-    late Directory modelsDir;
     late File settingsFile;
 
     Future<String> fakeEnc(String raw) async => 'ENC_V1:${base64Encode(utf8.encode(raw))}';
@@ -146,13 +145,11 @@ void main() {
 
     setUp(() async {
       tmpDir = await Directory.systemTemp.createTemp('wave5_voice_');
-      modelsDir = await Directory(p.join(tmpDir.path, 'llm_models')).create();
       settingsFile = File(p.join(tmpDir.path, 'voice_ai_settings.json'));
       VoiceAiSettingsStorage.resetForTest(
         customFile: settingsFile,
         encryptOverride: fakeEnc,
         decryptOverride: fakeDec,
-        allowedModelDirOverride: modelsDir,
       );
     });
 
@@ -162,9 +159,9 @@ void main() {
     });
 
     test('encrypts apiKey at rest and never stores plaintext api_key on disk', () async {
-      await VoiceAiSettingsStorage.save(enabled: true, mode: 'api', apiKey: '  AIzaSecret999  ');
+      await VoiceAiSettingsStorage.save(enabled: true, provider: 'xai', model: 'grok-4.1-fast', apiKey: '  xai-Secret999  ');
       final rawDisk = await settingsFile.readAsString();
-      expect(rawDisk, isNot(contains('AIzaSecret999')));
+      expect(rawDisk, isNot(contains('xai-Secret999')));
       expect(rawDisk, isNot(contains('"api_key"')));
       expect(rawDisk, contains('"api_key_enc"'));
 
@@ -172,11 +169,12 @@ void main() {
         customFile: settingsFile,
         encryptOverride: fakeEnc,
         decryptOverride: fakeDec,
-        allowedModelDirOverride: modelsDir,
       );
       await VoiceAiSettingsStorage.load();
       expect(VoiceAiSettingsStorage.isActive, isTrue);
-      expect(VoiceAiSettingsStorage.apiKey, 'AIzaSecret999');
+      expect(VoiceAiSettingsStorage.provider, 'xai');
+      expect(VoiceAiSettingsStorage.effectiveModel, 'grok-4.1-fast');
+      expect(VoiceAiSettingsStorage.apiKey, 'xai-Secret999');
     });
 
     test('fails closed when vault encryption throws without mutating state or writing file', () async {
@@ -184,10 +182,9 @@ void main() {
         customFile: settingsFile,
         encryptOverride: (_) async => throw const SecurityVaultException('vault_locked', 'locked'),
         decryptOverride: fakeDec,
-        allowedModelDirOverride: modelsDir,
       );
       await expectLater(
-        VoiceAiSettingsStorage.save(enabled: true, mode: 'api', apiKey: 'AIzaShouldNotSave'),
+        VoiceAiSettingsStorage.save(enabled: true, provider: 'gemini', apiKey: 'AIzaShouldNotSave'),
         throwsA(isA<SecurityVaultException>()),
       );
       expect(await settingsFile.exists(), isFalse);
@@ -195,7 +192,7 @@ void main() {
       expect(VoiceAiSettingsStorage.isActive, isFalse);
     });
 
-    test('migrates legacy plaintext api_key to api_key_enc on load', () async {
+    test('migrates legacy plaintext api_key and legacy mode fields cleanly', () async {
       await settingsFile.writeAsString(jsonEncode({
         'enabled': true,
         'mode': 'api',
@@ -203,45 +200,37 @@ void main() {
         'local_model_path': '',
       }));
       await VoiceAiSettingsStorage.load();
+      expect(VoiceAiSettingsStorage.provider, 'gemini');
       expect(VoiceAiSettingsStorage.apiKey, 'AIzaLegacy123');
+      expect(VoiceAiSettingsStorage.isActive, isTrue);
       final migrated = await settingsFile.readAsString();
       expect(migrated, isNot(contains('AIzaLegacy123')));
       expect(migrated, contains('"api_key_enc"'));
-    });
+      expect(migrated, contains('"provider":"gemini"'));
 
-    test('rejects unknown mode and escaping or symlink localModelPath', () async {
-      await expectLater(
-        VoiceAiSettingsStorage.save(enabled: true, mode: 'cloud'),
-        throwsArgumentError,
-      );
-      final outside = File(p.join(tmpDir.path, 'escape.task'))..writeAsStringSync('x');
-      await expectLater(
-        VoiceAiSettingsStorage.save(enabled: true, mode: 'local', localModelPath: outside.path),
-        throwsArgumentError,
-      );
-      final link = Link(p.join(modelsDir.path, 'sym.task'))..createSync(outside.path);
-      await expectLater(
-        VoiceAiSettingsStorage.save(enabled: true, mode: 'local', localModelPath: link.path),
-        throwsArgumentError,
-      );
-    });
-
-    test('caches local model existence asynchronously instead of blocking existsSync in getter', () async {
-      final model = File(p.join(modelsDir.path, 'qwen.task'))..writeAsStringSync('weights');
-      await VoiceAiSettingsStorage.save(enabled: true, mode: 'local', localModelPath: model.path);
-      expect(VoiceAiSettingsStorage.isActive, isTrue);
-
-      await model.delete();
-      expect(VoiceAiSettingsStorage.isActive, isTrue);
-
-      VoiceAiSettingsStorage.resetForTest(
-        customFile: settingsFile,
-        encryptOverride: fakeEnc,
-        decryptOverride: fakeDec,
-        allowedModelDirOverride: modelsDir,
-      );
+      await settingsFile.writeAsString(jsonEncode({
+        'enabled': true,
+        'mode': 'local',
+        'local_model_path': '/old/qwen.task',
+      }));
+      VoiceAiSettingsStorage.resetForTest(customFile: settingsFile, encryptOverride: fakeEnc, decryptOverride: fakeDec);
       await VoiceAiSettingsStorage.load();
+      expect(VoiceAiSettingsStorage.isEnabled, isFalse);
       expect(VoiceAiSettingsStorage.isActive, isFalse);
+      expect(VoiceAiSettingsStorage.provider, 'gemini');
+    });
+
+    test('rejects unknown provider, invalid model ID, and non-HTTPS/private custom endpoint', () async {
+      await expectLater(VoiceAiSettingsStorage.save(enabled: true, provider: 'local'), throwsArgumentError);
+      await expectLater(VoiceAiSettingsStorage.save(enabled: true, provider: 'gemini', model: '../evil'), throwsArgumentError);
+      await expectLater(
+        VoiceAiSettingsStorage.save(enabled: true, provider: 'custom', customEndpoint: 'http://example.com/v1/chat/completions'),
+        throwsArgumentError,
+      );
+      await expectLater(
+        VoiceAiSettingsStorage.save(enabled: true, provider: 'custom', customEndpoint: 'https://127.0.0.1/v1/chat/completions'),
+        throwsArgumentError,
+      );
     });
   });
 
@@ -481,6 +470,28 @@ void main() {
         ),
         throwsA(isA<AiProviderException>().having((e) => e.code, 'code', 'timeout')),
       );
+    });
+
+    test('Hybrid router applies explicit default wallet on AI expense/income, never on transfer', () async {
+      final expAi = _StubAiProvider(() async => SmartTransactionDraft(
+        amount: 25000, type: 'expense', notes: 'Kopi', rawText: 'kopi 25rb', source: SmartInputSource.voice, usedAiFallback: true,
+      ));
+      final expDraft = await HybridSmartTransactionParser.parseAsync(
+        rawText: 'kopi 25rb', source: SmartInputSource.voice, wallets: wallets, categories: categories,
+        preferredWalletId: 'w_active', aiProvider: expAi,
+      );
+      expect(expDraft.walletId, 'w_active');
+      expect(expDraft.usedDefaultWallet, isTrue);
+
+      final tfAi = _StubAiProvider(() async => SmartTransactionDraft(
+        amount: 100000, type: 'transfer', destinationWalletId: 'w_active', rawText: 'tf ke bca 100rb', source: SmartInputSource.voice, usedAiFallback: true,
+      ));
+      final tfDraft = await HybridSmartTransactionParser.parseAsync(
+        rawText: 'tf ke bca 100rb', source: SmartInputSource.voice, wallets: wallets, categories: categories,
+        preferredWalletId: 'w_active', aiProvider: tfAi,
+      );
+      expect(tfDraft.walletId, isNull);
+      expect(tfDraft.usedDefaultWallet, isFalse);
     });
   });
 

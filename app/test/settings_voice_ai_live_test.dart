@@ -15,40 +15,45 @@ void main() {
         home: Scaffold(body: SettingsVoiceAiSubPage()),
       );
 
-  testWidgets('toggle activates immediately without a Save button and live-updates mode & API key', (tester) async {
+  testWidgets('supports multi-provider selection (Gemini -> Grok xAI), live auto-save, and clear-key auto-OFF', (tester) async {
     await tester.pumpWidget(wrap());
     await tester.pumpAndSettle();
 
     expect(find.text('Simpan Konfigurasi'), findsNothing);
+    expect(find.text('Local LLM (Offline)'), findsNothing);
+    expect(find.byKey(const Key('settings_voice_ai_provider_field')), findsOneWidget);
 
-    // Turning ON in local mode without model keeps toggle OFF.
+    // Turning ON without key keeps toggle OFF.
     await tester.tap(find.byKey(const Key('settings_voice_ai_switch')));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
     expect(VoiceAiSettingsStorage.isEnabled, isFalse);
 
-    // Switch to API mode, enter key, then toggle ON immediately (even before debounce).
-    await tester.tap(find.byKey(const Key('settings_voice_ai_mode_api')));
-    await tester.pumpAndSettle();
-    expect(VoiceAiSettingsStorage.mode, 'api');
-    expect(find.byKey(const Key('settings_voice_ai_key_field')), findsOneWidget);
-
+    // Enter Gemini key and toggle ON immediately.
     await tester.enterText(find.byKey(const Key('settings_voice_ai_key_field')), 'AIzaFirstKey');
     await tester.tap(find.byKey(const Key('settings_voice_ai_switch')));
     await tester.pumpAndSettle();
-
     expect(VoiceAiSettingsStorage.isActive, isTrue);
-    expect(VoiceAiSettingsStorage.mode, 'api');
+    expect(VoiceAiSettingsStorage.provider, 'gemini');
     expect(VoiceAiSettingsStorage.apiKey, 'AIzaFirstKey');
 
-    // Editing key while toggle is ON live-updates after debounce.
-    await tester.enterText(find.byKey(const Key('settings_voice_ai_key_field')), 'AIzaUpdatedKey');
+    // Switch provider to Grok (xAI) via dropdown and verify default model updates.
+    await tester.tap(find.byKey(const Key('settings_voice_ai_provider_field')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Grok (xAI)').last);
+    await tester.pumpAndSettle();
+    expect(VoiceAiSettingsStorage.provider, 'xai');
+    expect(VoiceAiSettingsStorage.effectiveModel, 'grok-4.1-fast');
+
+    // Edit API key and model live.
+    await tester.enterText(find.byKey(const Key('settings_voice_ai_key_field')), 'xai-live-key');
+    await tester.enterText(find.byKey(const Key('settings_voice_ai_model_field')), 'grok-4.7');
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(VoiceAiSettingsStorage.isActive, isTrue);
-    expect(VoiceAiSettingsStorage.apiKey, 'AIzaUpdatedKey');
+    expect(VoiceAiSettingsStorage.apiKey, 'xai-live-key');
+    expect(VoiceAiSettingsStorage.effectiveModel, 'grok-4.7');
 
-    // Clearing key while toggle is ON turns toggle OFF cleanly.
+    // Clearing key while ON automatically turns toggle OFF.
     await tester.enterText(find.byKey(const Key('settings_voice_ai_key_field')), '');
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();

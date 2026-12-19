@@ -313,7 +313,7 @@ void main() {
     });
 
     test('invokes optional AI fallback only when regex misses and guards pass', () async {
-      await VoiceAiSettingsStorage.save(enabled: true, mode: 'api', apiKey: 'test-key');
+      await VoiceAiSettingsStorage.save(enabled: true, provider: 'gemini', apiKey: 'test-key');
       final fake = _FakeAiProvider();
       HybridSmartTransactionParser.configuredAiProvider = fake;
 
@@ -453,7 +453,7 @@ void main() {
       addTearDown(db.close);
       await db.update(db.wallets).write(const WalletsCompanion(isDeleted: drift.Value(true)));
       await _insertWallet(db, name: 'BCA Utama', type: 'bank', balance: 1000000);
-      await VoiceAiSettingsStorage.save(enabled: true, mode: 'api', apiKey: 'test-key');
+      await VoiceAiSettingsStorage.save(enabled: true, provider: 'gemini', apiKey: 'test-key');
 
       final badProviders = <SmartVoiceAiProvider>[
         _ConfigurableAiProvider((raw, src) async => SmartTransactionDraft(amount: 50000, type: 'transfer', notes: 'Test', rawText: raw, source: src)),

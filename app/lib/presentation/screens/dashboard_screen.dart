@@ -6,7 +6,7 @@ import '../../bloc/finance/finance_state.dart';
 import '../../core/formatters/app_currency.dart';
 import '../../core/native_bridge/notification_bridge.dart';
 import '../../domain/services/cashflow_analytics_service.dart';
-import '../../domain/services/split_bill_service.dart';
+import '../../domain/services/daily_pace_calculator.dart';
 import '../theme/app_colors.dart';
 import '../widgets/dashboard_bento_grid.dart';
 import '../widgets/notification_permission_banner.dart';
@@ -95,8 +95,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
               final n = now.toLocal();
               return d.year == n.year && d.month == n.month && d.day == n.day;
             }).toList();
-            final recTotals = SplitBillService.totalsByTransaction(state.receivables);
-            final todayExpense = todayTransactions.fold<double>(0.0, (s, t) => s + SplitBillService.effectiveExpenseAmount(t, recTotals));
+            final todayUsage = DailyPaceCalculator.computeTodayUsage(
+              todayTransactions: todayTransactions,
+              receivables: state.receivables,
+              metrics: metrics,
+            );
 
             final isFiltering = _searchQuery.isNotEmpty || _typeFilter != 'all' || _walletFilter != null;
             final baseTransactions = isFiltering ? allTransactions : todayTransactions;
@@ -154,7 +157,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       subscriptions: subscriptions,
                       currencyFormatter: AppCurrency.forCode(state.profile.currency),
                       isBalanceHidden: state.isBalanceHidden,
-                      todayExpense: todayExpense,
+                      todayExpense: todayUsage.effectiveExpense,
+                      todayOperationalDebit: todayUsage.operationalWalletDebit,
                       referenceDate: now,
                       trackingStartDate: state.profile.createdAt,
                       transactions: allTransactions,

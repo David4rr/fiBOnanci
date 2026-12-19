@@ -20,6 +20,7 @@ class WalletDetailPageView extends StatelessWidget {
   final List<WalletEntry> allWallets;
   final List<TransactionEntry> transactions;
   final List<TransactionEntry> filteredTx;
+  final List<ReceivableEntry> receivables;
   final TextEditingController searchController;
   final String searchQuery;
   final WalletTxFilter selectedFilter;
@@ -47,6 +48,7 @@ class WalletDetailPageView extends StatelessWidget {
     required this.allWallets,
     required this.transactions,
     required this.filteredTx,
+    this.receivables = const [],
     required this.searchController,
     required this.searchQuery,
     required this.selectedFilter,
@@ -85,6 +87,7 @@ class WalletDetailPageView extends StatelessWidget {
               allWallets: allWallets,
               transactions: transactions,
               filteredTx: filteredTx,
+              receivables: receivables,
               searchController: searchController,
               searchQuery: searchQuery,
               selectedFilter: selectedFilter,

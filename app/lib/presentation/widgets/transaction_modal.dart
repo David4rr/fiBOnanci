@@ -42,7 +42,8 @@ class _TransactionModalState extends State<TransactionModal> {
   final _notesController = TextEditingController();
   String _type = 'expense';
   String? _selectedWalletId, _selectedDestinationWalletId, _selectedCategoryId, _selectedTargetProfileId;
-  bool _requireExplicitWallet = false, _splitEnabled = false, _splitEqual = true, _splitIncludeSelf = true;
+  bool _requireExplicitWallet = false, _requireExplicitCategory = false, _splitEnabled = false, _splitEqual = true, _splitIncludeSelf = true;
+  double? _splitActualDebitOverride;
   List<WalletEntry> _targetProfileWallets = const [];
   List<SplitShareDraft> _debtors = const [];
 
@@ -74,14 +75,15 @@ class _TransactionModalState extends State<TransactionModal> {
     if (draft.walletId != null) { _selectedWalletId = draft.walletId; _requireExplicitWallet = false; }
     else if (widget.initialWalletId == null) { _selectedWalletId = null; _requireExplicitWallet = true; }
     _selectedDestinationWalletId = draft.destinationWalletId ?? _selectedDestinationWalletId;
-    _selectedCategoryId = draft.categoryId ?? _selectedCategoryId;
+    if (draft.type != 'transfer' && draft.categoryId == null) { _selectedCategoryId = null; _requireExplicitCategory = true; }
+    else if (draft.categoryId != null) { _selectedCategoryId = draft.categoryId; _requireExplicitCategory = false; }
     if (draft.notes != null && draft.notes!.isNotEmpty) _notesController.text = draft.notes!;
   }
 
   Future<void> _triggerSmartInput(SmartInputSource source) async {
     final state = context.read<FinanceBloc>().state;
     final draft = await executeSmartTransactionCapture(
-      context, source: source, wallets: state.wallets, categories: state.categories, preferredWalletId: _selectedWalletId,
+      context, source: source, wallets: state.wallets, categories: state.categories, preferredWalletId: _selectedWalletId, recentTransactions: state.transactions,
     );
     if (!mounted || draft == null || !draft.hasMeaningfulData) return;
     setState(() => _applyDraft(draft));
@@ -105,7 +107,8 @@ class _TransactionModalState extends State<TransactionModal> {
     final l10n = AppL10n.of(context);
     final amount = AppCurrency.parseInputOf(context, _amountController.text);
     if (_selectedWalletId == null) { AppSnackBar.showWarning(context, l10n.txSelectAccount); return; }
-    if (amount <= 0 || (_type != 'transfer' && _selectedCategoryId == null)) return;
+    if (_type != 'transfer' && _selectedCategoryId == null) { AppSnackBar.showWarning(context, l10n.txSelectCategory); return; }
+    if (amount <= 0) return;
     final bloc = context.read<FinanceBloc>();
     final isCross = _type == 'transfer' && _selectedTargetProfileId != null && _selectedTargetProfileId != bloc.state.profile.id;
     if (isCross && _selectedDestinationWalletId == null) { AppSnackBar.showWarning(context, l10n.txErrDestEmptyTitle, message: l10n.txErrDestEmptyMsg); return; }
@@ -115,11 +118,16 @@ class _TransactionModalState extends State<TransactionModal> {
     }
     final note = _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null;
     if (_type == 'expense' && _splitEnabled) {
+      final isEn = l10n.localeName.startsWith('en');
       final resolved = resolveEffectiveSplitShares(totalAmount: amount, debtors: _debtors, isEqualSplit: _splitEqual, includeSelf: _splitIncludeSelf);
-      try {
-        final validated = SplitBillService.validateShares(totalAmount: amount, shares: resolved);
-        bloc.add(AddSplitTransactionEvent(walletId: _selectedWalletId!, categoryId: _selectedCategoryId!, amount: amount, shares: validated, notes: note, transactionDate: DateTime.now()));
-      } on ArgumentError catch (e) { AppSnackBar.showWarning(context, 'Split Bill', message: '${e.message}'); return; }
+      final summary = SplitCheckoutCalculator.evaluate(billTotal: amount, shares: resolved, actualWalletDebitOverride: _splitActualDebitOverride);
+      if (!summary.isValid) { AppSnackBar.showWarning(context, 'Split Bill', message: localizedSplitCheckoutError(summary, AppCurrency.read(context), l10n)); return; }
+      final finalNote = SplitCheckoutCalculator.appendCheckoutNote(userNote: note, summary: summary, formatAmount: AppCurrency.read(context).format, isEn: isEn);
+      if (summary.owedShares.isNotEmpty) {
+        bloc.add(AddSplitTransactionEvent(walletId: _selectedWalletId!, categoryId: _selectedCategoryId!, amount: summary.actualWalletDebit, shares: summary.owedShares, notes: finalNote, transactionDate: DateTime.now()));
+      } else {
+        bloc.add(AddTransactionEvent(walletId: _selectedWalletId!, amount: summary.actualWalletDebit, type: 'expense', transactionDate: DateTime.now(), categoryId: _selectedCategoryId!, notes: finalNote));
+      }
     } else if (isCross) {
       bloc.add(TransferCrossProfileEvent(sourceWalletId: _selectedWalletId!, destinationWalletId: _selectedDestinationWalletId!, amount: amount, notes: note, transactionDate: DateTime.now()));
     } else {
@@ -140,20 +148,14 @@ class _TransactionModalState extends State<TransactionModal> {
     if (!_requireExplicitWallet && _selectedWalletId == null && state.wallets.isNotEmpty) _selectedWalletId = state.wallets.first.id;
     final isCross = _type == 'transfer' && _selectedTargetProfileId != null && _selectedTargetProfileId != state.profile.id;
     final destWallets = isCross ? _targetProfileWallets : state.wallets.where((w) => w.id != _selectedWalletId).toList();
-    if (_selectedDestinationWalletId == null || !destWallets.any((w) => w.id == _selectedDestinationWalletId)) {
-      _selectedDestinationWalletId = destWallets.isNotEmpty ? destWallets.first.id : null;
-    }
+    if (_selectedDestinationWalletId == null || !destWallets.any((w) => w.id == _selectedDestinationWalletId)) _selectedDestinationWalletId = destWallets.isNotEmpty ? destWallets.first.id : null;
     final matchingCats = state.categories.where((c) => !c.isDeleted && c.type == _type).toList();
-    if (_type != 'transfer' && (_selectedCategoryId == null || !matchingCats.any((c) => c.id == _selectedCategoryId))) {
-      _selectedCategoryId = matchingCats.isNotEmpty ? matchingCats.first.id : null;
-    }
+    if (_type != 'transfer' && !_requireExplicitCategory && (_selectedCategoryId == null || !matchingCats.any((c) => c.id == _selectedCategoryId))) _selectedCategoryId = matchingCats.isNotEmpty ? matchingCats.first.id : null;
+    if (_type != 'transfer' && _selectedCategoryId != null && !matchingCats.any((c) => c.id == _selectedCategoryId)) _selectedCategoryId = null;
 
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.canvasCardSurface,
-        borderRadius: widget.isInline ? BorderRadius.zero : const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      decoration: BoxDecoration(color: AppColors.canvasCardSurface, borderRadius: widget.isInline ? BorderRadius.zero : const BorderRadius.vertical(top: Radius.circular(28))),
       child: Padding(
         padding: widget.isInline ? EdgeInsets.fromLTRB(20, 16, 20, 48 + bottomInset) : EdgeInsets.fromLTRB(24, 16, 24, 24 + bottomInset),
         child: SingleChildScrollView(
@@ -161,13 +163,8 @@ class _TransactionModalState extends State<TransactionModal> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (!widget.isInline) TransactionModalHeaderView(type: _type, onClose: widget.onClose ?? () => Navigator.pop(context)),
               TransactionFormInputs(
-                type: _type,
-                onTypeChanged: (t) => setState(() {
-                  _type = t;
-                  final cats = state.categories.where((c) => !c.isDeleted && c.type == t).toList();
-                  _selectedCategoryId = cats.isNotEmpty ? cats.first.id : null;
-                }),
-                amountController: _amountController,
+                type: _type, amountController: _amountController,
+                onTypeChanged: (t) => setState(() { _type = t; _requireExplicitCategory = false; final cats = state.categories.where((c) => !c.isDeleted && c.type == t).toList(); _selectedCategoryId = cats.isNotEmpty ? cats.first.id : null; }),
                 selectedWalletId: _selectedWalletId, wallets: state.wallets,
                 onWalletChanged: (val) => setState(() { _selectedWalletId = val; _requireExplicitWallet = false; }),
                 profiles: state.profiles, currentProfile: state.profile,
@@ -176,17 +173,19 @@ class _TransactionModalState extends State<TransactionModal> {
                 selectedDestinationWalletId: _selectedDestinationWalletId, destWallets: destWallets,
                 onDestinationWalletChanged: (val) => setState(() => _selectedDestinationWalletId = val),
                 selectedCategoryId: _selectedCategoryId, matchingCats: matchingCats,
-                onCategoryChanged: (val) => setState(() => _selectedCategoryId = val),
+                onCategoryChanged: (val) => setState(() { _selectedCategoryId = val; _requireExplicitCategory = false; }),
                 notesController: _notesController,
                 splitSection: _type != 'expense' ? null : TransactionSplitSection(
-                  enabled: _splitEnabled, isEqualSplit: _splitEqual, includeSelf: _splitIncludeSelf,
-                  amountController: _amountController, debtors: _debtors,
+                  enabled: _splitEnabled, isEqualSplit: _splitEqual, includeSelf: _splitIncludeSelf, allowDebitOverride: true,
+                  walletName: state.wallets.where((w) => w.id == _selectedWalletId).firstOrNull?.name,
+                  actualDebitOverride: _splitActualDebitOverride, amountController: _amountController, debtors: _debtors,
                   recentDebtors: state.receivables.where((r) => !r.isDeleted).map((r) => r.debtorName).toList(),
-                  onToggleEnabled: (v) => setState(() => _splitEnabled = v),
-                  onModeChanged: (eq) => setState(() => _splitEqual = eq),
+                  onToggleEnabled: (v) => setState(() => _splitEnabled = v), onModeChanged: (eq) => setState(() => _splitEqual = eq),
                   onIncludeSelfChanged: (inc) => setState(() => _splitIncludeSelf = inc),
                   onAddDebtor: (name) => setState(() => _debtors = [..._debtors, SplitShareDraft(debtorName: name, amount: 0)]),
                   onRemoveDebtor: (i) => setState(() => _debtors = [..._debtors]..removeAt(i)),
+                  onTogglePaidDirect: (i) => setState(() { final n = [..._debtors]; n[i] = n[i].copyWith(isPaidDirect: !n[i].isPaidDirect); _debtors = n; }),
+                  onActualDebitOverrideChanged: (v) => setState(() => _splitActualDebitOverride = v),
                   onCustomAmountChanged: (i, amt) => setState(() { final n = [..._debtors]; n[i] = n[i].copyWith(amount: amt); _debtors = n; }),
                 ),
                 onCancel: widget.onClose ?? () => Navigator.pop(context), onSave: _onSave,

@@ -11,8 +11,7 @@ enum ReportSubRoute {
       };
 
   String localizedSubtitle(AppLocalizations l10n) => switch (this) {
-        ReportSubRoute.aiAdvisor =>
-          VoiceAiSettingsStorage.mode == 'local' ? l10n.reportAiSubLocal : l10n.reportAiSubGemini,
+        ReportSubRoute.aiAdvisor => l10n.reportAiAnalysisVia(VoiceAiSettingsStorage.activePreset.displayName),
         ReportSubRoute.history => l10n.financialReportTitle,
       };
 }

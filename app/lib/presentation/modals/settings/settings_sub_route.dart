@@ -3,6 +3,7 @@ import '../../../l10n/app_localizations.dart';
 enum SettingsSubRoute {
   hideBalance('Samarkan Nominal Saldo', 'Sembunyikan nominal sensitif di layar utama'),
   refreshRate('Mode Layar 120Hz', 'Animasi lebih halus di layar dengan refresh rate tinggi'),
+  blurEffects('Efek Blur', 'Efek blur tambahan untuk status bar transparan progresive blur'),
   biometricLock('Kunci Biometrik / PIN', 'Amankan akses aplikasi dengan sidik jari, wajah, atau PIN'),
   privacyScreen('Pelindung Layar Privasi', 'Sembunyikan pratinjau aplikasi di Recent Apps'),
   theme('Tema Tampilan', 'Pilih mode terang, gelap, atau ikuti sistem'),
@@ -18,7 +19,7 @@ enum SettingsSubRoute {
   exportData('Ekspor Data Transaksi', 'Simpan laporan transaksi ke file CSV atau Excel (.xls)'),
   clearTransactions('Bersihkan Riwayat Transaksi', 'Hapus seluruh mutasi & reset saldo profil aktif'),
   deleteProfile('Hapus Profil', 'Hapus atau reset akun profil aktif dari perangkat'),
-  voiceAi('Tanya AI', 'Atur AI lokal atau Gemini untuk Konsultasi AI'),
+  voiceAi('Tanya AI', 'Atur penyedia API AI (Gemini, Grok, OpenAI, dll.)'),
   aboutApp('Tentang Aplikasi', 'Informasi versi, lisensi, & status rilis'),
   billReminders('Pengingat Tagihan', 'Pilih jadwal notifikasi sebelum tagihan jatuh tempo');
 
@@ -29,6 +30,7 @@ enum SettingsSubRoute {
   String localizedTitle(AppLocalizations l10n) => switch (this) {
         SettingsSubRoute.hideBalance => l10n.settingsHideBalance,
         SettingsSubRoute.refreshRate => l10n.settingsHighRefreshRate,
+        SettingsSubRoute.blurEffects => l10n.localeName.startsWith('en') ? 'Blur Effects' : 'Efek Blur',
         SettingsSubRoute.biometricLock => l10n.settingsBiometricLock,
         SettingsSubRoute.privacyScreen => l10n.settingsPrivacyScreen,
         SettingsSubRoute.theme => l10n.settingsThemeLabel,
@@ -58,6 +60,9 @@ enum SettingsSubRoute {
       SettingsSubRoute.refreshRate => isEn
           ? 'Smoother animations on supported displays'
           : 'Animasi lebih halus di layar yang mendukung',
+      SettingsSubRoute.blurEffects => isEn
+          ? 'Extra translucent blur for transparent progressive status bar'
+          : 'Efek blur tambahan pada status bar transparan progresive blur',
       SettingsSubRoute.biometricLock => isEn
           ? 'Protect app access with biometrics or PIN'
           : 'Amankan akses aplikasi dengan biometrik atau PIN',

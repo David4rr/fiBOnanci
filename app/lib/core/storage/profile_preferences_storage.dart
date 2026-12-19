@@ -18,6 +18,7 @@ class ProfilePreferencesStorage {
   static String _themeMode = 'system';
   static String _localeCode = 'id';
   static bool _isBalanceHidden = false;
+  static bool _blurEffectsEnabled = false;
   static bool _autoUpdateCheck = true;
   static bool _isLoaded = false;
   static Future<void>? _inFlightLoad;
@@ -45,6 +46,7 @@ class ProfilePreferencesStorage {
     _themeMode = 'system';
     _localeCode = 'id';
     _isBalanceHidden = false;
+    _blurEffectsEnabled = false;
     _autoUpdateCheck = true;
   }
 
@@ -110,6 +112,7 @@ class ProfilePreferencesStorage {
     if (data['theme_mode'] is String) _themeMode = data['theme_mode'] as String;
     if (data['locale_code'] is String) _localeCode = data['locale_code'] as String;
     if (data['is_balance_hidden'] is bool) _isBalanceHidden = data['is_balance_hidden'] as bool;
+    if (data['blur_effects_enabled'] is bool) _blurEffectsEnabled = data['blur_effects_enabled'] as bool;
     if (data['auto_update_check'] is bool) _autoUpdateCheck = data['auto_update_check'] as bool;
   }
 
@@ -125,6 +128,7 @@ class ProfilePreferencesStorage {
         'theme_mode': _themeMode,
         'locale_code': _localeCode,
         'is_balance_hidden': _isBalanceHidden,
+        'blur_effects_enabled': _blurEffectsEnabled,
         'auto_update_check': _autoUpdateCheck,
       });
       _lastError = null;
@@ -141,6 +145,8 @@ class ProfilePreferencesStorage {
   static Future<void> setLocaleCode(String code) { _localeCode = code; return _saveToDisk(); }
   static bool getIsBalanceHidden() => _isBalanceHidden;
   static Future<void> setIsBalanceHidden(bool hidden) { _isBalanceHidden = hidden; return _saveToDisk(); }
+  static bool getBlurEffectsEnabled() => _blurEffectsEnabled;
+  static Future<void> setBlurEffectsEnabled(bool enabled) { _blurEffectsEnabled = enabled; return _saveToDisk(); }
   static bool getAutoUpdateCheck() => _autoUpdateCheck;
   static Future<void> setAutoUpdateCheck(bool enabled) { _autoUpdateCheck = enabled; return _saveToDisk(); }
   static bool isOnboardingCompleted() => _onboardingCompleted ?? defaultOnboardingResolver();

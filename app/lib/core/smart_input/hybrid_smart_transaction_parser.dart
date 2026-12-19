@@ -39,6 +39,7 @@ class HybridSmartTransactionParser {
     required List<CategoryEntry> categories,
     String? preferredWalletId,
     SmartVoiceAiProvider? aiProvider,
+    List<TransactionEntry> recentTransactions = const [],
   }) async {
     final trimmed = rawText.trim();
     if (trimmed.isEmpty) {
@@ -53,6 +54,7 @@ class HybridSmartTransactionParser {
         wallets: wallets,
         categories: categories,
         preferredWalletId: preferredWalletId,
+        recentTransactions: recentTransactions,
       );
     }
 

@@ -120,6 +120,20 @@ extension DatabaseTransactionQueries on AppDatabase {
     return q.get();
   }
 
+  Future<List<TransactionEntry>> getTransactionsByIds(Iterable<String> ids, {String? profileId}) async {
+    final unique = ids.map((id) => id.trim()).where((id) => id.isNotEmpty).toSet().toList();
+    if (unique.isEmpty) return const [];
+    final results = <TransactionEntry>[];
+    for (var i = 0; i < unique.length; i += 400) {
+      final chunk = unique.sublist(i, i + 400 > unique.length ? unique.length : i + 400);
+      final rows = await (select(transactions)
+            ..where((t) => t.id.isIn(chunk) & t.isDeleted.equals(false) & profileFilter(t.profileId, profileId)))
+          .get();
+      results.addAll(rows);
+    }
+    return results;
+  }
+
   Future<int> countActiveTransactions({String? profileId}) async {
     final countExp = transactions.id.count();
     final q = selectOnly(transactions)

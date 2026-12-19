@@ -148,6 +148,7 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
                     allWallets: state.wallets,
                     transactions: walletTx,
                     filteredTx: filteredTx,
+                    receivables: state.receivables,
                     searchController: _searchController,
                     searchQuery: _searchQuery,
                     selectedFilter: _selectedFilter,

@@ -38,6 +38,7 @@ class SmartTransactionParser {
     required List<WalletEntry> wallets,
     required List<CategoryEntry> categories,
     String? preferredWalletId,
+    List<TransactionEntry> recentTransactions = const [],
   }) {
     final cleaned = rawText.trim();
     if (cleaned.isEmpty) {
@@ -56,7 +57,13 @@ class SmartTransactionParser {
     final walletMatch = _matchWallets(parsingText, type, wallets, preferredWalletId);
     final categoryId = type == 'transfer'
         ? '11111111-1111-4111-8111-111111111111'
-        : SmartCategoryMatcher.matchCategory(categories: categories, type: type, text: cleaned)?.id;
+        : SmartCategoryMatcher.matchCategory(
+            categories: categories,
+            type: type,
+            text: cleaned,
+            recentTransactions: recentTransactions,
+            allowFallback: false,
+          )?.id;
     final matchedWallet = wallets.where((w) => w.id == walletMatch.sourceWalletId).firstOrNull;
     final matchedDest = wallets.where((w) => w.id == walletMatch.destinationWalletId).firstOrNull;
     final notes = SmartNoteExtractor.extractCleanNotes(

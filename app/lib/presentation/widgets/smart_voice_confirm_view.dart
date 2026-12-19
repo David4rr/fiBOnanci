@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../../core/formatters/app_currency.dart';
 import '../../core/formatters/rupiah_input_formatter.dart';
+import '../../core/l10n/category_localizer.dart';
+import '../../core/l10n/locale_notifier.dart';
 import '../../core/smart_input/smart_transaction_draft.dart';
 import '../../data/database/app_database.dart';
 import '../theme/app_colors.dart';
@@ -78,7 +80,8 @@ class _SmartVoiceConfirmViewState extends State<SmartVoiceConfirmView> {
       );
 
   String? _walletName(String? id) => widget.wallets.where((w) => w.id == id).map((w) => w.name).firstOrNull;
-  String? _categoryName(String? id) => widget.categories.where((c) => c.id == id).map((c) => c.name).firstOrNull;
+  String? _categoryName(BuildContext context, String? id) =>
+      widget.categories.where((c) => c.id == id).map((c) => CategoryLocalizer.entry(context, c)).firstOrNull;
 
   void _toggleAmountEdit() {
     if (_editingAmount) { setState(() => _editingAmount = false); return; }
@@ -93,8 +96,9 @@ class _SmartVoiceConfirmViewState extends State<SmartVoiceConfirmView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
     final fmt = AppCurrency.of(context);
-    final typeLabel = _isTransfer ? 'Transfer' : (_type == 'income' ? 'Pemasukan' : 'Pengeluaran');
+    final typeLabel = _isTransfer ? l10n.txTypeTransfer : (_type == 'income' ? l10n.txTypeIncome : l10n.txTypeExpense);
     final amountColor = _isTransfer ? AppColors.neoCyan : (_type == 'income' ? AppColors.neoMint : AppColors.neoCoral);
     final wallets = widget.wallets.where((w) => !w.isDeleted).toList();
     final cats = widget.categories.where((c) => !c.isDeleted && c.type == _type).toList();
@@ -124,37 +128,38 @@ class _SmartVoiceConfirmViewState extends State<SmartVoiceConfirmView> {
         GestureDetector(
           key: const Key('voice_confirm_amount_tap'), onTap: _toggleAmountEdit,
           child: Text(
-            _amount > 0 ? fmt.format(_amount) : 'Nominal?',
+            _amount > 0 ? fmt.format(_amount) : l10n.voiceAmountPlaceholder,
             style: AppTypography.cardMetricValue.copyWith(fontSize: 32, color: _amount > 0 ? amountColor : AppColors.textMuted),
           ),
         ),
       const SizedBox(height: 10),
-      _buildMetaRow(),
-      if (_picker != _PickerMode.none) ...[const SizedBox(height: 14), _buildPickerStrip(wallets, cats)],
+      _buildMetaRow(context),
+      if (_picker != _PickerMode.none) ...[const SizedBox(height: 14), _buildPickerStrip(context, wallets, cats)],
       const SizedBox(height: 22),
       PrimaryActionButton(
-        key: const Key('voice_confirm_save_btn'), text: 'Simpan',
+        key: const Key('voice_confirm_save_btn'), text: l10n.voiceSaveBtn,
         onPressed: _canSave ? () { HapticFeedback.mediumImpact(); widget.onConfirm(_buildDraft()); } : null,
       ),
     ]);
   }
 
-  Widget _buildMetaRow() {
+  Widget _buildMetaRow(BuildContext context) {
+    final l10n = AppL10n.of(context);
     final baseStyle = AppTypography.listSubtitle.copyWith(fontSize: 13.5, color: AppColors.textWhite);
     final sep = Text('  ·  ', style: AppTypography.listSubtitle.copyWith(fontSize: 13.5, color: AppColors.textMuted));
     if (_isTransfer) {
       final src = _walletName(_walletId), dst = _walletName(_destWalletId);
       return Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        _metaTap(const Key('voice_confirm_src_wallet'), src ?? 'Pilih asal ▾', missing: src == null, onTap: () => _togglePicker(_PickerMode.wallet), style: baseStyle),
+        _metaTap(const Key('voice_confirm_src_wallet'), src ?? l10n.voicePickOrigin, missing: src == null, onTap: () => _togglePicker(_PickerMode.wallet), style: baseStyle),
         Text('  →  ', style: AppTypography.listSubtitle.copyWith(fontSize: 13.5, color: AppColors.textMuted)),
-        _metaTap(const Key('voice_confirm_dst_wallet'), dst ?? 'Pilih tujuan ▾', missing: dst == null, onTap: () => _togglePicker(_PickerMode.destWallet), style: baseStyle),
+        _metaTap(const Key('voice_confirm_dst_wallet'), dst ?? l10n.voicePickDest, missing: dst == null, onTap: () => _togglePicker(_PickerMode.destWallet), style: baseStyle),
       ]);
     }
-    final cat = _categoryName(_categoryId), wal = _walletName(_walletId);
-    final walLabel = wal == null ? 'Pilih rekening ▾' : (_usedDefault ? '$wal · default' : wal);
+    final cat = _categoryName(context, _categoryId), wal = _walletName(_walletId);
+    final walLabel = wal == null ? l10n.voicePickWallet : (_usedDefault ? l10n.voiceWalletDefaultTag(wal) : wal);
     return Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 4, children: [
       if (_notes != null && _notes!.trim().isNotEmpty) ...[Text(_notes!, style: baseStyle.copyWith(color: AppColors.textMuted)), sep],
-      _metaTap(const Key('voice_confirm_category'), cat ?? 'Pilih kategori ▾', missing: cat == null, onTap: () => _togglePicker(_PickerMode.category), style: baseStyle),
+      _metaTap(const Key('voice_confirm_category'), cat ?? l10n.voicePickCategory, missing: cat == null, onTap: () => _togglePicker(_PickerMode.category), style: baseStyle),
       sep,
       _metaTap(const Key('voice_confirm_wallet'), walLabel, missing: wal == null, onTap: () => _togglePicker(_PickerMode.wallet), style: baseStyle),
     ]);
@@ -166,10 +171,10 @@ class _SmartVoiceConfirmViewState extends State<SmartVoiceConfirmView> {
         child: Text(text, style: style.copyWith(color: missing ? AppColors.textAccent : style.color, fontWeight: missing ? FontWeight.w700 : FontWeight.w500)),
       );
 
-  Widget _buildPickerStrip(List<WalletEntry> wallets, List<CategoryEntry> cats) {
+  Widget _buildPickerStrip(BuildContext context, List<WalletEntry> wallets, List<CategoryEntry> cats) {
     if (_picker == _PickerMode.category) {
       return SmartVoiceChipStrip(options: [
-        for (final c in cats) SmartVoiceChipOption(label: c.name, selected: c.id == _categoryId, onTap: () => setState(() { _categoryId = c.id; _picker = _PickerMode.none; })),
+        for (final c in cats) SmartVoiceChipOption(label: CategoryLocalizer.entry(context, c), selected: c.id == _categoryId, onTap: () => setState(() { _categoryId = c.id; _picker = _PickerMode.none; })),
       ]);
     }
     final isDest = _picker == _PickerMode.destWallet;

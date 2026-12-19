@@ -4,8 +4,6 @@ import 'dart:io';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:fibonanci_app/core/native_bridge/notification_bridge.dart';
-import 'package:fibonanci_app/core/smart_input/local_llm_model_manager.dart';
-import 'package:fibonanci_app/core/smart_input/local_llm_security.dart';
 import 'package:fibonanci_app/core/storage/atomic_json_file.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
 import 'package:fibonanci_app/data/repositories/finance_repository.dart';
@@ -179,12 +177,5 @@ void main() {
     expect(capped.length, 5000);
     expect(full.length, total);
     expect(streamed.length, total);
-  });
-
-  test('LocalLlmModelManager presets pin valid 64-hex SHA-256 digests', () {
-    for (final preset in LocalLlmModelManager.presets) {
-      expect(preset.expectedSha256, isNotNull, reason: preset.id);
-      expect(LocalLlmSecurity.isValidSha256(preset.expectedSha256!), isTrue, reason: preset.id);
-    }
   });
 }

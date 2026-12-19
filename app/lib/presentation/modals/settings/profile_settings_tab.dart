@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../bloc/finance/finance_state.dart';
-import '../../../core/smart_input/local_llm_compatibility.dart';
 import '../../widgets/common/common_widgets.dart';
 import 'settings_about_app_sub_page.dart';
 import 'settings_automation_data_section.dart';
 import 'settings_bill_reminder_selector.dart';
+import 'settings_blur_effects_sub_page.dart';
 import 'settings_budget_cycle_section.dart';
 import 'settings_category_section.dart';
 import 'settings_encryption_sub_page.dart';
@@ -62,7 +62,6 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
     super.initState();
     _displayedSubRoute = _route;
     _wasSubRouteOpen = _route != null;
-    if (LocalLlmCompatibility.instantSpecs == null) { LocalLlmCompatibility.fetchDeviceSpecs(); }
   }
 
   @override
@@ -120,6 +119,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
         switch (subRoute) {
           SettingsSubRoute.hideBalance => SettingsHideBalanceSubPage(key: const ValueKey('sub_hide_balance'), state: state),
           SettingsSubRoute.refreshRate => SettingsRefreshRateSubPage(key: const ValueKey('sub_refresh_rate'), state: state),
+          SettingsSubRoute.blurEffects => const SettingsBlurEffectsSubPage(key: ValueKey('sub_blur_effects')),
           SettingsSubRoute.biometricLock => const SettingsSecurityToggleSubPage(key: ValueKey('sub_biometric'), isBiometric: true),
           SettingsSubRoute.privacyScreen => const SettingsSecurityToggleSubPage(key: ValueKey('sub_privacy_screen'), isBiometric: false),
           SettingsSubRoute.theme => const SettingsThemeSubPage(key: ValueKey('sub_theme')),

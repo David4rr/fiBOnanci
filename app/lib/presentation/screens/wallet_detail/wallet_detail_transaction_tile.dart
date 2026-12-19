@@ -4,44 +4,70 @@ import 'package:intl/intl.dart';
 
 import '../../../core/l10n/locale_notifier.dart';
 import '../../../data/database/app_database.dart';
+import '../../../domain/services/split_bill_service.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/transaction_detail_modal.dart';
 import 'tactile_hero_card.dart';
 
 class WalletDetailTransactionTile extends StatelessWidget {
-  static final _dateFormat = DateFormat('dd MMM yyyy, HH:mm', 'id_ID');
+  static final _dateFormatId = DateFormat('dd MMM yyyy, HH:mm', 'id_ID');
+  static final _dateFormatEn = DateFormat('dd MMM yyyy, HH:mm', 'en_US');
 
   final TransactionEntry tx;
   final String walletId;
   final NumberFormat currencyFormatter;
   final ValueChanged<TransactionEntry>? onEditTransaction;
+  final List<ReceivableEntry> linkedReceivables;
   const WalletDetailTransactionTile({
     super.key,
     required this.tx,
     required this.walletId,
     required this.currencyFormatter,
     this.onEditTransaction,
+    this.linkedReceivables = const [],
   });
+
+  String _buildSubtitle(AppLocalizations l10n, String date, List<ReceivableEntry> linked, bool isBarter, bool isReimburse) {
+    if (isBarter) return '$date · ${l10n.splitTileOffset}';
+    if (isReimburse) return '$date · ${l10n.splitTileReimburse}';
+    if (linked.isEmpty) return date;
+    final settled = linked.where((r) => r.isSettled).length;
+    final tag = settled == linked.length ? l10n.splitTileAllPaid : l10n.splitTileProgress(settled, linked.length);
+    return '$date · $tag';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    final isEn = l10n.localeName.startsWith('en');
+    final isBarter = SplitBillService.isBarterSettlementTransaction(tx);
+    final isReimburse = SplitBillService.isReimbursementTransaction(tx);
     final isIncomingTransfer = tx.type == 'transfer' && tx.destinationWalletId == walletId && tx.walletId != walletId;
-    final isExpense = tx.type == 'expense' || (tx.type == 'transfer' && !isIncomingTransfer);
-    final prefix = isExpense ? '- ' : '+ ';
-    final typeColor = isExpense ? AppColors.textWhite : AppColors.textIncome;
+    final isExpense = !isBarter && (tx.type == 'expense' || (tx.type == 'transfer' && !isIncomingTransfer));
+    final prefix = isBarter ? '' : (isExpense ? '- ' : '+ ');
+    final typeColor = isBarter ? AppColors.textMuted : (isExpense ? AppColors.textWhite : AppColors.textIncome);
 
-    final iconData = (tx.type == 'income' || isIncomingTransfer)
-        ? Icons.south_west_rounded
-        : (tx.type == 'transfer' ? Icons.swap_horiz_rounded : Icons.north_east_rounded);
+    final iconData = isBarter
+        ? Icons.sync_alt_rounded
+        : ((tx.type == 'income' || isIncomingTransfer)
+            ? Icons.south_west_rounded
+            : (tx.type == 'transfer' ? Icons.swap_horiz_rounded : Icons.north_east_rounded));
 
-    final iconBgColor = (tx.type == 'income' || isIncomingTransfer)
-        ? AppColors.textIncome.withValues(alpha: 0.15)
-        : (tx.type == 'transfer' ? AppColors.neoPurple.withValues(alpha: 0.15) : AppColors.canvasInputSearch);
+    final iconBgColor = isBarter
+        ? AppColors.canvasInputSearch
+        : ((tx.type == 'income' || isIncomingTransfer)
+            ? AppColors.textIncome.withValues(alpha: 0.15)
+            : (tx.type == 'transfer' ? AppColors.neoPurple.withValues(alpha: 0.15) : AppColors.canvasInputSearch));
 
-    final iconColor = (tx.type == 'income' || isIncomingTransfer)
-        ? AppColors.textIncome
-        : (tx.type == 'transfer' ? AppColors.neoPurple : AppColors.textWhite);
-    final dateFormatted = _dateFormat.format(tx.transactionDate);
+    final iconColor = isBarter
+        ? AppColors.textAccent
+        : ((tx.type == 'income' || isIncomingTransfer)
+            ? AppColors.textIncome
+            : (tx.type == 'transfer' ? AppColors.neoPurple : AppColors.textWhite));
+    final dateFormatted = (isEn ? _dateFormatEn : _dateFormatId).format(tx.transactionDate);
+    final activeLinked = linkedReceivables.where((r) => !r.isDeleted).toList();
+    final subtitle = _buildSubtitle(l10n, dateFormatted, activeLinked, isBarter, isReimburse);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4.5),
@@ -84,7 +110,7 @@ class WalletDetailTransactionTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2.5),
-                    Text(dateFormatted, style: GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textMuted)),
+                    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textMuted)),
                   ],
                 ),
               ),

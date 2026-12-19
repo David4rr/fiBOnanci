@@ -22,20 +22,21 @@ class SmartInputFallbackSheet extends StatefulWidget {
   final String? profileId;
   final List<WalletEntry> wallets;
   final List<CategoryEntry> categories;
+  final List<TransactionEntry> recentTransactions;
 
   const SmartInputFallbackSheet({
     super.key, required this.source, this.confirmInPlace = false,
-    this.profileId, this.wallets = const [], this.categories = const [],
+    this.profileId, this.wallets = const [], this.categories = const [], this.recentTransactions = const [],
   });
 
   static Future<String?> show(BuildContext context, SmartInputSource source) => showModalBottomSheet<String>(
       context: context, isScrollControlled: true, backgroundColor: Colors.transparent, elevation: 0,
       builder: (_) => SmartInputFallbackSheet(source: source));
 
-  static Future<VoiceQuickResult?> showConfirm(BuildContext context, {required String profileId, required List<WalletEntry> wallets, required List<CategoryEntry> categories}) =>
+  static Future<VoiceQuickResult?> showConfirm(BuildContext context, {required String profileId, required List<WalletEntry> wallets, required List<CategoryEntry> categories, List<TransactionEntry> recentTransactions = const []}) =>
       showModalBottomSheet<VoiceQuickResult>(
         context: context, isScrollControlled: true, backgroundColor: Colors.transparent, elevation: 0,
-        builder: (_) => SmartInputFallbackSheet(source: SmartInputSource.voice, confirmInPlace: true, profileId: profileId, wallets: wallets, categories: categories));
+        builder: (_) => SmartInputFallbackSheet(source: SmartInputSource.voice, confirmInPlace: true, profileId: profileId, wallets: wallets, categories: categories, recentTransactions: recentTransactions));
 
   @override
   State<SmartInputFallbackSheet> createState() => _SmartInputFallbackSheetState();
@@ -100,11 +101,8 @@ class _SmartInputFallbackSheetState extends State<SmartInputFallbackSheet> {
     if (!widget.confirmInPlace) { Navigator.pop(context, text); return; }
     setState(() { _isParsing = true; _parseError = null; });
     final draft = SmartTransactionParser.parse(
-      rawText: text,
-      source: SmartInputSource.voice,
-      wallets: widget.wallets,
-      categories: widget.categories,
-      preferredWalletId: _defaultWalletId,
+      rawText: text, source: SmartInputSource.voice, wallets: widget.wallets,
+      categories: widget.categories, preferredWalletId: _defaultWalletId, recentTransactions: widget.recentTransactions,
     );
     if (mounted) setState(() { _isParsing = false; _confirmDraft = draft; _showDefaultPicker = false; });
   }
@@ -141,6 +139,7 @@ class _SmartInputFallbackSheetState extends State<SmartInputFallbackSheet> {
   }
 
   Widget _buildCaptureBody(BuildContext context) {
+    final l10n = AppL10n.of(context);
     final hasText = (_showKeyboard ? _controller.text : _transcript).trim().isNotEmpty;
     final ringSize = 76.0 + (_isListening ? (_rms * 26.0) : 0.0);
     final activeWallets = widget.wallets.where((w) => !w.isDeleted).toList();
@@ -149,7 +148,7 @@ class _SmartInputFallbackSheetState extends State<SmartInputFallbackSheet> {
       Row(children: [
         Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: _isListening ? AppColors.neoChartreuse : AppColors.textMuted)),
         const SizedBox(width: 8),
-        Text(_isListening ? 'Mendengarkan...' : 'Input Suara', style: AppTypography.listSubtitle.copyWith(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
+        Text(_isListening ? l10n.voiceListening : l10n.voiceInputTitle, style: AppTypography.listSubtitle.copyWith(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
         const Spacer(),
         GestureDetector(onTap: () => setState(() => _showKeyboard = !_showKeyboard), child: Icon(_showKeyboard ? Icons.mic_none_rounded : Icons.keyboard_alt_outlined, size: 19, color: AppColors.textMuted)),
         const SizedBox(width: 14),
@@ -180,12 +179,12 @@ class _SmartInputFallbackSheetState extends State<SmartInputFallbackSheet> {
         GestureDetector(
           key: const Key('voice_default_wallet_trigger'), behavior: HitTestBehavior.opaque,
           onTap: () { HapticFeedback.selectionClick(); setState(() => _showDefaultPicker = !_showDefaultPicker); },
-          child: Text(defName != null ? '$defName ▾' : 'Tanpa default ▾', style: AppTypography.listSubtitle.copyWith(fontSize: 12, color: AppColors.textMuted)),
+          child: Text(defName != null ? '$defName ▾' : '${l10n.voiceNoDefault} ▾', style: AppTypography.listSubtitle.copyWith(fontSize: 12, color: AppColors.textMuted)),
         ),
         if (_showDefaultPicker) ...[
           const SizedBox(height: 10),
           SmartVoiceChipStrip(options: [
-            SmartVoiceChipOption(label: 'Tanpa default', selected: _defaultWalletId == null, onTap: () => _setDefaultWallet(null)),
+            SmartVoiceChipOption(label: l10n.voiceNoDefault, selected: _defaultWalletId == null, onTap: () => _setDefaultWallet(null)),
             for (final w in activeWallets) SmartVoiceChipOption(label: w.name, selected: _defaultWalletId == w.id, onTap: () => _setDefaultWallet(w.id)),
           ]),
         ],

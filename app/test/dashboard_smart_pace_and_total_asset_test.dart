@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
+import 'package:fibonanci_app/domain/services/daily_pace_calculator.dart';
 import 'package:fibonanci_app/domain/services/safe_to_spend_service.dart';
+import 'package:fibonanci_app/domain/services/split_bill_service.dart';
 import 'package:fibonanci_app/presentation/widgets/dashboard_bento_grid.dart';
 import 'package:fibonanci_app/presentation/modals/dashboard_modals.dart';
 
@@ -130,15 +132,74 @@ void main() {
       );
 
       expect(find.text('Belanja terukur, sisa aman'), findsOneWidget);
+      // Card 4 drops from Rp 1.666.667 by Rp 500.000 -> Rp 1.166.667
+      expect(find.text('Rp 1.166.667'), findsOneWidget);
 
       // Tap Card 4 to open DailyPaceModal
       await tester.tap(find.text('Belanja terukur, sisa aman'));
       await tester.pumpAndSettle();
 
-      // Verify smart contextual banner in modal
+      // Verify smart contextual banner in modal & matching nominal
       expect(find.text('Belanja sangat terukur, mayoritas kuota harian terselamatkan.'), findsOneWidget);
       expect(find.text('Pengeluaran Hari Ini'), findsOneWidget);
       expect(find.text('Sisa Kuota Hari Ini'), findsOneWidget);
+      expect(find.text('Rp 1.166.667'), findsNWidgets(2));
+    });
+
+    test('DailyPaceCalculator drops accurately without double-counting, handles split, barter, wallet filter & extremes', () {
+      final now = DateTime(2026, 11, 1, 12, 0);
+      final wOp = w1.copyWith(balance: 2960000);
+      final mAfter40k = SafeToSpendService.calculate(wallets: [wOp], subscriptions: const [], referenceDate: now);
+      final p40k = DailyPaceCalculator.calculate(metrics: mAfter40k, todayExpense: 40000, todayOperationalDebit: 40000);
+      expect(p40k.dailyLimit, closeTo(100000, 0.01));
+      expect(p40k.remainingQuota, closeTo(60000, 0.01));
+      expect(p40k.displayAmount, closeTo(60000, 0.01));
+      expect(p40k.isOverBudget, isFalse);
+
+      // Exact quota hit -> Rp 0 and NOT over budget
+      final mHit = SafeToSpendService.calculate(wallets: [w1.copyWith(balance: 2900000)], subscriptions: const [], referenceDate: now);
+      final pHit = DailyPaceCalculator.calculate(metrics: mHit, todayExpense: 100000, todayOperationalDebit: 100000);
+      expect(pHit.remainingQuota, closeTo(0, 0.01));
+      expect(pHit.displayAmount, 0);
+      expect(pHit.isOverBudget, isFalse);
+
+      // Over quota -> Card 4 clamps at 0, remainingQuota stays negative for modal
+      final mOver = SafeToSpendService.calculate(wallets: [w1.copyWith(balance: 2880000)], subscriptions: const [], referenceDate: now);
+      final pOver = DailyPaceCalculator.calculate(metrics: mOver, todayExpense: 120000, todayOperationalDebit: 120000);
+      expect(pOver.remainingQuota, closeTo(-20000, 0.01));
+      expect(pOver.displayAmount, 0);
+      expect(pOver.isOverBudget, isTrue);
+
+      // Split bill, barter settlement, deleted row, pocket transfer, and excluded wallet
+      TransactionEntry tx(String id, String wId, double amt, {String type = 'expense', String src = 'manual', String? ref, bool del = false}) =>
+          TransactionEntry(
+            id: id, walletId: wId, categoryId: 'c1', amount: amt, type: type,
+            transactionDate: now, source: src, externalRef: ref,
+            createdAt: now, updatedAt: now, isSynced: true, isDeleted: del,
+          );
+      final rec = ReceivableEntry(
+        id: 'r1', transactionId: 't_split', debtorName: 'Budi', amount: 46400,
+        isSettled: false, createdAt: now, updatedAt: now, isSynced: true, isDeleted: false,
+      );
+      final usage = DailyPaceCalculator.computeTodayUsage(
+        todayTransactions: [
+          tx('t_split', 'w1', 58000),
+          tx('t_barter', 'w1', 11600, src: SplitBillService.barterSource, ref: '${SplitBillService.barterRefPrefix}r9'),
+          tx('t_other_wallet', 'w2', 50000),
+          tx('t_pocket', 'w1', 100000, type: 'transfer', ref: 'pocket_in_p1'),
+          tx('t_del', 'w1', 25000, del: true),
+          tx('t_nan', 'w1', double.nan),
+        ],
+        receivables: [rec],
+        metrics: SafeToSpendService.calculate(wallets: [w1, w2], subscriptions: const [], selectedWalletIds: {'w1'}, referenceDate: now),
+      );
+      expect(usage.effectiveExpense, closeTo(23200, 0.01)); // 11.600 own split share + 11.600 barter
+      expect(usage.operationalWalletDebit, closeTo(58000, 0.01)); // barter, w2, pocket, deleted, NaN excluded
+
+      // Non-finite inputs never produce NaN/negative display
+      final pBad = DailyPaceCalculator.calculate(metrics: mAfter40k, todayExpense: double.nan, todayOperationalDebit: double.infinity);
+      expect(pBad.displayAmount.isFinite, isTrue);
+      expect(pBad.todayExpense, 0);
     });
 
     testWidgets('DailyPaceModal shows encouraging empty-expense banner when todayExpense is 0', (tester) async {
