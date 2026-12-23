@@ -1,5 +1,6 @@
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:fibonanci_app/data/repositories/finance_repository.dart';
+import 'package:fibonanci_app/presentation/widgets/common/fibonanci_splash_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:drift/native.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
@@ -24,7 +25,7 @@ void main() {
     final repo = DriftFinanceRepository(db);
     await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
     await tester.pumpAndSettle();
-    expect(find.text('fiBOnanci'), findsOneWidget);
+    expect(find.byKey(FibonanciSplashGate.dashboardTextKey), findsOneWidget);
     expect(find.text('Hallo David selamat datang kembali!'), findsOneWidget);
     expect(find.text('Safe to Spend'), findsOneWidget);
     expect(find.text('Riwayat Transaksi'), findsOneWidget);

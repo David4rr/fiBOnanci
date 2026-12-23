@@ -131,36 +131,44 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
               onDragEnd: widget.isInline ? null : (d) => _sheetKey.currentState?.handleHeaderDragEnd(d),
             ),
             Expanded(
-              child: SmoothPageView(
-                controller: _pageController,
-                children: [
-                  _isCalendarView
-                      ? ActivityCalendarMatrix(
-                          allTransactions: liveTxs, wallets: liveWallets, categories: blocState?.categories, pockets: blocState?.pockets,
-                          dailySafePace: blocState?.metrics.safeToSpendDaily ?? 0.0, trackingStartDate: blocState?.activeProfile?.createdAt, onManageTransaction: _goToEditTx,
-                        )
-                      : ExpenseHistoryDeckTab(
-                          searchController: _searchController, searchQuery: _searchQuery, typeFilter: _typeFilter, walletFilter: _walletFilter,
-                          wallets: liveWallets, allTransactions: liveTxs, filtered: filtered, sortedDays: sortedDays,
-                          selectedDayIndex: safeIndex, currentDayKey: currentDayKey, currentDayTxs: currentDayTxs, dayGroups: dayGroups,
-                          dayScrollController: _dayScrollController, isFiltering: isFiltering,
-                          categories: blocState?.categories, pockets: blocState?.pockets, receivables: blocState?.receivables ?? const [],
-                          onSearchChanged: (q) => setState(() => _searchQuery = q.trim().toLowerCase()),
-                          onClearSearch: () => setState(() => _searchQuery = ''),
-                          onFilterApplied: (t, w) => setState(() { _typeFilter = t; _walletFilter = w; _selectedDayIndex = null; }),
-                          onClearTypeFilter: () => setState(() => _typeFilter = 'all'), onClearWalletFilter: () => setState(() => _walletFilter = null),
-                          dateRangeLabel: ExpenseHistoryDeckTab.formatDateRange(_dateRange, Localizations.localeOf(context).languageCode),
-                          onClearDateRange: () => setState(() => _dateRange = null), onDaySelected: (idx) => setState(() => _selectedDayIndex = idx),
-                          onManageTransaction: _goToEditTx, sheetKey: widget.isInline ? null : _sheetKey,
-                        ),
-                  _selectedTransaction != null
-                      ? TransactionDetailModal(transaction: _selectedTransaction!, isInline: true, onClose: _goToHistory, onSaved: _goToHistory, onDeleted: _goToHistory)
-                      : const SizedBox.shrink(),
-                ],
+              child: StatusBarBlurScrollHost(
+                resetKey: '$_currentTab|$_isCalendarView',
+                allowZeroTopPadding: true,
+                extraBlurFadeHeight: 26.0,
+                child: SmoothPageView(
+                  controller: _pageController,
+                  children: [
+                    _isCalendarView
+                        ? ActivityCalendarMatrix(
+                            allTransactions: liveTxs, wallets: liveWallets, categories: blocState?.categories, pockets: blocState?.pockets,
+                            dailySafePace: blocState?.metrics.safeToSpendDaily ?? 0.0, trackingStartDate: blocState?.activeProfile?.createdAt, onManageTransaction: _goToEditTx,
+                          )
+                        : ExpenseHistoryDeckTab(
+                            searchController: _searchController, searchQuery: _searchQuery, typeFilter: _typeFilter, walletFilter: _walletFilter,
+                            wallets: liveWallets, allTransactions: liveTxs, filtered: filtered, sortedDays: sortedDays,
+                            selectedDayIndex: safeIndex, currentDayKey: currentDayKey, currentDayTxs: currentDayTxs, dayGroups: dayGroups,
+                            dayScrollController: _dayScrollController, isFiltering: isFiltering,
+                            categories: blocState?.categories, pockets: blocState?.pockets, receivables: blocState?.receivables ?? const [],
+                            onSearchChanged: (q) => setState(() => _searchQuery = q.trim().toLowerCase()),
+                            onClearSearch: () => setState(() => _searchQuery = ''),
+                            onFilterApplied: (t, w) => setState(() { _typeFilter = t; _walletFilter = w; _selectedDayIndex = null; }),
+                            onClearTypeFilter: () => setState(() => _typeFilter = 'all'), onClearWalletFilter: () => setState(() => _walletFilter = null),
+                            dateRangeLabel: ExpenseHistoryDeckTab.formatDateRange(_dateRange, Localizations.localeOf(context).languageCode),
+                            onClearDateRange: () => setState(() => _dateRange = null), onDaySelected: (idx) => setState(() => _selectedDayIndex = idx),
+                            onManageTransaction: _goToEditTx, sheetKey: widget.isInline ? null : _sheetKey,
+                          ),
+                    _selectedTransaction != null
+                        ? TransactionDetailModal(transaction: _selectedTransaction!, isInline: true, onClose: _goToHistory, onSaved: _goToHistory, onDeleted: _goToHistory)
+                        : const SizedBox.shrink(),
+                  ],
+                ),
               ),
             ),
           ]);
-    if (widget.isInline) return buildInner(null);
+    if (widget.isInline) {
+      final topInset = FloatingTopBarInset.topOf(context);
+      return topInset > 0 ? Padding(padding: EdgeInsets.only(top: topInset), child: buildInner(null)) : buildInner(null);
+    }
     return ExpandableModalSheet(
       key: _sheetKey, initialChildSize: widget.initialChildSize, minChildSize: 0.25, maxChildSize: 1.0, snapSizes: [widget.initialChildSize, 1.0],
       builder: (ctx, sc, _) => buildInner(sc),

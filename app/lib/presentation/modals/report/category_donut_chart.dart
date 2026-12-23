@@ -35,7 +35,7 @@ class CategoryDonutChart extends StatefulWidget {
   });
 
   static const _incomePaletteDark = [AppColors.neoMint, AppColors.neoCyan, AppColors.neoChartreuse];
-  static const _incomePaletteLight = [Color(0xFF15803D), Color(0xFF0E7490), Color(0xFF4A6B00)];
+  static const _incomePaletteLight = [Color(0xFF0F766E), Color(0xFF0E7490), Color(0xFF8BE28B)];
   static const _expensePalette = [
     Color(0xFFD97706), Color(0xFF9333EA), Color(0xFF0284C7),
     Color(0xFF65A30D), Color(0xFF4F46E5), Color(0xFFE11D48), Color(0xFFDB2777),

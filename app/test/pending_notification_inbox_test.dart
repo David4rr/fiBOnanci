@@ -291,6 +291,10 @@ void main() {
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
       await tester.pumpAndSettle();
 
+      if (find.byIcon(Icons.inbox_outlined).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const Key('dashboard_action_morph_pill')));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byIcon(Icons.inbox_outlined));
       await tester.pumpAndSettle();
 
@@ -331,6 +335,10 @@ void main() {
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
       await tester.pumpAndSettle();
 
+      if (find.byIcon(Icons.inbox_outlined).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const Key('dashboard_action_morph_pill')));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byIcon(Icons.inbox_outlined));
       await tester.pumpAndSettle();
 
@@ -370,6 +378,10 @@ void main() {
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
       await tester.pumpAndSettle();
 
+      if (find.byIcon(Icons.inbox_outlined).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const Key('dashboard_action_morph_pill')));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byIcon(Icons.inbox_outlined));
       await tester.pumpAndSettle();
 
@@ -405,6 +417,10 @@ void main() {
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
       await tester.pumpAndSettle();
 
+      if (find.byIcon(Icons.inbox_outlined).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const Key('dashboard_action_morph_pill')));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byIcon(Icons.inbox_outlined));
       await tester.pumpAndSettle();
 
@@ -487,6 +503,10 @@ void main() {
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
       await tester.pumpAndSettle();
 
+      if (find.byIcon(Icons.inbox_outlined).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const Key('dashboard_action_morph_pill')));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byIcon(Icons.inbox_outlined));
       await tester.pumpAndSettle();
 
@@ -520,6 +540,10 @@ void main() {
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
       await tester.pumpAndSettle();
 
+      if (find.byIcon(Icons.inbox_outlined).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const Key('dashboard_action_morph_pill')));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byIcon(Icons.inbox_outlined));
       await tester.pumpAndSettle();
 

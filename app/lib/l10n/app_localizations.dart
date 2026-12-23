@@ -428,6 +428,12 @@ abstract class AppLocalizations {
   /// **'{count} Akun Riil'**
   String dashboardRealAccounts(int count);
 
+  /// No description provided for @dashboardTotalWealth.
+  ///
+  /// In id, this message translates to:
+  /// **'Total Kekayaan'**
+  String get dashboardTotalWealth;
+
   /// No description provided for @dashboardBillsThisMonth.
   ///
   /// In id, this message translates to:
@@ -5455,6 +5461,216 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Perubahan transaksi & saldo dompet berhasil diperbarui!'**
   String get txUpdatedMsg;
+
+  /// No description provided for @settingsVoiceAiModelPickerLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Model'**
+  String get settingsVoiceAiModelPickerLabel;
+
+  /// No description provided for @settingsVoiceAiModelNeedKey.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan API key untuk mendeteksi model otomatis'**
+  String get settingsVoiceAiModelNeedKey;
+
+  /// No description provided for @settingsVoiceAiModelNeedEndpoint.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan URL endpoint HTTPS valid untuk mendeteksi model'**
+  String get settingsVoiceAiModelNeedEndpoint;
+
+  /// No description provided for @settingsVoiceAiModelDetecting.
+  ///
+  /// In id, this message translates to:
+  /// **'Mendeteksi model tersedia...'**
+  String get settingsVoiceAiModelDetecting;
+
+  /// No description provided for @settingsVoiceAiModelSelectHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih model tersedia'**
+  String get settingsVoiceAiModelSelectHint;
+
+  /// No description provided for @settingsVoiceAiModelSearchHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari model...'**
+  String get settingsVoiceAiModelSearchHint;
+
+  /// No description provided for @settingsVoiceAiModelSheetTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Model Tersedia'**
+  String get settingsVoiceAiModelSheetTitle;
+
+  /// No description provided for @settingsVoiceAiModelCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} model'**
+  String settingsVoiceAiModelCount(int count);
+
+  /// No description provided for @settingsVoiceAiModelRetry.
+  ///
+  /// In id, this message translates to:
+  /// **'Coba lagi'**
+  String get settingsVoiceAiModelRetry;
+
+  /// No description provided for @settingsVoiceAiModelManualToggle.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi manual'**
+  String get settingsVoiceAiModelManualToggle;
+
+  /// No description provided for @settingsVoiceAiModelUseDetected.
+  ///
+  /// In id, this message translates to:
+  /// **'Pakai daftar otomatis'**
+  String get settingsVoiceAiModelUseDetected;
+
+  /// No description provided for @settingsVoiceAiModelNoMatch.
+  ///
+  /// In id, this message translates to:
+  /// **'Model tidak ditemukan'**
+  String get settingsVoiceAiModelNoMatch;
+
+  /// No description provided for @settingsVoiceAiModelErrAuth.
+  ///
+  /// In id, this message translates to:
+  /// **'API key ditolak oleh penyedia. Periksa kembali key Anda.'**
+  String get settingsVoiceAiModelErrAuth;
+
+  /// No description provided for @settingsVoiceAiModelErrUnsupported.
+  ///
+  /// In id, this message translates to:
+  /// **'Endpoint ini tidak menyediakan daftar model otomatis.'**
+  String get settingsVoiceAiModelErrUnsupported;
+
+  /// No description provided for @settingsVoiceAiModelErrEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada model chat yang tersedia untuk key ini.'**
+  String get settingsVoiceAiModelErrEmpty;
+
+  /// No description provided for @settingsVoiceAiModelErrNetwork.
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal mendeteksi model. Periksa koneksi atau API key.'**
+  String get settingsVoiceAiModelErrNetwork;
+
+  /// No description provided for @dashboardCardEarning.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk'**
+  String get dashboardCardEarning;
+
+  /// No description provided for @dashboardCardSpending.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluar'**
+  String get dashboardCardSpending;
+
+  /// No description provided for @dashboardCardSplit.
+  ///
+  /// In id, this message translates to:
+  /// **'Split Bill'**
+  String get dashboardCardSplit;
+
+  /// No description provided for @dashboardEarningUp.
+  ///
+  /// In id, this message translates to:
+  /// **'Pemasukan bulan ini naik {pct}% dari bulan lalu.'**
+  String dashboardEarningUp(String pct);
+
+  /// No description provided for @dashboardEarningDown.
+  ///
+  /// In id, this message translates to:
+  /// **'Pemasukan bulan ini turun {pct}% dari bulan lalu.'**
+  String dashboardEarningDown(String pct);
+
+  /// No description provided for @dashboardEarningFlat.
+  ///
+  /// In id, this message translates to:
+  /// **'Pemasukan bulan ini sama dengan bulan lalu.'**
+  String get dashboardEarningFlat;
+
+  /// No description provided for @dashboardEarningNoPrev.
+  ///
+  /// In id, this message translates to:
+  /// **'Total bulan ini: {amount}'**
+  String dashboardEarningNoPrev(String amount);
+
+  /// No description provided for @dashboardGoalLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Target'**
+  String get dashboardGoalLabel;
+
+  /// No description provided for @dashboardNetFlowLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Arus bersih'**
+  String get dashboardNetFlowLabel;
+
+  /// No description provided for @dashboardRadarEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada data'**
+  String get dashboardRadarEmpty;
+
+  /// No description provided for @dashboardRadarThisMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulan Ini'**
+  String get dashboardRadarThisMonth;
+
+  /// No description provided for @dashboardRadarLastMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulan Lalu'**
+  String get dashboardRadarLastMonth;
+
+  /// No description provided for @dashboardRadarWalletBank.
+  ///
+  /// In id, this message translates to:
+  /// **'Bank'**
+  String get dashboardRadarWalletBank;
+
+  /// No description provided for @dashboardRadarWalletEwallet.
+  ///
+  /// In id, this message translates to:
+  /// **'E-Wallet'**
+  String get dashboardRadarWalletEwallet;
+
+  /// No description provided for @dashboardRadarWalletCash.
+  ///
+  /// In id, this message translates to:
+  /// **'Tunai'**
+  String get dashboardRadarWalletCash;
+
+  /// No description provided for @dashboardRadarActive.
+  ///
+  /// In id, this message translates to:
+  /// **'Aktif'**
+  String get dashboardRadarActive;
+
+  /// No description provided for @dashboardSplitPendingCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} orang belum lunas'**
+  String dashboardSplitPendingCount(int count);
+
+  /// No description provided for @dashboardSplitTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Piutang Split Bill'**
+  String get dashboardSplitTitle;
+
+  /// No description provided for @dashboardSplitSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ingatkan teman atau tandai lunas.'**
+  String get dashboardSplitSubtitle;
 }
 
 class _AppLocalizationsDelegate

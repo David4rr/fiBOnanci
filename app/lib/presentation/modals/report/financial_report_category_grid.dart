@@ -21,6 +21,12 @@ class FinancialReportCategoryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (slices.length == 1) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: _buildItem(slices.first, 0),
+      );
+    }
     final rows = <Widget>[];
     for (int i = 0; i < slices.length; i += 2) {
       final left = _buildItem(slices[i], i);
@@ -74,17 +80,15 @@ class FinancialReportCategoryGrid extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: AnimatedCountingText(
-                value: item.amount,
-                formatter: formatter,
-                textAlign: TextAlign.right,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textWhite,
-                ),
+            const SizedBox(width: 8),
+            AnimatedCountingText(
+              value: item.amount,
+              formatter: formatter,
+              textAlign: TextAlign.right,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textWhite,
               ),
             ),
           ],

@@ -9,8 +9,8 @@ import '../modals/add_pocket_modal.dart';
 import '../modals/add_wallet_modal.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../widgets/common/common_widgets.dart';
 import '../widgets/wallet_card_deck.dart';
-import 'wallet/pending_receivables_section.dart';
 import 'wallet/wallet_pockets_view.dart';
 import 'wallet/wallet_segmented_toggle.dart';
 import 'wallet/wallet_total_balance_card.dart';
@@ -82,13 +82,17 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           final dateLabels = CashflowAnalyticsService.compute30DayLabels();
           final monthlyCashflow = state.monthlyCashflow;
 
+          final topPadding = MediaQuery.paddingOf(context).top;
           return SafeArea(
+            top: false,
             bottom: false,
-            child: CustomScrollView(
-              slivers: [
+            child: StatusBarBlurScrollHost(
+              resetKey: _selectedSegment,
+              child: CustomScrollView(
+                slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                    padding: EdgeInsets.fromLTRB(20, topPadding + 20, 20, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -143,13 +147,6 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                               ),
                             ),
                           ),
-                          if (state.pendingReceivables.isNotEmpty)
-                            SliverToBoxAdapter(
-                              child: PendingReceivablesSection(
-                                receivables: state.pendingReceivables,
-                                wallets: wallets,
-                              ),
-                            ),
                         ] else ...[
                           SliverFillRemaining(
                             hasScrollBody: false,
@@ -179,6 +176,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                   ),
                 ),
               ],
+            ),
             ),
           );
         },

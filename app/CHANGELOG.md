@@ -1,5 +1,23 @@
 # Changelog fiBOnanci
 
+## v1.1.3 (2026-12-23)
+
+Pembaruan tampilan **Dashboard** dengan carousel *Masuk / Keluar / Split Bill* interaktif di atas *Riwayat Transaksi*, kontrol header morphing 3 titik, deteksi model & provider AI otomatis, vault keamanan native iOS, serta perbaikan konsistensi Light Mode dan efek blur modal.
+
+### Fitur Baru
+- **Carousel Masuk / Keluar / Split Bill di Dashboard** — Kartu *Masuk* dan *Keluar* kini tampil berdampingan dalam satu layar di atas *Riwayat Transaksi* tanpa dot indicator, dengan kartu *Split Bill* mengintip di sisi kanan saat ada piutang aktif. Kartu *Keluar* dilengkapi grafik batang Top-3 kategori interaktif (ketuk batang untuk menyorot nominal & persentase). Mengetuk *Masuk*/*Keluar* membuka **Laporan Keuangan** layar penuh, dan mengetuk *Split Bill* membuka daftar serta pelunasan secara inline tanpa menumpuk modal baru.
+- **Kontrol Aksi Header Morphing 3 Titik** — Bar aksi di header Dashboard disederhanakan menjadi 3 titik minimalis (tanpa card wrapper) yang membesar sementara selama 5 detik saat disentuh atau ada notifikasi masuk, lengkap dengan shortcut sembunyikan nominal dan animasi perpindahan titik notifikasi ke titik terakhir saat mengecil.
+- **Deteksi Otomatis Provider & Model Tanya AI** — Mengenali provider dari prefiks API key (`gsk_`, `xai-`, `sk-or-`, `AIza`, `sk-proj-`) dan mengambil daftar model chat tersedia langsung dari endpoint provider dengan pencarian serta opsi input manual.
+- **Vault Keamanan Native iOS** — Menambahkan `IosSecurityVault` di `AppDelegate.swift` berbasis Keychain, enkripsi CryptoKit AES-GCM (`ENC_V1`), dan `LocalAuthentication` untuk penyimpanan kunci database serta kredensial aman di iOS.
+
+### Perbaikan
+- **Konsistensi Light Mode & Keterbacaan** — Menyesuaikan warna aksen Light Mode agar lebih nyaman di mata serta memperbaiki kontras tombol dan label pada *Split Bill*, kolom nominal (`Rp`), dan bar input *Tanya AI*.
+- **Efek Blur Status Bar & Android Edge-to-Edge** — Menyeragamkan progressive blur transparan pada modal (*Detail Rekening*, *Detail Tagihan*, *Detail Kantong*, *Riwayat*, *Tanya AI*, *Split Bill*) dan menambahkan konfigurasi edge-to-edge transparan di Android.
+- **Tumpukan Kartu Riwayat & Label Total Kekayaan** — Mengembalikan perilaku scroll bertumpuk pada kartu riwayat di Dashboard agar seragam dengan layar *Riwayat Transaksi*, mengubah label folder sebelah *Safe to Spend* menjadi **Total Kekayaan**, serta memindahkan akses *Split Bill* agar hanya tampil di Dashboard (dihapus dari tab *Rekening*).
+- **Form Rekening Baru & Overflow Split Bill** — Tombol `+` pada Dashboard kosong kini langsung membuka form *Tambah Rekening* dengan umpan balik pesan error bila gagal, serta memperbaiki overflow tombol aksi pada form pelunasan *Split Bill*.
+
+---
+
 ## v1.1.2 (2026-12-19)
 
 Pembaruan akurasi **Split Bill**, **Daily Pace** yang turun langsung mengikuti pengeluaran hari ini, **Tanya AI** khusus cloud API multi-provider (tanpa LLM lokal), pembelajaran kategori offline untuk input **Voice/OCR** beserta **23 kategori default**, **Efek Blur** status bar transparan, dan penyelarasan penuh lokalisasi ID/EN.

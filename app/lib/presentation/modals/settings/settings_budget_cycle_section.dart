@@ -60,7 +60,7 @@ class _SettingsCycleDaySubPageState extends State<SettingsCycleDaySubPage> {
   Widget build(BuildContext context) {
     final cur = widget.state.budgetCycleDay;
     final l10n = AppL10n.of(context);
-    return ListView(physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(24, 12, 24, 48), children: [
+    return ListView(physics: const BouncingScrollPhysics(), padding: SettingsStyle.listPadding(context), children: [
       SettingsStyle.sectionHeader(l10n.settingsCyclePresetHeader),
       const SizedBox(height: 6),
       for (int i = 0; i < _presets.length; i++)
@@ -110,7 +110,7 @@ class SettingsStsWalletsSubPage extends StatelessWidget {
     final selectedIds = state.safeToSpendWalletIds ?? const <String>{};
     final isAllWallets = state.metrics.isAllWallets;
     final l10n = AppL10n.of(context);
-    return ListView(physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(24, 12, 24, 48), children: [
+    return ListView(physics: const BouncingScrollPhysics(), padding: SettingsStyle.listPadding(context), children: [
       SettingsStyle.sectionHeader(l10n.settingsStsOperationalHeader),
       const SizedBox(height: 6),
       SettingsStyle.optionRow(

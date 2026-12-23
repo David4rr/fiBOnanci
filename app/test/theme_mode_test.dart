@@ -64,11 +64,11 @@ void main() {
       expect(AppColors.statusComfortable, const Color(0xFFD4F442));
 
       AppColors.updateBrightness(Brightness.light);
-      expect(AppColors.neoChartreuse, const Color(0xFFD4F442));
-      expect(AppColors.neoMint, const Color(0xFF7DF24E));
-      expect(AppColors.textAccent, const Color(0xFF4A6B00));
-      expect(AppColors.textIncome, const Color(0xFF15803D));
-      expect(AppColors.statusComfortable, const Color(0xFF4A6B00));
+      expect(AppColors.palette.neoChartreuse, const Color(0xFFC2EA5E));
+      expect(AppColors.palette.neoMint, const Color(0xFF8BE28B));
+      expect(AppColors.textAccent, const Color(0xFF111317));
+      expect(AppColors.textIncome, const Color(0xFF0F766E));
+      expect(AppColors.statusComfortable, const Color(0xFF111317));
     });
   });
 

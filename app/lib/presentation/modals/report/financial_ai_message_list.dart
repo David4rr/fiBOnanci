@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/app_colors.dart';
+import '../../widgets/common/status_bar_blur_scroll_host.dart';
 
 export 'financial_ai_message_bubble.dart';
 
@@ -67,7 +68,7 @@ class FinancialAiEmptyView extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       controller: scrollController,
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.fromLTRB(0, 8 + FloatingTopBarInset.topOf(context), 0, 8),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),

@@ -57,7 +57,7 @@ class DashboardBentoGrid extends StatelessWidget {
       animateOnMount: false,
       respectPrivacyMask: false,
       duration: const Duration(milliseconds: 380),
-      style: AppTypography.cardMetricValue.copyWith(color: AppColors.textDarkPrimary),
+      style: AppTypography.cardMetricValue.copyWith(color: AppColors.textDarkPrimary, fontSize: 19.5),
     );
   }
 
@@ -92,7 +92,7 @@ class DashboardBentoGrid extends StatelessWidget {
       todayOperationalDebit: todayOperationalDebit,
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
       child: Column(
         children: [
           Row(
@@ -100,7 +100,9 @@ class DashboardBentoGrid extends StatelessWidget {
               // Card 1: Safe-to-Spend (TAP -> Opens Formula Breakdown)
               Expanded(
                 child: BentoFolderCard(
-                  backgroundColor: AppColors.neoChartreuse,
+                  height: 112,
+                  padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
+                  backgroundColor: AppColors.palette.neoChartreuse,
                   iconData: Icons.shield_outlined,
                   title: _fmt(metrics.safeToSpendMonthly),
                   titleWidget: _countingMetric(metrics.safeToSpendMonthly),
@@ -112,30 +114,34 @@ class DashboardBentoGrid extends StatelessWidget {
                   onTap: () => SafeToSpendModal.show(context, wallets),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 10),
 
               // Card 2: Total Real Balance / Total Aset (TAP -> Switches to Wallets Tab)
               Expanded(
                 child: BentoFolderCard(
-                  backgroundColor: AppColors.neoMint,
+                  height: 112,
+                  padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
+                  backgroundColor: AppColors.palette.neoMint,
                   iconData: Icons.account_balance_wallet_outlined,
                   title: _fmt(metrics.totalRealBalance),
                   titleWidget: _countingMetric(metrics.totalRealBalance),
                   isBalanceHidden: isBalanceHidden,
-                  subtitle: l10n.dashboardRealAccounts(wallets.length),
+                  subtitle: l10n.dashboardTotalWealth,
                   trailingIcon: const Icon(Icons.chevron_right, color: AppColors.textDarkSecondary, size: 14),
                   onTap: onNavigateToWallets,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
 
           Row(
             children: [
               // Card 3: Pending Bills (TAP -> Navigates to Billing & Subscriptions Tab)
               Expanded(
                 child: BentoFolderCard(
+                  height: 112,
+                  padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
                   backgroundColor: AppColors.neoCoral,
                   iconData: Icons.receipt_long_outlined,
                   title: _fmt(metrics.pendingBills),
@@ -146,11 +152,13 @@ class DashboardBentoGrid extends StatelessWidget {
                   onTap: onNavigateToSubscriptions,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 10),
 
               // Card 4: Daily Allowance (TAP -> Opens Daily Pace Calculator)
               Expanded(
                 child: BentoFolderCard(
+                  height: 112,
+                  padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
                   backgroundColor: AppColors.neoCyan,
                   iconData: Icons.pie_chart_outline,
                   title: _fmt(pace.displayAmount),

@@ -97,16 +97,14 @@ class FinancialReportBreakdownCards extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        Flexible(
-          child: AnimatedCountingText(
-            value: value,
-            formatter: formatFn,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: isBold ? 13.5 : 12.5,
-              fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
-              color: valueColor,
-            ),
+        const SizedBox(width: 12),
+        AnimatedCountingText(
+          value: value,
+          formatter: formatFn,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: isBold ? 13.5 : 12.5,
+            fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
+            color: valueColor,
           ),
         ),
       ],

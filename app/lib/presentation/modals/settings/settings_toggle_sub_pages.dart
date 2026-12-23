@@ -37,7 +37,7 @@ class _SettingsToggleDetailView extends StatelessWidget {
 
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),
+      padding: SettingsStyle.listPadding(context),
       children: [
         SettingsStyle.sectionHeader(sectionTitle),
         const SizedBox(height: 6),

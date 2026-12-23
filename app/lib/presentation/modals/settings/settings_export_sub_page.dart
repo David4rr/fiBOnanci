@@ -120,7 +120,7 @@ class _SettingsExportSubPageState extends State<SettingsExportSubPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
-    return ListView(padding: const EdgeInsets.fromLTRB(24, 12, 24, 48), children: [
+    return ListView(padding: SettingsStyle.listPadding(context), children: [
       SettingsStyle.sectionHeader(l10n.exportFormatHeader),
       const SizedBox(height: 6),
       SettingsStyle.optionRow(

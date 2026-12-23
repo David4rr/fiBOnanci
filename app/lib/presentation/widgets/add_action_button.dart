@@ -79,8 +79,12 @@ class _AddActionButtonState extends State<AddActionButton>
           child: menuOpen ? const SizedBox.shrink() : child,
         );
       },
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: Semantics(
+        button: true,
+        identifier: 'add_action_fab',
+        label: 'Add transaction',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
       onPanDown: (details) {
         setState(() => _isPressed = true);
         _handlePointer(details.localPosition);
@@ -128,10 +132,10 @@ class _AddActionButtonState extends State<AddActionButton>
                 height: 56,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.neoChartreuse,
+                  color: AppColors.palette.neoChartreuse,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.neoChartreuse.withValues(
+                      color: AppColors.palette.neoChartreuse.withValues(
                         alpha: _isPressed ? 0.45 : 0.35,
                       ),
                       blurRadius: _isPressed ? 10 : 16,
@@ -182,6 +186,7 @@ class _AddActionButtonState extends State<AddActionButton>
             ),
           );
         },
+        ),
         ),
       ),
     );

@@ -52,7 +52,7 @@ class PocketDetailTab extends StatelessWidget {
     return SingleChildScrollView(
       controller: scrollController,
       physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-      padding: EdgeInsets.fromLTRB(20, 4, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(20, 4 + FloatingTopBarInset.topOf(context), 20, 24 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

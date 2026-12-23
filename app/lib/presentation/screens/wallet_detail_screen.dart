@@ -113,67 +113,66 @@ class _WalletDetailScreenState extends State<WalletDetailScreen> {
           minChildSize: 0.25,
           maxChildSize: 1.0,
           snapSizes: [widget.initialChildSize, 1.0],
+          safeAreaTop: false,
           builder: (ctx, scrollController, currentSize) {
-            return Column(
-              children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onVerticalDragStart: (d) => _sheetKey.currentState?.handleHeaderDragStart(d),
-                  onVerticalDragUpdate: (d) => _sheetKey.currentState?.handleHeaderDragUpdate(d),
-                  onVerticalDragEnd: (d) => _sheetKey.currentState?.handleHeaderDragEnd(d),
-                  child: WalletDetailAppBar(
-                    wallet: wallet,
-                    headerBalanceOpacity: _headerOpacity.value,
-                    headerOpacityListenable: _headerOpacity,
-                    currencyFormatter: widget.currencyFormatter,
-                    isEditing: _currentTab != 0,
-                    onReturnToDetails: (_currentTab == 1 && _isPickingApp) ? () => setState(() => _isPickingApp = false) : _goToDetailsTab,
-                    customTitle: (_currentTab == 1 && _isPickingApp)
-                        ? AppL10n.of(context).walletDetailPickAppTitle
-                        : (_currentTab == 1 ? AppL10n.of(context).walletDetailAdjustTitle(wallet.name) : (_currentTab == 2 ? AppL10n.of(context).walletDetailTxTitle : (_currentTab == 3 ? AppL10n.of(context).txEditTitle : null))),
-                    customSubtitle: (_currentTab == 1 && _isPickingApp)
-                        ? AppL10n.of(context).walletDetailPickAppSub
-                        : (_currentTab == 1 ? AppL10n.of(context).walletDetailAdjustSub : (_currentTab == 2 ? AppL10n.of(context).walletDetailTxSub(wallet.name) : (_currentTab == 3 ? (_selectedTransaction?.notes?.isNotEmpty == true ? _selectedTransaction!.notes! : AppL10n.of(context).txEditSubDefault) : null))),
-                  ),
+            return StatusBarBlurScrollHost(
+              resetKey: '$_currentTab|$_subTab',
+              estimatedHeaderHeight: 88.0,
+              floatingHeader: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragStart: (d) => _sheetKey.currentState?.handleHeaderDragStart(d),
+                onVerticalDragUpdate: (d) => _sheetKey.currentState?.handleHeaderDragUpdate(d),
+                onVerticalDragEnd: (d) => _sheetKey.currentState?.handleHeaderDragEnd(d),
+                child: WalletDetailAppBar(
+                  wallet: wallet,
+                  headerBalanceOpacity: _headerOpacity.value,
+                  headerOpacityListenable: _headerOpacity,
+                  currencyFormatter: widget.currencyFormatter,
+                  isEditing: _currentTab != 0,
+                  onReturnToDetails: (_currentTab == 1 && _isPickingApp) ? () => setState(() => _isPickingApp = false) : _goToDetailsTab,
+                  customTitle: (_currentTab == 1 && _isPickingApp)
+                      ? AppL10n.of(context).walletDetailPickAppTitle
+                      : (_currentTab == 1 ? AppL10n.of(context).walletDetailAdjustTitle(wallet.name) : (_currentTab == 2 ? AppL10n.of(context).walletDetailTxTitle : (_currentTab == 3 ? AppL10n.of(context).txEditTitle : null))),
+                  customSubtitle: (_currentTab == 1 && _isPickingApp)
+                      ? AppL10n.of(context).walletDetailPickAppSub
+                      : (_currentTab == 1 ? AppL10n.of(context).walletDetailAdjustSub : (_currentTab == 2 ? AppL10n.of(context).walletDetailTxSub(wallet.name) : (_currentTab == 3 ? (_selectedTransaction?.notes?.isNotEmpty == true ? _selectedTransaction!.notes! : AppL10n.of(context).txEditSubDefault) : null))),
                 ),
-                Expanded(
-                  child: WalletDetailPageView(
-                    pageController: _pageController,
-                    activeSubTab: _subTab,
-                    scrollController: scrollController,
-                    wallet: wallet,
-                    cardIndex: cardIndex >= 0 ? cardIndex : 0,
-                    currencyFormatter: widget.currencyFormatter,
-                    cardColor: cardColor,
-                    allWallets: state.wallets,
-                    transactions: walletTx,
-                    filteredTx: filteredTx,
-                    receivables: state.receivables,
-                    searchController: _searchController,
-                    searchQuery: _searchQuery,
-                    selectedFilter: _selectedFilter,
-                    onSearchChanged: (q) => setState(() => _searchQuery = q.trim().toLowerCase()),
-                    onClearSearch: () {
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                    },
-                    onFilterChanged: (f) => setState(() => _selectedFilter = f),
-                    onScrollOffsetChanged: (off) {
-                      final next = (off / 160.0).clamp(0.0, 1.0);
-                      if ((next - _headerOpacity.value).abs() > 0.01 || next == 0.0 || next == 1.0) {
-                        _headerOpacity.value = next;
-                      }
-                    },
-                    onEditBalance: _goToEditTab,
-                    onAddTransaction: _goToAddTxTab,
-                    onEditTransaction: _goToEditTxTab,
-                    selectedTransaction: _selectedTransaction,
-                    onReturnToDetails: _goToDetailsTab,
-                    isPickingApp: _isPickingApp,
-                    onPickingAppChanged: (val) => setState(() => _isPickingApp = val),
-                  ),
-                ),
-              ],
+              ),
+              child: WalletDetailPageView(
+                pageController: _pageController,
+                activeSubTab: _subTab,
+                scrollController: scrollController,
+                wallet: wallet,
+                cardIndex: cardIndex >= 0 ? cardIndex : 0,
+                currencyFormatter: widget.currencyFormatter,
+                cardColor: cardColor,
+                allWallets: state.wallets,
+                transactions: walletTx,
+                filteredTx: filteredTx,
+                receivables: state.receivables,
+                searchController: _searchController,
+                searchQuery: _searchQuery,
+                selectedFilter: _selectedFilter,
+                onSearchChanged: (q) => setState(() => _searchQuery = q.trim().toLowerCase()),
+                onClearSearch: () {
+                  _searchController.clear();
+                  setState(() => _searchQuery = '');
+                },
+                onFilterChanged: (f) => setState(() => _selectedFilter = f),
+                onScrollOffsetChanged: (off) {
+                  final next = (off / 160.0).clamp(0.0, 1.0);
+                  if ((next - _headerOpacity.value).abs() > 0.01 || next == 0.0 || next == 1.0) {
+                    _headerOpacity.value = next;
+                  }
+                },
+                onEditBalance: _goToEditTab,
+                onAddTransaction: _goToAddTxTab,
+                onEditTransaction: _goToEditTxTab,
+                selectedTransaction: _selectedTransaction,
+                onReturnToDetails: _goToDetailsTab,
+                isPickingApp: _isPickingApp,
+                onPickingAppChanged: (val) => setState(() => _isPickingApp = val),
+              ),
             );
           },
         );

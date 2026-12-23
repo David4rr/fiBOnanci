@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../data/database/app_database.dart';
+import '../../widgets/common/common_widgets.dart';
 import 'subscription_detail_actions.dart';
 import 'subscription_detail_hero_card.dart';
 import 'subscription_detail_specs_card.dart';
@@ -34,7 +35,7 @@ class SubscriptionDetailContent extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 8),
+            SizedBox(height: 8 + FloatingTopBarInset.topOf(context)),
             SubscriptionDetailHeroCard(
               subscription: subscription,
               wallet: wallet,

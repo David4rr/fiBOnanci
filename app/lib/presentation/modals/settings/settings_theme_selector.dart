@@ -53,7 +53,7 @@ class SettingsThemeSubPage extends StatelessWidget {
       valueListenable: themeModeNotifier,
       builder: (context, currentMode, _) => ListView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),
+        padding: SettingsStyle.listPadding(context),
         children: [
           SettingsStyle.sectionHeader(isEn ? 'CHOOSE APPEARANCE' : 'PILIH TAMPILAN'),
           const SizedBox(height: 6),

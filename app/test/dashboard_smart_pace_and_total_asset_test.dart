@@ -99,7 +99,7 @@ void main() {
 
       // Card 2: Total Real Balance shows true Grand Total Assets (50M) and all 3 accounts
       expect(find.text('Rp 50.000.000'), findsOneWidget);
-      expect(find.text('3 Akun Riil'), findsOneWidget);
+      expect(find.text('Total Kekayaan'), findsOneWidget);
 
       // Card 4: Alokasi Harian displays multi-vector dynamic text for 0 expenses on Day 1
       expect(find.text('Start awal bulan rapi, kas utuh'), findsOneWidget);

@@ -114,39 +114,43 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
             minChildSize: 0.25,
             maxChildSize: 1.0,
             snapSizes: [widget.initialChildSize, 1.0],
+            safeAreaTop: false,
             builder: (ctx, scrollController, currentSize) {
-              return Column(
-                children: [
-                  SubscriptionDetailAppBar(
-                    subscription: sub,
-                    currencyFormatter: currencyFormatter,
-                    isEditing: _currentTab == 1,
-                    onReturnToDetails: _goToDetailsTab,
-                    onDragUpdate: (d) => _sheetKey.currentState?.handleHeaderDragUpdate(d),
-                    onDragEnd: (d) => _sheetKey.currentState?.handleHeaderDragEnd(d),
-                  ),
-                  Expanded(
-                    child: SmoothPageView(
-                      controller: _pageController,
-                      allowImplicitScrolling: false,
-                      children: [
-                        SubscriptionDetailContent(
+              return StatusBarBlurScrollHost(
+                resetKey: '$_currentTab',
+                estimatedHeaderHeight: 84.0,
+                floatingHeader: SubscriptionDetailAppBar(
+                  subscription: sub,
+                  currencyFormatter: currencyFormatter,
+                  isEditing: _currentTab == 1,
+                  onReturnToDetails: _goToDetailsTab,
+                  onDragUpdate: (d) => _sheetKey.currentState?.handleHeaderDragUpdate(d),
+                  onDragEnd: (d) => _sheetKey.currentState?.handleHeaderDragEnd(d),
+                ),
+                child: Builder(
+                  builder: (innerCtx) => SmoothPageView(
+                    controller: _pageController,
+                    allowImplicitScrolling: false,
+                    children: [
+                      SubscriptionDetailContent(
+                        subscription: sub,
+                        wallet: wallet,
+                        indexOverride: effectiveIndex,
+                        currencyFormatter: currencyFormatter,
+                        scrollController: scrollController,
+                        onEdit: _goToEditTab,
+                      ),
+                      Padding(
+                        padding: EdgeInsets.only(top: FloatingTopBarInset.topOf(innerCtx)),
+                        child: SubscriptionDetailEditTab(
                           subscription: sub,
-                            wallet: wallet,
-                            indexOverride: effectiveIndex,
-                            currencyFormatter: currencyFormatter,
-                            scrollController: scrollController,
-                            onEdit: _goToEditTab,
+                          onSaved: () => Navigator.of(context).maybePop(),
+                          onReturnToDetails: _goToDetailsTab,
                         ),
-                        SubscriptionDetailEditTab(
-                          subscription: sub,
-                            onSaved: () => Navigator.of(context).maybePop(),
-                            onReturnToDetails: _goToDetailsTab,
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               );
             },
           ),

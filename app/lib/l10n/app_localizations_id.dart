@@ -187,6 +187,9 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get dashboardTotalWealth => 'Total Kekayaan';
+
+  @override
   String dashboardBillsThisMonth(int count) {
     return '$count Tagihan Bln Ini';
   }
@@ -3078,4 +3081,126 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get txUpdatedMsg =>
       'Perubahan transaksi & saldo dompet berhasil diperbarui!';
+
+  @override
+  String get settingsVoiceAiModelPickerLabel => 'Model';
+
+  @override
+  String get settingsVoiceAiModelNeedKey =>
+      'Masukkan API key untuk mendeteksi model otomatis';
+
+  @override
+  String get settingsVoiceAiModelNeedEndpoint =>
+      'Masukkan URL endpoint HTTPS valid untuk mendeteksi model';
+
+  @override
+  String get settingsVoiceAiModelDetecting => 'Mendeteksi model tersedia...';
+
+  @override
+  String get settingsVoiceAiModelSelectHint => 'Pilih model tersedia';
+
+  @override
+  String get settingsVoiceAiModelSearchHint => 'Cari model...';
+
+  @override
+  String get settingsVoiceAiModelSheetTitle => 'Model Tersedia';
+
+  @override
+  String settingsVoiceAiModelCount(int count) {
+    return '$count model';
+  }
+
+  @override
+  String get settingsVoiceAiModelRetry => 'Coba lagi';
+
+  @override
+  String get settingsVoiceAiModelManualToggle => 'Isi manual';
+
+  @override
+  String get settingsVoiceAiModelUseDetected => 'Pakai daftar otomatis';
+
+  @override
+  String get settingsVoiceAiModelNoMatch => 'Model tidak ditemukan';
+
+  @override
+  String get settingsVoiceAiModelErrAuth =>
+      'API key ditolak oleh penyedia. Periksa kembali key Anda.';
+
+  @override
+  String get settingsVoiceAiModelErrUnsupported =>
+      'Endpoint ini tidak menyediakan daftar model otomatis.';
+
+  @override
+  String get settingsVoiceAiModelErrEmpty =>
+      'Tidak ada model chat yang tersedia untuk key ini.';
+
+  @override
+  String get settingsVoiceAiModelErrNetwork =>
+      'Gagal mendeteksi model. Periksa koneksi atau API key.';
+
+  @override
+  String get dashboardCardEarning => 'Masuk';
+
+  @override
+  String get dashboardCardSpending => 'Keluar';
+
+  @override
+  String get dashboardCardSplit => 'Split Bill';
+
+  @override
+  String dashboardEarningUp(String pct) {
+    return 'Pemasukan bulan ini naik $pct% dari bulan lalu.';
+  }
+
+  @override
+  String dashboardEarningDown(String pct) {
+    return 'Pemasukan bulan ini turun $pct% dari bulan lalu.';
+  }
+
+  @override
+  String get dashboardEarningFlat =>
+      'Pemasukan bulan ini sama dengan bulan lalu.';
+
+  @override
+  String dashboardEarningNoPrev(String amount) {
+    return 'Total bulan ini: $amount';
+  }
+
+  @override
+  String get dashboardGoalLabel => 'Target';
+
+  @override
+  String get dashboardNetFlowLabel => 'Arus bersih';
+
+  @override
+  String get dashboardRadarEmpty => 'Belum ada data';
+
+  @override
+  String get dashboardRadarThisMonth => 'Bulan Ini';
+
+  @override
+  String get dashboardRadarLastMonth => 'Bulan Lalu';
+
+  @override
+  String get dashboardRadarWalletBank => 'Bank';
+
+  @override
+  String get dashboardRadarWalletEwallet => 'E-Wallet';
+
+  @override
+  String get dashboardRadarWalletCash => 'Tunai';
+
+  @override
+  String get dashboardRadarActive => 'Aktif';
+
+  @override
+  String dashboardSplitPendingCount(int count) {
+    return '$count orang belum lunas';
+  }
+
+  @override
+  String get dashboardSplitTitle => 'Piutang Split Bill';
+
+  @override
+  String get dashboardSplitSubtitle => 'Ingatkan teman atau tandai lunas.';
 }

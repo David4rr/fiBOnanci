@@ -12,21 +12,29 @@ import 'financial_report_filter_bar.dart';
 import 'financial_report_sub_route.dart';
 import 'financial_report_summary_card.dart';
 
+export '../../../domain/services/financial_report_service.dart' show ReportFlowType;
 export 'financial_report_sub_route.dart';
 
 class FinancialReportTab extends StatefulWidget {
   final FinanceState state;
   final ReportSubRoute? activeRoute;
   final ValueChanged<ReportSubRoute?>? onNavigate;
+  final ReportFlowType initialFlowType;
 
-  const FinancialReportTab({super.key, required this.state, this.activeRoute, this.onNavigate});
+  const FinancialReportTab({
+    super.key,
+    required this.state,
+    this.activeRoute,
+    this.onNavigate,
+    this.initialFlowType = ReportFlowType.expense,
+  });
 
   @override
   State<FinancialReportTab> createState() => _FinancialReportTabState();
 }
 
 class _FinancialReportTabState extends State<FinancialReportTab> {
-  ReportFlowType _flowType = ReportFlowType.expense;
+  late ReportFlowType _flowType = widget.initialFlowType;
   ReportGranularity _granularity = ReportGranularity.month;
   int _periodOffset = 0, _rangeGen = 0;
   List<TransactionEntry>? _rangeTransactions;
@@ -133,7 +141,7 @@ class _FinancialReportTabState extends State<FinancialReportTab> {
       children: [
         ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+          padding: EdgeInsets.fromLTRB(20, 8 + FloatingTopBarInset.topOf(context), 20, 36),
           children: [
             FinancialReportFilterBar(
               flowType: _flowType, granularity: _granularity, periodOffset: _periodOffset,

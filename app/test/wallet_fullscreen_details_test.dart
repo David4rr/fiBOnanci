@@ -78,7 +78,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 3. Navigate to Wallets tab
-      await tester.tap(find.text('7 Akun Riil'));
+      await tester.tap(find.text('Total Kekayaan'));
       await tester.pumpAndSettle();
 
       // 4. Tap 1: Expand BCA card in deck -> Tap 2: Open Full-Screen Detail Modal with Hero morph

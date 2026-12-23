@@ -116,76 +116,60 @@ class _PocketDetailSheetState extends State<PocketDetailSheet> {
             minChildSize: 0.25,
             maxChildSize: 1.0,
             snapSizes: const [1.0],
+            safeAreaTop: false,
             backgroundColor: AppColors.canvasBg,
             builder: (ctx, scrollController, currentSize) {
-              return Column(
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onVerticalDragStart: (d) => _sheetKey.currentState?.handleHeaderDragStart(d),
-                    onVerticalDragUpdate: (d) => _sheetKey.currentState?.handleHeaderDragUpdate(d),
-                    onVerticalDragEnd: (d) => _sheetKey.currentState?.handleHeaderDragEnd(d),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          height: 24,
-                          child: AnimatedSwitcher(
-                            duration: SmoothPageView.defaultDuration,
-                            child: _currentTab == 0
-                                ? const Center(key: ValueKey('pocket_grab'), child: ModalGrabHandle(padding: EdgeInsets.zero))
-                                : const SizedBox.shrink(key: ValueKey('pocket_no_grab')),
-                          ),
+              return StatusBarBlurScrollHost(
+                resetKey: '$_currentTab|$_subTab',
+                estimatedHeaderHeight: 84.0,
+                floatingHeader: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragStart: (d) => _sheetKey.currentState?.handleHeaderDragStart(d),
+                  onVerticalDragUpdate: (d) => _sheetKey.currentState?.handleHeaderDragUpdate(d),
+                  onVerticalDragEnd: (d) => _sheetKey.currentState?.handleHeaderDragEnd(d),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        height: 24,
+                        child: AnimatedSwitcher(
+                          duration: SmoothPageView.defaultDuration,
+                          child: _currentTab == 0
+                              ? const Center(key: ValueKey('pocket_grab'), child: ModalGrabHandle(padding: EdgeInsets.zero))
+                              : const SizedBox.shrink(key: ValueKey('pocket_no_grab')),
                         ),
-                        ModalHeader(
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                          title: _getTitle(latestPocket),
-                          subtitle: _getSubtitle(latestPocket, selectedTx),
-                          closeIcon: _closeIcon,
-                          onClose: _handleClose,
-                        ),
-                      ],
-                    ),
+                      ),
+                      ModalHeader(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                        title: _getTitle(latestPocket),
+                        subtitle: _getSubtitle(latestPocket, selectedTx),
+                        closeIcon: _closeIcon,
+                        onClose: _handleClose,
+                      ),
+                    ],
                   ),
-                  Expanded(
-                    child: SmoothPageView(
-                      controller: _pageController,
-                      children: [
-                        PocketDetailTab(
-                          pocket: latestPocket,
-                          pocketColor: pocketColor,
-                          themeConfig: themeConfig,
-                          transactions: pocketTxs,
-                          wallets: state.wallets,
-                          currencyFormatter: AppCurrency.forCode(state.profile.currency),
-                          scrollController: scrollController,
-                          onDeposit: () => _goToTransfer(isDeposit: true),
-                          onWithdraw: () => _goToTransfer(isDeposit: false),
-                          onEditTransaction: _goToEditTx,
-                        ),
-                        (_subTab == 2 && selectedTx != null)
-                            ? TransactionDetailModal(
-                                key: ValueKey(selectedTx.id),
-                                transaction: selectedTx,
-                                isInline: true,
-                                onClose: _goToDetails,
-                                onSaved: _goToDetails,
-                                onDeleted: _goToDetails,
-                              )
-                            : SingleChildScrollView(
-                                controller: scrollController,
-                                padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.of(context).viewInsets.bottom),
-                                child: PocketTransferForm(
-                                  key: ValueKey('transfer_${_isDeposit}_${latestPocket.id}'),
-                                  pocket: latestPocket,
-                                  isDeposit: _isDeposit,
-                                  onSuccess: _handleClose,
-                                ),
-                              ),
-                      ],
+                ),
+                child: Builder(
+                  builder: (innerCtx) => SmoothPageView(controller: _pageController, children: [
+                    PocketDetailTab(
+                      pocket: latestPocket, pocketColor: pocketColor, themeConfig: themeConfig,
+                      transactions: pocketTxs, wallets: state.wallets,
+                      currencyFormatter: AppCurrency.forCode(state.profile.currency),
+                      scrollController: scrollController, onDeposit: () => _goToTransfer(isDeposit: true),
+                      onWithdraw: () => _goToTransfer(isDeposit: false), onEditTransaction: _goToEditTx,
                     ),
-                  ),
-                ],
+                    Padding(
+                      padding: EdgeInsets.only(top: FloatingTopBarInset.topOf(innerCtx)),
+                      child: (_subTab == 2 && selectedTx != null)
+                          ? TransactionDetailModal(key: ValueKey(selectedTx.id), transaction: selectedTx, isInline: true, onClose: _goToDetails, onSaved: _goToDetails, onDeleted: _goToDetails)
+                          : SingleChildScrollView(
+                              controller: scrollController,
+                              padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.of(context).viewInsets.bottom),
+                              child: PocketTransferForm(key: ValueKey('transfer_${_isDeposit}_${latestPocket.id}'), pocket: latestPocket, isDeposit: _isDeposit, onSuccess: _handleClose),
+                            ),
+                    ),
+                  ]),
+                ),
               );
             },
           ),

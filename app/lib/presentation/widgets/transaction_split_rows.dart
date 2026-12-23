@@ -53,7 +53,7 @@ class SplitModeBar extends StatelessWidget {
           key: key, behavior: HitTestBehavior.opaque, onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 8), alignment: Alignment.center,
-            decoration: BoxDecoration(color: active ? AppColors.textAccent : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: active ? AppColors.palette.neoChartreuse : Colors.transparent, borderRadius: BorderRadius.circular(10)),
             child: Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: active ? FontWeight.w700 : FontWeight.w600, color: active ? AppColors.textDarkPrimary : AppColors.textMuted)),
           ),
         ),

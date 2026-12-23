@@ -76,12 +76,12 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
           child: Row(children: [
-            Icon(Icons.group_outlined, size: 18, color: widget.enabled ? AppColors.textAccent : AppColors.textMuted),
+            Icon(Icons.group_outlined, size: 18, color: widget.enabled ? (AppColors.isDark ? AppColors.textAccent : AppColors.textIncome) : AppColors.textMuted),
             const SizedBox(width: 8),
             Expanded(child: Text(l10n.splitSectionTitle,
                 style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w600, color: widget.enabled ? AppColors.textWhite : AppColors.textMuted))),
             if (widget.debtors.isNotEmpty && !widget.enabled)
-              Padding(padding: const EdgeInsets.only(right: 6), child: Text('${widget.debtors.length}', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textAccent))),
+              Padding(padding: const EdgeInsets.only(right: 6), child: Text('${widget.debtors.length}', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.isDark ? AppColors.textAccent : AppColors.textIncome))),
             Icon(widget.enabled ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 22, color: AppColors.textMuted),
           ]),
         ),
@@ -111,7 +111,7 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
                     child: Padding(
                       padding: const EdgeInsets.only(top: 10, bottom: 4),
                       child: Row(children: [
-                        Icon(widget.includeSelf ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 18, color: widget.includeSelf ? AppColors.textAccent : AppColors.textMuted),
+                        Icon(widget.includeSelf ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 18, color: widget.includeSelf ? (AppColors.isDark ? AppColors.textAccent : AppColors.textIncome) : AppColors.textMuted),
                         const SizedBox(width: 8),
                         Text('${l10n.splitIncludeSelf}${splitCount > 0 ? ' (÷$splitCount)' : ''}',
                             style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.textMuted)),
@@ -137,7 +137,7 @@ class _TransactionSplitSectionState extends State<TransactionSplitSection> {
                   ),
                   const SizedBox(width: 8),
                   Material(
-                    color: AppColors.textAccent, borderRadius: BorderRadius.circular(12),
+                    color: AppColors.palette.neoChartreuse, borderRadius: BorderRadius.circular(12),
                     child: InkWell(
                       key: const Key('tx_split_add_debtor_btn'), borderRadius: BorderRadius.circular(12), onTap: _submitName,
                       child: SizedBox(width: 42, height: 42, child: Icon(Icons.add_rounded, size: 22, color: AppColors.textDarkPrimary)),

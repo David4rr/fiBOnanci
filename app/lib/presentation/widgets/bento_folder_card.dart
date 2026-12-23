@@ -63,7 +63,9 @@ class BentoFolderCard extends StatelessWidget {
     final bool isNeoPastel = backgroundColor == AppColors.neoCoral ||
         backgroundColor == AppColors.neoChartreuse ||
         backgroundColor == AppColors.neoMint ||
-        backgroundColor == AppColors.neoCyan;
+        backgroundColor == AppColors.neoCyan ||
+        backgroundColor == AppColors.palette.neoChartreuse ||
+        backgroundColor == AppColors.palette.neoMint;
 
     final isDark = isNeoPastel
         ? false

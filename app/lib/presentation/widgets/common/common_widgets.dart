@@ -19,6 +19,7 @@ export 'modal_sheet_scaffold.dart';
 export 'peekable_balance_text.dart';
 export 'primary_action_button.dart';
 export 'progressive_status_bar_blur.dart';
+export 'status_bar_blur_scroll_host.dart';
 export 'search_filter_chip.dart';
 export 'slide_to_delete_button.dart';
 export 'smooth_page_view.dart';

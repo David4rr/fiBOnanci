@@ -25,14 +25,14 @@ class _NotificationPermissionBannerState extends State<NotificationPermissionBan
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: () => NotificationPermissionModal.show(context),
           child: Ink(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
               color: AppColors.canvasCardSurface,
               borderRadius: BorderRadius.circular(14),
@@ -70,7 +70,7 @@ class _NotificationPermissionBannerState extends State<NotificationPermissionBan
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: AppColors.neoChartreuse,
+                    color: AppColors.palette.neoChartreuse,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(

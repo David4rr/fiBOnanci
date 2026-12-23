@@ -17,6 +17,7 @@ class ExpandableModalSheet extends StatefulWidget {
   final Color? backgroundColor, borderColor;
   final ExpandableModalBuilder builder;
   final DraggableScrollableController? controller;
+  final bool safeAreaTop;
 
   const ExpandableModalSheet({
     super.key,
@@ -28,6 +29,7 @@ class ExpandableModalSheet extends StatefulWidget {
     this.borderColor,
     this.topRadius = 28.0,
     this.controller,
+    this.safeAreaTop = true,
     required this.builder,
   });
 
@@ -163,7 +165,15 @@ class ExpandableModalSheetState extends State<ExpandableModalSheet> {
                     borderRadius: _currentSize >= 0.99 ? BorderRadius.zero : BorderRadius.vertical(top: Radius.circular(widget.topRadius)),
                     border: _currentSize >= 0.99 ? null : Border.all(color: widget.borderColor ?? AppColors.canvasBorder, width: 1),
                   ),
-                  child: SafeArea(top: true, bottom: true, child: widget.builder(ctx, scrollController, _currentSize)),
+                  child: MediaQuery.removePadding(
+                    context: ctx,
+                    removeTop: _currentSize < 0.99,
+                    child: SafeArea(
+                      top: widget.safeAreaTop && _currentSize >= 0.99,
+                      bottom: true,
+                      child: widget.builder(ctx, scrollController, _currentSize),
+                    ),
+                  ),
                 ),
               ),
             ),

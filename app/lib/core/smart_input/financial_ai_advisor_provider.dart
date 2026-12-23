@@ -14,7 +14,7 @@ export 'gemini_rest_client.dart' show AiProviderException;
 /// Queries the active cloud AI API provider (Google Gemini or OpenAI-compatible
 /// APIs such as Grok/xAI, OpenAI, OpenRouter, Groq, DeepSeek, or custom HTTPS).
 class FinancialAiAdvisorProvider {
-  static const int defaultMaxTokens = 1024;
+  static const int defaultMaxTokens = 2048;
   static const Duration defaultTimeout = Duration(seconds: 25);
 
   @visibleForTesting

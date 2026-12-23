@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../data/database/app_database.dart';
+import '../../widgets/common/common_widgets.dart';
 import 'tactile_hero_card.dart';
 import 'wallet_detail_actions_and_chart.dart';
 import 'wallet_detail_history_section.dart';
@@ -58,7 +59,7 @@ class WalletDetailScrollView extends StatelessWidget {
         SliverToBoxAdapter(
           child: RepaintBoundary(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              padding: EdgeInsets.fromLTRB(20, 4 + FloatingTopBarInset.topOf(context), 20, 0),
               child: Center(
                 child: TactileHeroCard(
                   wallet: wallet,

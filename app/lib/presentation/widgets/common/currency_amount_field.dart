@@ -42,31 +42,34 @@ class CurrencyAmountField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveFill = fillColor ?? AppColors.canvasInputSearch;
-    final effectivePrefixColor = prefixColor ?? AppColors.neoChartreuse;
+    final effectivePrefixColor = prefixColor ?? (AppColors.isDark ? AppColors.neoChartreuse : AppColors.textIncome);
     final effectiveStyle = style ?? AppTypography.heroGreeting.copyWith(color: AppColors.textWhite);
     final effectivePrefixStyle = prefixStyle ?? AppTypography.heroGreeting.copyWith(color: effectivePrefixColor);
 
-    return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      autofocus: autofocus,
-      keyboardType: TextInputType.number,
-      inputFormatters: [RupiahInputFormatter()],
-      style: effectiveStyle,
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        labelText: labelText,
-        labelStyle: labelStyle ?? (labelText != null ? AppTypography.listSubtitle : null),
-        hintText: hintText,
-        hintStyle: hintStyle ?? effectiveStyle.copyWith(color: AppColors.textMuted),
-        errorText: errorText,
-        prefixText: AppCurrency.symbolOf(context),
-        prefixStyle: effectivePrefixStyle,
-        filled: true,
-        fillColor: effectiveFill,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(borderRadius),
-          borderSide: BorderSide.none,
+    return Semantics(
+      identifier: 'currency_amount_input',
+      child: TextField(
+        controller: controller,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        keyboardType: TextInputType.number,
+        inputFormatters: [RupiahInputFormatter()],
+        style: effectiveStyle,
+        onChanged: onChanged,
+        decoration: InputDecoration(
+          labelText: labelText,
+          labelStyle: labelStyle ?? (labelText != null ? AppTypography.listSubtitle : null),
+          hintText: hintText,
+          hintStyle: hintStyle ?? effectiveStyle.copyWith(color: AppColors.textMuted),
+          errorText: errorText,
+          prefixText: AppCurrency.symbolOf(context),
+          prefixStyle: effectivePrefixStyle,
+          filled: true,
+          fillColor: effectiveFill,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(borderRadius),
+            borderSide: BorderSide.none,
+          ),
         ),
       ),
     );

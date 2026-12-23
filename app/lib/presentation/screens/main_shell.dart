@@ -23,6 +23,7 @@ import '../widgets/common/common_widgets.dart';
 import '../widgets/bottom_nav_dock.dart';
 import '../widgets/subscription_modal.dart';
 import '../widgets/quick_transaction_input_sheet.dart';
+import '../modals/add_wallet_modal.dart';
 import 'dashboard_screen.dart';
 import 'onboarding/onboarding_screen.dart';
 import 'settings_screen.dart';
@@ -125,13 +126,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   void _onAddAction() {
-    if (_currentIndex == 1) {
-      AddSubscriptionModal.show(context);
-    } else if (_currentIndex == 2) {
-      _walletSegment == 1 ? WalletScreen.showAddPocketModal(context) : WalletScreen.showAddWalletModal(context);
-    } else {
-      QuickTransactionInputSheet.show(context);
-    }
+    if (_currentIndex == 1) { AddSubscriptionModal.show(context); }
+    else if (_currentIndex == 2) { _walletSegment == 1 ? WalletScreen.showAddPocketModal(context) : WalletScreen.showAddWalletModal(context); }
+    else if (context.read<FinanceBloc>().state.wallets.isEmpty) { AddWalletModal.show(context); }
+    else { QuickTransactionInputSheet.show(context); }
   }
 
   @override
@@ -144,14 +142,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
 
     if (_isOnboarding) {
-      return IPhoneViewportContainer(
-        child: OnboardingScreen(
-          onComplete: () {
-            setState(() => _isOnboarding = false);
-            _checkPermissionsAndUpdates();
-          },
-        ),
-      );
+      return IPhoneViewportContainer(child: OnboardingScreen(onComplete: () { setState(() => _isOnboarding = false); _checkPermissionsAndUpdates(); }));
     }
 
     final screens = [
@@ -161,9 +152,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       const SettingsScreen(),
     ];
 
-    return IPhoneViewportContainer(
-      child: AppLockGate(
-        child: Scaffold(
+    return IPhoneViewportContainer(child: BlocListener<FinanceBloc, FinanceState>(
+        listenWhen: (prev, curr) => curr.errorMessage != null && curr.errorMessage != prev.errorMessage,
+        listener: (ctx, st) => AppSnackBar.showWarning(ctx, 'Operasi Gagal', message: st.errorMessage, tag: 'ERROR'),
+        child: AppLockGate(child: Scaffold(
           backgroundColor: AppColors.canvasBg,
           extendBody: true,
           body: AnimatedSwitcher(
@@ -194,6 +186,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
         ),
       ),
+    ),
     );
   }
 }

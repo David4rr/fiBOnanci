@@ -3,6 +3,7 @@ import 'package:fibonanci_app/data/repositories/finance_repository.dart';
 import 'package:fibonanci_app/main.dart';
 import 'package:fibonanci_app/presentation/widgets/bottom_nav_dock.dart';
 import 'package:fibonanci_app/presentation/screens/wallet_detail_screen.dart';
+import 'package:fibonanci_app/presentation/widgets/common/fibonanci_splash_gate.dart';
 import 'package:fibonanci_app/presentation/widgets/trend_spline_chart.dart';
 import 'package:fibonanci_app/presentation/widgets/wallet_card_deck.dart';
 import 'package:flutter/material.dart';
@@ -31,12 +32,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify Home tab initially active
-    expect(find.text('fiBOnanci'), findsOneWidget);
+    expect(find.byKey(FibonanciSplashGate.dashboardTextKey), findsOneWidget);
     expect(find.text('Hallo David selamat datang kembali!'), findsOneWidget);
-    expect(find.text('7 Akun Riil'), findsOneWidget);
+    expect(find.text('Total Kekayaan'), findsOneWidget);
 
-    // Tap Card 2 (7 Akun Riil) on Dashboard
-    await tester.tap(find.text('7 Akun Riil'));
+    // Tap Card 2 (Total Kekayaan) on Dashboard
+    await tester.tap(find.text('Total Kekayaan'));
     await tester.pumpAndSettle();
 
     // Verify switched to Wallets tab!

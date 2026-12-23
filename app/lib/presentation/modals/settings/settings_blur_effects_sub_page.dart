@@ -19,7 +19,7 @@ class SettingsBlurEffectsSubPage extends StatelessWidget {
 
         return ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),
+          padding: SettingsStyle.listPadding(context),
           children: [
             SettingsStyle.sectionHeader(isEn ? 'VISUAL EFFECTS' : 'EFEK VISUAL'),
             const SizedBox(height: 6),
@@ -47,8 +47,8 @@ class SettingsBlurEffectsSubPage extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               isEn
-                  ? 'Adds extra translucent blur effects across the app. Currently applied as a transparent progressive blur behind the status bar so time and icons stay readable over scrolling content.'
-                  : 'Menambahkan efek blur tambahan pada tampilan aplikasi. Saat ini diterapkan pada status bar transparan dengan progresive blur agar jam dan ikon tetap terbaca jelas di atas konten yang digulir.',
+                  ? 'Adds a lightweight scroll-reactive progressive blur behind the status bar on scrollable pages (Home, Wallets, Settings). Automatically turns off at the top of pages to maintain smooth 120Hz performance.'
+                  : 'Menambahkan efek progressive blur ringan di balik status bar pada halaman yang dapat digulir (Beranda, Dompet, Pengaturan). Otomatis aktif saat menggulir dan nonaktif di posisi atas agar tetap mulus 120Hz.',
               style: SettingsStyle.sub.copyWith(fontSize: 12.5, height: 1.5),
             ),
             const SizedBox(height: 12),

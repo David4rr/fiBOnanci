@@ -100,7 +100,7 @@ class _ProfileEditTabState extends State<ProfileEditTab> {
       key: _formKey,
       child: ListView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
+        padding: EdgeInsets.fromLTRB(20, 16 + FloatingTopBarInset.topOf(context), 20, 36),
         children: [
           EditProfileAvatarPicker.buildPickerWidget(
             context: context,

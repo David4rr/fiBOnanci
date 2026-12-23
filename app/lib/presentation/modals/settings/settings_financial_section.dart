@@ -79,7 +79,7 @@ class _SettingsCurrencySubPageState extends State<SettingsCurrencySubPage> {
   @override
   Widget build(BuildContext context) {
     final code = widget.state.profile.currency;
-    return ListView(physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(24, 12, 24, 48), children: [
+    return ListView(physics: const BouncingScrollPhysics(), padding: SettingsStyle.listPadding(context), children: [
         SettingsStyle.sectionHeader('PILIH MATA UANG'),
         const SizedBox(height: 6),
         for (int i = 0; i < _currencies.length; i++)
@@ -158,7 +158,7 @@ class _SettingsIncomeTargetSubPageState extends State<SettingsIncomeTargetSubPag
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final c = widget.state.profile.currency;
-    return ListView(padding: const EdgeInsets.fromLTRB(24, 12, 24, 48), children: [
+    return ListView(padding: SettingsStyle.listPadding(context), children: [
       SettingsStyle.sectionHeader(l10n.settingsMonthlyTargetHeader(c)),
       const SizedBox(height: 12),
       Row(children: [

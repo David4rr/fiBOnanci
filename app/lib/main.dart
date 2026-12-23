@@ -83,20 +83,7 @@ class FiBOnanciApp extends StatelessWidget {
                     systemStatusBarContrastEnforced: false,
                   ),
                   child: ThemeCircleReveal(
-                    child: IPhoneViewportContainer(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          child,
-                          const Positioned(
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            child: ProgressiveStatusBarBlur(),
-                          ),
-                        ],
-                      ),
-                    ),
+                    child: IPhoneViewportContainer(child: child),
                   ),
                 );
               },

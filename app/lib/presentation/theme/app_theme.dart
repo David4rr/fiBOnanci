@@ -80,7 +80,7 @@ class AppTheme {
   static ThemeData get lightTheme => ThemeData.light().copyWith(
         scaffoldBackgroundColor: const Color(0xFFEFF5EA),
         colorScheme: const ColorScheme.light().copyWith(
-          primary: const Color(0xFF4A6B00),
+          primary: const Color(0xFF111317),
           surface: const Color(0xFFFFFFFF),
           onSurface: const Color(0xFF111317),
         ),

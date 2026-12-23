@@ -187,6 +187,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dashboardTotalWealth => 'Total Wealth';
+
+  @override
   String dashboardBillsThisMonth(int count) {
     return '$count Bills This Month';
   }
@@ -3072,4 +3075,126 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get txUpdatedMsg => 'Transaction & wallet balance updated!';
+
+  @override
+  String get settingsVoiceAiModelPickerLabel => 'Model';
+
+  @override
+  String get settingsVoiceAiModelNeedKey =>
+      'Enter an API key to auto-detect available models';
+
+  @override
+  String get settingsVoiceAiModelNeedEndpoint =>
+      'Enter a valid HTTPS endpoint to detect models';
+
+  @override
+  String get settingsVoiceAiModelDetecting => 'Detecting available models...';
+
+  @override
+  String get settingsVoiceAiModelSelectHint => 'Select available model';
+
+  @override
+  String get settingsVoiceAiModelSearchHint => 'Search models...';
+
+  @override
+  String get settingsVoiceAiModelSheetTitle => 'Available Models';
+
+  @override
+  String settingsVoiceAiModelCount(int count) {
+    return '$count models';
+  }
+
+  @override
+  String get settingsVoiceAiModelRetry => 'Retry';
+
+  @override
+  String get settingsVoiceAiModelManualToggle => 'Enter manually';
+
+  @override
+  String get settingsVoiceAiModelUseDetected => 'Use detected list';
+
+  @override
+  String get settingsVoiceAiModelNoMatch => 'No matching models';
+
+  @override
+  String get settingsVoiceAiModelErrAuth =>
+      'API key was rejected by the provider. Check your key.';
+
+  @override
+  String get settingsVoiceAiModelErrUnsupported =>
+      'This endpoint does not expose a model list.';
+
+  @override
+  String get settingsVoiceAiModelErrEmpty =>
+      'No compatible chat models were found for this key.';
+
+  @override
+  String get settingsVoiceAiModelErrNetwork =>
+      'Could not detect models. Check your connection or API key.';
+
+  @override
+  String get dashboardCardEarning => 'Earning';
+
+  @override
+  String get dashboardCardSpending => 'Spending';
+
+  @override
+  String get dashboardCardSplit => 'Split Bill';
+
+  @override
+  String dashboardEarningUp(String pct) {
+    return 'This month\'s earning is up $pct% vs last month.';
+  }
+
+  @override
+  String dashboardEarningDown(String pct) {
+    return 'This month\'s earning is down $pct% vs last month.';
+  }
+
+  @override
+  String get dashboardEarningFlat =>
+      'This month\'s earning matches last month.';
+
+  @override
+  String dashboardEarningNoPrev(String amount) {
+    return 'This month total: $amount';
+  }
+
+  @override
+  String get dashboardGoalLabel => 'Goal';
+
+  @override
+  String get dashboardNetFlowLabel => 'Net flow';
+
+  @override
+  String get dashboardRadarEmpty => 'No spend data';
+
+  @override
+  String get dashboardRadarThisMonth => 'This Month';
+
+  @override
+  String get dashboardRadarLastMonth => 'Last Month';
+
+  @override
+  String get dashboardRadarWalletBank => 'Bank';
+
+  @override
+  String get dashboardRadarWalletEwallet => 'E-Wallet';
+
+  @override
+  String get dashboardRadarWalletCash => 'Cash';
+
+  @override
+  String get dashboardRadarActive => 'Active';
+
+  @override
+  String dashboardSplitPendingCount(int count) {
+    return '$count pending settlements';
+  }
+
+  @override
+  String get dashboardSplitTitle => 'Pending Split Bills';
+
+  @override
+  String get dashboardSplitSubtitle => 'Remind friends or mark shares settled.';
 }

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/l10n/locale_notifier.dart';
 import '../../../domain/services/financial_health_service.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/common/status_bar_blur_scroll_host.dart';
 import 'financial_health_l10n.dart';
 import 'financial_health_pillar_card.dart';
 import 'financial_health_score_card.dart';
@@ -37,7 +38,7 @@ class FinancialHealthTab extends StatelessWidget {
     return ListView(
       controller: scrollController,
       physics: const BouncingScrollPhysics(),
-      padding: padding ?? const EdgeInsets.fromLTRB(24, 12, 24, 40),
+      padding: padding ?? EdgeInsets.fromLTRB(24, 12 + FloatingTopBarInset.topOf(context), 24, 40),
       children: [
         FinancialHealthScoreCard(report: r),
         const SizedBox(height: 24),

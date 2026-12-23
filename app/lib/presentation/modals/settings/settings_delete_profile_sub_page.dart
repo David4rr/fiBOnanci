@@ -103,7 +103,7 @@ class _SettingsDeleteProfileSubPageState extends State<SettingsDeleteProfileSubP
     final u = widget.state.profile.username;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
+      padding: SettingsStyle.listPadding(context, top: 8),
       children: [
         Center(
           child: RepaintBoundary(

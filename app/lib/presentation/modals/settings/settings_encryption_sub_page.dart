@@ -42,7 +42,7 @@ class SettingsEncryptionSubPage extends StatelessWidget {
     final isEn = AppL10n.of(context).localeName.startsWith('en');
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 48),
+      padding: SettingsStyle.listPadding(context, top: 14),
       children: [
         Row(
           children: [

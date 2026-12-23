@@ -28,7 +28,7 @@ class SettingsLanguageSubPage extends StatelessWidget {
         final code = locale.languageCode;
         return ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),
+          padding: SettingsStyle.listPadding(context),
           children: [
             SettingsStyle.sectionHeader(isEnUi ? 'CHOOSE LANGUAGE' : 'PILIH BAHASA'),
             const SizedBox(height: 6),

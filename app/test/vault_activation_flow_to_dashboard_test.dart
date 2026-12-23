@@ -93,7 +93,7 @@ void main() {
 
     // 2. Bento grid must display the active wallet and safe to spend
     expect(find.text('Safe to Spend'), findsOneWidget);
-    expect(find.text('1 Akun Riil'), findsOneWidget);
+    expect(find.text('Total Kekayaan'), findsOneWidget);
     expect(find.textContaining('1.500.000'), findsWidgets);
 
     // 3. Must show Saldo Awal transaction

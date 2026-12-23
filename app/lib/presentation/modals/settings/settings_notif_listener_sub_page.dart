@@ -106,7 +106,7 @@ class _SettingsNotifListenerSubPageState extends State<SettingsNotifListenerSubP
 
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),
+      padding: SettingsStyle.listPadding(context),
       children: [
         SettingsStyle.sectionHeader(isEn ? 'CONNECTION STATUS' : 'STATUS KONEKSI'),
         const SizedBox(height: 10),

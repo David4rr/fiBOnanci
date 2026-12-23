@@ -8,9 +8,9 @@ import '../../core/native_bridge/notification_bridge.dart';
 import '../../domain/services/cashflow_analytics_service.dart';
 import '../../domain/services/daily_pace_calculator.dart';
 import '../theme/app_colors.dart';
+import '../widgets/common/common_widgets.dart';
 import '../widgets/dashboard_bento_grid.dart';
 import '../widgets/notification_permission_banner.dart';
-import 'wallet/pending_receivables_section.dart';
 import 'dashboard/dashboard_empty_wallet_view.dart';
 import 'dashboard/dashboard_header.dart';
 import 'dashboard/dashboard_history_section.dart';
@@ -81,6 +81,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Scaffold(
       backgroundColor: AppColors.canvasBg,
       body: SafeArea(
+        top: false,
         bottom: false,
         child: BlocBuilder<FinanceBloc, FinanceState>(
           builder: (context, state) {
@@ -112,9 +113,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
               walletFilter: _walletFilter,
             );
 
-            return CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-              slivers: [
+            return StatusBarBlurScrollHost(
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                slivers: [
+                  SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).top)),
                 SliverToBoxAdapter(
                   child: DashboardHeader(
                     profileId: state.profile.id,
@@ -122,6 +125,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     avatarPath: state.profile.avatarPath,
                     walletCount: wallets.length,
                     txCount: state.totalTransactionCount,
+                    isBalanceHidden: state.isBalanceHidden,
                   ),
                 ),
                 if (RuntimeEnv.isAndroidOrTest && !_isNotificationGranted)
@@ -167,24 +171,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onNavigateToSubscriptions: _onNavigateToSubscriptions,
                     ),
                   ),
-                  if (!isFiltering && state.pendingReceivables.isNotEmpty)
-                    SliverToBoxAdapter(child: PendingReceivablesSection(receivables: state.pendingReceivables, wallets: wallets, padding: const EdgeInsets.fromLTRB(20, 18, 20, 0))),
                   SliverToBoxAdapter(
                     child: DashboardHistorySection(
-                      searchQuery: _searchQuery,
-                      isFiltering: isFiltering,
-                      filteredTransactions: filteredTransactions,
-                      allTransactions: allTransactions,
-                      wallets: wallets,
-                      categories: state.categories,
-                      pockets: state.pockets,
-                      receivables: state.receivables,
+                      searchQuery: _searchQuery, isFiltering: isFiltering, walletFilter: _walletFilter, isBalanceHidden: state.isBalanceHidden,
+                      monthlyIncomeTarget: state.profile.monthlyIncomeTarget,
+                      filteredTransactions: filteredTransactions, allTransactions: allTransactions,
+                      wallets: wallets, categories: state.categories, pockets: state.pockets, receivables: state.receivables,
                     ),
                   ),
                 ],
                 const SliverToBoxAdapter(child: SizedBox(height: 140)),
               ],
-            );
+            ),
+          );
           },
         ),
       ),

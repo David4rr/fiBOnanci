@@ -50,7 +50,7 @@ class SettingsBankAppsSubPage extends StatelessWidget {
     final ewallets = kPopularBankAppPresets.where((p) => p.type != 'bank');
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),
+      padding: SettingsStyle.listPadding(context),
       children: [
         SettingsStyle.sectionHeader('BANK'),
         const SizedBox(height: 6),
@@ -71,7 +71,7 @@ class SettingsClearTxSubPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
-    return ListView(padding: const EdgeInsets.fromLTRB(24, 16, 24, 48), children: [
+    return ListView(padding: SettingsStyle.listPadding(context, top: 16), children: [
       Text(l10n.settingsClearTxDesc(state.profile.username), style: SettingsStyle.title),
       const SizedBox(height: 20),
       GestureDetector(

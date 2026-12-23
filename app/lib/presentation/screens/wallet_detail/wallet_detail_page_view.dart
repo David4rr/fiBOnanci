@@ -99,19 +99,22 @@ class WalletDetailPageView extends StatelessWidget {
               onEditTransaction: onEditTransaction,
             ),
         ),
-        switch (activeSubTab) {
-          1 => WalletDetailEditTab(wallet: wallet, onReturnToDetails: onReturnToDetails, isPickingApp: isPickingApp, onPickingAppChanged: onPickingAppChanged),
-          2 => TransactionModal(initialWalletId: wallet.id, isInline: true, onClose: onReturnToDetails, onSaved: onReturnToDetails),
-            _ => selectedTransaction != null
-                ? TransactionDetailModal(
-                    transaction: selectedTransaction!,
-                    isInline: true,
-                    onClose: onReturnToDetails,
-                    onSaved: onReturnToDetails,
-                    onDeleted: onReturnToDetails,
-                  )
-                : const SizedBox.shrink(),
-        },
+        Padding(
+          padding: EdgeInsets.only(top: FloatingTopBarInset.topOf(context)),
+          child: switch (activeSubTab) {
+            1 => WalletDetailEditTab(wallet: wallet, onReturnToDetails: onReturnToDetails, isPickingApp: isPickingApp, onPickingAppChanged: onPickingAppChanged),
+            2 => TransactionModal(initialWalletId: wallet.id, isInline: true, onClose: onReturnToDetails, onSaved: onReturnToDetails),
+              _ => selectedTransaction != null
+                  ? TransactionDetailModal(
+                      transaction: selectedTransaction!,
+                      isInline: true,
+                      onClose: onReturnToDetails,
+                      onSaved: onReturnToDetails,
+                      onDeleted: onReturnToDetails,
+                    )
+                  : const SizedBox.shrink(),
+          },
+        ),
       ],
     );
   }

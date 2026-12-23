@@ -39,7 +39,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Navigate to Wallets tab
-      await tester.tap(find.text('7 Akun Riil'));
+      await tester.tap(find.text('Total Kekayaan'));
       await tester.pumpAndSettle();
 
       // Tap BCA card to open WalletDetailScreen
@@ -107,7 +107,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Navigate to Wallets tab
-      await tester.tap(find.text('7 Akun Riil'));
+      await tester.tap(find.text('Total Kekayaan'));
       await tester.pumpAndSettle();
 
       // Tap BCA card to open WalletDetailScreen
@@ -150,7 +150,7 @@ void main() {
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('7 Akun Riil'));
+      await tester.tap(find.text('Total Kekayaan'));
       await tester.pumpAndSettle();
 
       final bcaFinder = find.text('BCA Utama').first;
@@ -227,7 +227,7 @@ void main() {
       await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('7 Akun Riil'));
+      await tester.tap(find.text('Total Kekayaan'));
       await tester.pumpAndSettle();
 
       final bcaFinder = find.text('BCA Utama').first;

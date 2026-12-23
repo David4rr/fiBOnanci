@@ -259,7 +259,10 @@ void main() {
       expect(find.textContaining('/100'), findsNothing);
       expect(find.textContaining('KRITIS'), findsNothing);
 
-      // ProfileAvatar widget is rendered
+      // ProfileAvatar sits inside the collapsed 3-dot morph bar until tapped.
+      expect(find.byKey(const Key('dashboard_action_morph_pill')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('dashboard_action_morph_pill')));
+      await tester.pumpAndSettle();
       expect(find.byType(ProfileAvatar), findsOneWidget);
     });
 
@@ -285,7 +288,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final dashboardHero = tester.widget<Hero>(find.byType(Hero).first);
+      await tester.tap(find.byKey(const Key('dashboard_action_morph_pill')));
+      await tester.pumpAndSettle();
+
+      final dashboardHero = tester.widget<Hero>(
+        find.descendant(of: find.byKey(const Key('dashboard_profile_btn')), matching: find.byType(Hero)),
+      );
       expect(dashboardHero.tag, 'profile_avatar_hero_${bloc.state.profile.id}');
 
       // Tap on avatar

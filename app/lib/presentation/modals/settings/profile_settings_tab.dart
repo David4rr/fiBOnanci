@@ -106,7 +106,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
         ListView(
           key: const ValueKey('settings_root'),
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),
+          padding: SettingsStyle.listPadding(context),
           children: [
             SettingsAutomationDataSection(state: state, onNavigate: _navigate, isGlobal: true),
             const SizedBox(height: 28),

@@ -146,12 +146,13 @@ class _FinancialAiAdvisorSheetState extends State<FinancialAiAdvisorSheet> {
     final quickPrompts = [l10n.reportAiQuickEval, l10n.reportAiQuickLeak, l10n.reportAiQuickBills];
     final bottomInset = handleBottomInset ? MediaQuery.of(context).viewInsets.bottom : 0.0;
 
+    final topInset = widget.isInlineSubPage ? FloatingTopBarInset.topOf(context) : 0.0;
     final body = _messages.isEmpty
         ? FinancialAiEmptyView(subtitle: l10n.reportAiEmptyPrompt, quickPrompts: quickPrompts, onSelectPromptIndex: (i) => _askQuick(i, quickPrompts), scrollController: scrollCtrl)
-        : ListView.builder(controller: _scrollCtrl, physics: const BouncingScrollPhysics(), padding: const EdgeInsets.only(top: 8, bottom: 4), itemCount: _messages.length, itemBuilder: (_, i) => FinancialAiMessageBubble(message: _messages[i], isEn: isEn, onRetry: () => _ask(_messages[i].question, promptText: _messages[i].llmPrompt, replaceId: _messages[i].id)));
+        : ListView.builder(controller: _scrollCtrl, physics: const BouncingScrollPhysics(), padding: EdgeInsets.only(top: 8 + topInset, bottom: 4), itemCount: _messages.length, itemBuilder: (_, i) => FinancialAiMessageBubble(message: _messages[i], isEn: isEn, onRetry: () => _ask(_messages[i].question, promptText: _messages[i].llmPrompt, replaceId: _messages[i].id)));
     final isFull = widget.isExpandableSheet || widget.isInlineSubPage;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, widget.isInlineSubPage ? 4 : 12, 20, 14 + bottomInset),
+      padding: EdgeInsets.fromLTRB(20, widget.isInlineSubPage ? 0 : 12, 20, 14 + bottomInset),
       child: Column(
         mainAxisSize: isFull ? MainAxisSize.max : MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -166,7 +167,7 @@ class _FinancialAiAdvisorSheetState extends State<FinancialAiAdvisorSheet> {
             Divider(height: 1, color: AppColors.dividerSubtle),
             const SizedBox(height: 8),
           ],
-          if (isFull) Expanded(child: body) else Flexible(child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 160, maxHeight: 340), child: body)),
+          if (isFull) Expanded(child: widget.isInlineSubPage ? body : StatusBarBlurScrollHost(allowZeroTopPadding: true, extraBlurFadeHeight: 24.0, child: body)) else Flexible(child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 160, maxHeight: 340), child: body)),
           if (_messages.isNotEmpty) ...[
             const SizedBox(height: 8),
             Row(children: [

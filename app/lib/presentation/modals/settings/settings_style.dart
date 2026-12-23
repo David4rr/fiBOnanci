@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/app_colors.dart';
+import '../../widgets/common/status_bar_blur_scroll_host.dart';
 
 class SettingsStyle {
+  static EdgeInsets listPadding(BuildContext context, {double top = 12, double bottom = 48}) =>
+      EdgeInsets.fromLTRB(24, top + FloatingTopBarInset.topOf(context), 24, bottom);
   static TextStyle get title => GoogleFonts.plusJakartaSans(
         fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary,
       );

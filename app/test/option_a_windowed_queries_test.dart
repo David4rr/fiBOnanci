@@ -313,8 +313,9 @@ void main() {
     final profileStart = DateTime(today.year, today.month, today.day - 300).toUtc();
     await db.update(db.profiles).write(ProfilesCompanion(createdAt: drift.Value(profileStart)));
     final breakDay = DateTime(today.year, today.month, today.day - 250, 10, 0).toUtc();
+    // Must exceed max possible dailySafePace (= full operational balance on last day of cycle).
     await db.into(db.transactions).insert(TransactionsCompanion.insert(
-      id: 'old_big', walletId: 'w1', categoryId: 'cat_exp', amount: 900000, type: 'expense',
+      id: 'old_big', walletId: 'w1', categoryId: 'cat_exp', amount: 20000000, type: 'expense',
       profileId: const drift.Value('default_profile_1'),
       transactionDate: breakDay, createdAt: breakDay, updatedAt: breakDay,
     ));

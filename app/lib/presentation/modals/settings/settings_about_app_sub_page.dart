@@ -94,7 +94,7 @@ class _SettingsAboutAppSubPageState extends State<SettingsAboutAppSubPage> {
     final l10n = AppL10n.of(context);
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
+      padding: SettingsStyle.listPadding(context, top: 8),
       children: [
         const AboutHeroCard(),
         const SizedBox(height: 24),

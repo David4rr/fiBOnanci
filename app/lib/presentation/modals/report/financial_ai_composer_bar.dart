@@ -128,7 +128,7 @@ class FinancialAiComposerBar extends StatelessWidget {
               style: IconButton.styleFrom(
                 backgroundColor: generating
                     ? AppColors.canvasInputSearch
-                    : (hasText ? AppColors.textAccent : AppColors.textAccent.withValues(alpha: 0.35)),
+                    : (hasText ? AppColors.palette.neoChartreuse : AppColors.palette.neoChartreuse.withValues(alpha: 0.35)),
                 foregroundColor: generating ? AppColors.textWhite : AppColors.textDarkPrimary,
                 side: generating ? BorderSide(color: AppColors.canvasBorder) : BorderSide.none,
                 minimumSize: const Size(48, 48),

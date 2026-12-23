@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/formatters/app_currency.dart';
+import 'common/peekable_balance_text.dart';
 import 'overlapping_deck_expanded_insight.dart';
 
 export 'mini_weekly_bar_chart.dart';
@@ -8,6 +9,19 @@ export 'overlapping_deck_expanded_insight.dart';
 
 /// Individual pastel expense card item matching the Swiss-editorial reference.
 class OverlappingDeckItem extends StatelessWidget {
+  static const double cardStep = 85.0;
+  static const double collapsedHeight = 190.0;
+  static const double expandedHeight = 295.0;
+  static const double expandDisplacement = 190.0;
+
+  static double naturalDeckHeight(int count, {int expandedIndex = -1, double bottomPadding = 14.0}) {
+    if (count <= 0) return 120.0;
+    final hasValidExpanded = expandedIndex >= 0 && expandedIndex < count;
+    if (!hasValidExpanded) return (count - 1) * cardStep + collapsedHeight + bottomPadding;
+    if (expandedIndex == count - 1) return (count - 1) * cardStep + expandedHeight + bottomPadding;
+    return (count - 1) * cardStep + expandDisplacement + collapsedHeight + bottomPadding;
+  }
+
   final String title;
   final String category;
   final double amount;
@@ -45,7 +59,7 @@ class OverlappingDeckItem extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
-        height: isExpanded ? 295.0 : 190.0,
+        height: isExpanded ? expandedHeight : collapsedHeight,
         clipBehavior: Clip.antiAlias,
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
         decoration: BoxDecoration(
@@ -79,11 +93,11 @@ class OverlappingDeckItem extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      currencyFormatter.format(amount.abs()),
+                    child: PeekableBalanceText(
+                      text: currencyFormatter.format(amount.abs()),
                       textAlign: TextAlign.right,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      iconColor: const Color(0xFF0C0D11).withValues(alpha: 0.72),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,

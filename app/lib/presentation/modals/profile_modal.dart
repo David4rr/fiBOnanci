@@ -79,16 +79,9 @@ class _ProfileModalState extends State<ProfileModal> {
     }
   }
   @override
-  void initState() {
-    super.initState();
-    _pageController = PageController(initialPage: 0);
-  }
-
+  void initState() { super.initState(); _pageController = PageController(initialPage: 0); }
   @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
+  void dispose() { _pageController.dispose(); super.dispose(); }
 
   void _goToTab(int tab, [ProfileEntry? target]) {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -135,58 +128,61 @@ class _ProfileModalState extends State<ProfileModal> {
           child: Scaffold(
             backgroundColor: AppColors.canvasBg,
             body: SafeArea(
+              top: false,
+              bottom: true,
               child: Transform.translate(
                 offset: Offset(0, _dragOffset),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onVerticalDragUpdate: _onHeaderDragUpdate,
-                      onVerticalDragEnd: _onHeaderDragEnd,
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        SizedBox(
-                          height: 28,
-                          child: AnimatedOpacity(
-                            opacity: _currentTab == 0 ? 1.0 : 0.0, duration: SmoothPageView.defaultDuration, curve: SmoothPageView.defaultCurve,
-                            child: const Center(child: ModalGrabHandle(padding: EdgeInsets.zero)),
-                          ),
+                child: StatusBarBlurScrollHost(
+                  resetKey: '$_currentTab|$_subTab|$_settingsRoute|$_reportRoute',
+                  estimatedHeaderHeight: 96.0,
+                  floatingHeader: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onVerticalDragUpdate: _onHeaderDragUpdate,
+                    onVerticalDragEnd: _onHeaderDragEnd,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      SizedBox(
+                        height: 28,
+                        child: AnimatedOpacity(
+                          opacity: _currentTab == 0 ? 1.0 : 0.0, duration: SmoothPageView.defaultDuration, curve: SmoothPageView.defaultCurve,
+                          child: const Center(child: ModalGrabHandle(padding: EdgeInsets.zero)),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
-                          child: ModalHeader(
-                            title: _headerTitle(l10n), subtitle: _headerSubtitle(l10n), padding: EdgeInsets.zero,
-                            closeIcon: _currentTab == 0 ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_left_rounded, onClose: _handleBack,
-                          ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+                        child: ModalHeader(
+                          title: _headerTitle(l10n), subtitle: _headerSubtitle(l10n), padding: EdgeInsets.zero,
+                          closeIcon: _currentTab == 0 ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_left_rounded, onClose: _handleBack,
                         ),
-                      ]),
-                    ),
-                  Expanded(
-                    child: SmoothPageView(
+                      ),
+                    ]),
+                  ),
+                  child: Builder(
+                    builder: (innerCtx) => SmoothPageView(
                       controller: _pageController,
                       children: [
                         ListView(
-                          physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
+                          physics: const BouncingScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(20, 16 + FloatingTopBarInset.topOf(innerCtx), 20, 36),
                           children: [
-                              ProfileCardCarousel(
-                                profiles: profiles, currentProfileId: profile.id, walletCount: state.wallets.length, txCount: state.totalTransactionCount,
-                                onEditProfile: () => _goToTab(1, profile), onNewProfile: () => OnboardingSubmit.openNewProfile(context),
-                                onHealthDetails: () => _goToTab(2), onFinancialReport: () => _goToTab(3), onSettings: () => _goToTab(4),
-                              ),
-                              const SizedBox(height: 16),
-                              ProfileGeneralDataCard(profile: profile, walletCount: state.wallets.length, txCount: state.totalTransactionCount),
+                            ProfileCardCarousel(
+                              profiles: profiles, currentProfileId: profile.id, walletCount: state.wallets.length, txCount: state.totalTransactionCount,
+                              onEditProfile: () => _goToTab(1, profile), onNewProfile: () => OnboardingSubmit.openNewProfile(context),
+                              onHealthDetails: () => _goToTab(2), onFinancialReport: () => _goToTab(3), onSettings: () => _goToTab(4),
+                            ),
+                            const SizedBox(height: 16),
+                            ProfileGeneralDataCard(profile: profile, walletCount: state.wallets.length, txCount: state.totalTransactionCount),
                           ],
                         ),
                         switch (_subTab) {
                           1 => ProfileEditTab(key: ValueKey(_editingProfile?.id ?? 'new_profile'), initialProfile: _editingProfile, onSaved: _goToSummary),
                           2 => FinancialHealthTab(report: state.healthReport),
-                            3 => FinancialReportTab(state: state, activeRoute: _reportRoute, onNavigate: (route) => setState(() => _reportRoute = route)),
-                            _ => ProfileSettingsTab(state: state, activeRoute: _settingsRoute, onNavigate: (route) => setState(() => _settingsRoute = route)),
+                          3 => FinancialReportTab(state: state, activeRoute: _reportRoute, onNavigate: (route) => setState(() => _reportRoute = route)),
+                          _ => ProfileSettingsTab(state: state, activeRoute: _settingsRoute, onNavigate: (route) => setState(() => _settingsRoute = route)),
                         },
                       ],
                     ),
                   ),
-                ]),
+                ),
               ),
             ),
           ),

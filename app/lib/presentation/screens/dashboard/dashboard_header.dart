@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import '../../../core/native_bridge/notification_bridge.dart';
-import '../../../core/notifications/in_app_notification_storage.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../bloc/finance/finance_bloc.dart';
+import '../../../bloc/finance/finance_event.dart';
 import '../../../core/l10n/locale_notifier.dart';
-import '../../modals/pending_inbox_modal.dart';
-import '../../modals/profile_modal.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_typography.dart';
-import '../../widgets/profile_avatar.dart';
 import '../../widgets/common/fibonanci_logo_mark.dart';
 import '../../widgets/common/fibonanci_splash_gate.dart';
+import 'dashboard_action_morph_bar.dart';
 
 class DashboardHeader extends StatelessWidget {
   final String? profileId;
@@ -16,6 +17,8 @@ class DashboardHeader extends StatelessWidget {
   final String? avatarPath;
   final int walletCount;
   final int txCount;
+  final bool isBalanceHidden;
+  final VoidCallback? onToggleBalanceVisibility;
 
   const DashboardHeader({
     super.key,
@@ -24,12 +27,28 @@ class DashboardHeader extends StatelessWidget {
     this.avatarPath,
     required this.walletCount,
     required this.txCount,
+    this.isBalanceHidden = false,
+    this.onToggleBalanceVisibility,
   });
+
+  void _handleToggleHidden(BuildContext context) {
+    HapticFeedback.selectionClick();
+    if (onToggleBalanceVisibility != null) {
+      onToggleBalanceVisibility!();
+      return;
+    }
+    try {
+      context.read<FinanceBloc>().add(const ToggleBalanceVisibilityEvent());
+    } catch (_) {
+      // Standalone widget tests may omit FinanceBloc.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -39,30 +58,30 @@ class DashboardHeader extends StatelessWidget {
               children: [
                 ValueListenableBuilder<bool>(
                   valueListenable: FibonanciSplashGate.isSplashActive,
-                  builder: (context, isActive, child) {
-                    return Opacity(
-                      opacity: isActive ? 0.0 : 1.0,
-                      child: child,
-                    );
-                  },
+                  builder: (context, isActive, child) => Opacity(opacity: isActive ? 0.0 : 1.0, child: child),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      FibonanciLogoMark(
-                        key: FibonanciSplashGate.dashboardLogoKey,
-                        size: 24,
-                      ),
-                      const SizedBox(width: 8),
+                      FibonanciLogoMark(key: FibonanciSplashGate.dashboardLogoKey, size: 22),
+                      const SizedBox(width: 7),
                       Flexible(
                         child: Text.rich(
                           TextSpan(
-                            style: AppTypography.heroGreeting,
+                            style: AppTypography.heroGreeting.copyWith(fontSize: 24),
                             children: [
                               const TextSpan(text: 'fi'),
-                              TextSpan(
-                                text: 'BO',
-                                style: TextStyle(color: AppColors.textAccent),
-                              ),
+                              if (AppColors.isDark)
+                                TextSpan(text: 'BO', style: TextStyle(color: AppColors.textAccent))
+                              else
+                                WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: Container(
+                                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                    decoration: BoxDecoration(color: AppColors.palette.neoChartreuse, borderRadius: BorderRadius.circular(6)),
+                                    child: Text('BO', style: AppTypography.heroGreeting.copyWith(fontSize: 20, color: AppColors.textDarkPrimary, height: 1.0)),
+                                  ),
+                                ),
                               const TextSpan(text: 'nanci'),
                             ],
                           ),
@@ -73,76 +92,20 @@ class DashboardHeader extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(AppL10n.of(context).dashboardWelcome(username), style: AppTypography.listSubtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 1),
+                Text(l10n.dashboardWelcome(username), style: AppTypography.listSubtitle.copyWith(fontSize: 11.5), maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
-          Row(
-            children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => PendingInboxModal.show(context),
-                child: ValueListenableBuilder<int>(
-                  valueListenable: NotificationBridge.pendingCountNotifier,
-                  builder: (context, pendingCount, _) {
-                    return ValueListenableBuilder<int>(
-                      valueListenable: InAppNotificationStorage.unreadCountNotifier,
-                      builder: (context, unreadCount, _) {
-                        final totalBadge = pendingCount + unreadCount;
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppColors.canvasCardSurface,
-                                border: Border.all(color: AppColors.canvasBorder, width: 1.5),
-                              ),
-                              child: Center(
-                                child: Icon(Icons.inbox_outlined, color: AppColors.textWhite, size: 20),
-                              ),
-                            ),
-                            if (totalBadge > 0)
-                              Positioned(
-                                top: 0,
-                                right: 0,
-                                child: Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.neoChartreuse,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: AppColors.canvasBg, width: 1.5),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(width: 10),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => ProfileModal.show(context, walletCount: walletCount, txCount: txCount),
-                child: Hero(
-                  tag: profileId != null && profileId!.isNotEmpty
-                      ? 'profile_avatar_hero_$profileId'
-                      : 'profile_avatar_hero',
-                  createRectTween: (begin, end) => RectTween(begin: begin, end: end),
-                  flightShuttleBuilder: profileAvatarFlightShuttle,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: ProfileAvatar(avatarPath: avatarPath, name: username, size: 42),
-                  ),
-                ),
-              ),
-            ],
+          const SizedBox(width: 8),
+          DashboardActionMorphBar(
+            profileId: profileId,
+            username: username,
+            avatarPath: avatarPath,
+            walletCount: walletCount,
+            txCount: txCount,
+            isBalanceHidden: isBalanceHidden,
+            onToggleBalanceVisibility: () => _handleToggleHidden(context),
           ),
         ],
       ),

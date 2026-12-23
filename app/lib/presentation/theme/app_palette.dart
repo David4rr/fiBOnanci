@@ -111,9 +111,9 @@ class LightAppPalette implements AppPalette {
   Color get carbonBlack => const Color(0xFF111317);
 
   @override
-  Color get neoChartreuse => const Color(0xFFD4F442);
+  Color get neoChartreuse => const Color(0xFFC2EA5E);
   @override
-  Color get neoMint => const Color(0xFF7DF24E);
+  Color get neoMint => const Color(0xFF8BE28B);
   @override
   Color get neoCoral => const Color(0xFFFF7052);
   @override
@@ -132,9 +132,9 @@ class LightAppPalette implements AppPalette {
   @override
   Color get textDarkSecondary => const Color(0xFF2C303E);
   @override
-  Color get textIncome => const Color(0xFF15803D);
+  Color get textIncome => const Color(0xFF0F766E);
   @override
-  Color get textAccent => const Color(0xFF4A6B00);
+  Color get textAccent => const Color(0xFF111317);
   @override
   Color get cardIconBadgeBg => const Color(0x14000000);
 
@@ -148,7 +148,7 @@ class LightAppPalette implements AppPalette {
   Color get pureWhite => const Color(0xFFFFFFFF);
 
   @override
-  Color get statusComfortable => const Color(0xFF4A6B00);
+  Color get statusComfortable => const Color(0xFF111317);
   @override
   Color get statusCaution => const Color(0xFFD97706);
   @override

@@ -108,6 +108,19 @@ class AiProviderCatalog {
     return clean.isNotEmpty && clean.length <= 128 && !clean.contains('..') && _modelRx.hasMatch(clean);
   }
 
+  /// Detects a provider ID strictly from unambiguous API key prefixes.
+  /// Returns `null` for plain `sk-` keys (ambiguous between OpenAI/DeepSeek) or unknown formats.
+  static String? detectProviderFromApiKey(String rawKey) {
+    final key = rawKey.trim();
+    if (key.length < 8) return null;
+    if (key.startsWith('gsk_')) return 'groq';
+    if (key.startsWith('xai-')) return 'xai';
+    if (key.startsWith('sk-or-')) return 'openrouter';
+    if (key.startsWith('AIza')) return 'gemini';
+    if (key.startsWith('sk-proj-')) return 'openai';
+    return null;
+  }
+
   static String validateModel(String raw) {
     final clean = raw.trim();
     if (!isValidModel(clean)) {

@@ -101,11 +101,11 @@ class WalletDetailAppBar extends StatelessWidget {
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: AppColors.neoChartreuse.withValues(alpha: 0.15),
+                                      color: AppColors.canvasCardSurface.withValues(alpha: 0.92),
                                       borderRadius: BorderRadius.circular(6),
                                       border: Border.all(
-                                        color: AppColors.neoChartreuse.withValues(alpha: 0.35),
-                                        width: 0.6,
+                                        color: AppColors.canvasBorder,
+                                        width: 0.8,
                                       ),
                                     ),
                                     child: Text(
@@ -113,7 +113,7 @@ class WalletDetailAppBar extends StatelessWidget {
                                       style: GoogleFonts.plusJakartaSans(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w800,
-                                        color: AppColors.neoChartreuse,
+                                        color: AppColors.isDark ? AppColors.neoChartreuse : AppColors.textPrimary,
                                         fontFeatures: const [FontFeature.tabularFigures()],
                                       ),
                                     ),

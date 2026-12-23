@@ -145,7 +145,7 @@ class _SettingsCategorySectionState extends State<SettingsCategorySection> {
 
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),
+      padding: SettingsStyle.listPadding(context),
       children: [
         if (_isFormOpen)
           CategoryFormView(
