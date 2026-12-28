@@ -18,6 +18,7 @@ import '../../data/database/app_database.dart';
 import '../modals/app_update_modal.dart';
 import '../modals/kofi_support_modal.dart';
 import '../modals/notification_permission_modal.dart';
+import '../modals/pending_inbox_modal.dart';
 import '../theme/app_colors.dart';
 import '../widgets/common/common_widgets.dart';
 import '../widgets/bottom_nav_dock.dart';
@@ -25,6 +26,7 @@ import '../widgets/subscription_modal.dart';
 import '../widgets/quick_transaction_input_sheet.dart';
 import '../modals/add_wallet_modal.dart';
 import 'dashboard_screen.dart';
+import 'main_shell_exit_guard.dart';
 import 'onboarding/onboarding_screen.dart';
 import 'settings_screen.dart';
 import 'subscription_screen.dart';
@@ -42,7 +44,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _currentIndex = 0;
   double _slideDirection = 1.0;
   int _walletSegment = 0;
-  bool _isOnboarding = false;
+  bool _isOnboarding = false, _settingsHasSubRoute = false;
   final _bridge = NotificationBridge();
 
   void _switchTab(int newIndex) {
@@ -50,12 +52,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     setState(() {
       _slideDirection = newIndex > _currentIndex ? 1.0 : -1.0;
       _currentIndex = newIndex;
+      if (newIndex != 3) _settingsHasSubRoute = false;
     });
   }
 
   void _showAutoLoggedSnackBar(String msg) {
     if (!mounted) return;
-    AppSnackBar.showSuccess(context, 'Notifikasi Otomatis Tercatat!', message: msg, tag: 'OTO-LOG');
+    AppSnackBar.showSuccess(
+      context, 'Notifikasi Otomatis Tercatat!', message: msg, tag: 'OTO-LOG',
+      onTap: () { ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar(); PendingInboxModal.show(context, database: widget.db); },
+    );
   }
 
   @override
@@ -149,13 +155,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       DashboardScreen(onNavigateToWallets: () => _switchTab(2), onNavigateToSubscriptions: () => _switchTab(1)),
       SubscriptionScreen(onAddSubscription: () => AddSubscriptionModal.show(context)),
       WalletScreen(initialSegment: _walletSegment, onSegmentChanged: (s) => _walletSegment = s),
-      const SettingsScreen(),
+      SettingsScreen(onSubRouteChanged: (v) => _settingsHasSubRoute = v),
     ];
 
     return IPhoneViewportContainer(child: BlocListener<FinanceBloc, FinanceState>(
         listenWhen: (prev, curr) => curr.errorMessage != null && curr.errorMessage != prev.errorMessage,
         listener: (ctx, st) => AppSnackBar.showWarning(ctx, 'Operasi Gagal', message: st.errorMessage, tag: 'ERROR'),
-        child: AppLockGate(child: Scaffold(
+        child: AppLockGate(child: MainShellExitGuard(
+          shouldSuppress: () => _currentIndex == 3 && _settingsHasSubRoute,
+          child: Scaffold(
           backgroundColor: AppColors.canvasBg,
           extendBody: true,
           body: AnimatedSwitcher(
@@ -169,24 +177,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 opacity: animation,
                 child: SlideTransition(
                   position: Tween<Offset>(begin: offset, end: Offset.zero).animate(animation),
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: 0.985, end: 1.0).animate(animation),
-                    child: child,
-                  ),
+                  child: ScaleTransition(scale: Tween<double>(begin: 0.985, end: 1.0).animate(animation), child: child),
                 ),
               );
             },
             child: KeyedSubtree(key: ValueKey<int>(_currentIndex), child: screens[_currentIndex < screens.length ? _currentIndex : 0]),
           ),
-          bottomNavigationBar: BottomNavDock(
-            currentIndex: _currentIndex,
-            onTapIndex: _switchTab,
-            onAddAction: _onAddAction,
-            onAddLongPress: () => QuickTransactionInputSheet.show(context),
-          ),
+          bottomNavigationBar: BottomNavDock(currentIndex: _currentIndex, onTapIndex: _switchTab, onAddAction: _onAddAction, onAddLongPress: () => QuickTransactionInputSheet.show(context)),
         ),
-      ),
-    ),
+      ))),
     );
   }
 }

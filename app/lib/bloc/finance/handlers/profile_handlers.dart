@@ -81,6 +81,7 @@ extension ProfileBlocHandlers on FinanceBloc {
       _profileCycleDays.remove(event.profileId);
       _profileStsWallets.remove(event.profileId);
       await ProfilePreferencesStorage.removeProfile(event.profileId);
+      await DailyBudgetSnapshotStore.removeProfile(event.profileId);
       await repository.deleteProfile(event.profileId);
       final profiles = await repository.getProfiles();
       final active = profiles.where((p) => p.isActive).firstOrNull ?? profiles.firstOrNull;

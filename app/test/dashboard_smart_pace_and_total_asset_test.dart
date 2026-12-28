@@ -93,16 +93,17 @@ void main() {
         ),
       );
 
-      // Card 1: Safe-to-Spend shows operational amount
-      expect(find.text('Rp 5.000.000'), findsWidgets);
-      expect(find.text('Safe to Spend (1 Akun)'), findsOneWidget);
+      // V2 Hero Folder: Safe-to-Spend shows operational amount
+      expect(find.text('Rp 5.000.000'), findsOneWidget);
+      expect(find.text('Aman (1 akun)'), findsOneWidget);
 
-      // Card 2: Total Real Balance shows true Grand Total Assets (50M) and all 3 accounts
+      // V2 Wealth & Bills Band: preserves true Grand Total Assets (50M) and all 3 accounts
       expect(find.text('Rp 50.000.000'), findsOneWidget);
       expect(find.text('Total Kekayaan'), findsOneWidget);
+      expect(find.text('3 rekening aktif'), findsOneWidget);
 
-      // Card 4: Alokasi Harian displays multi-vector dynamic text for 0 expenses on Day 1
-      expect(find.text('Start awal bulan rapi, kas utuh'), findsOneWidget);
+      // Daily quota intact row for 0 expenses on Day 1
+      expect(find.text('Kuota hari ini utuh'), findsOneWidget);
     });
 
     testWidgets('Card 4 dynamically updates smart text when user has spent today', (tester) async {
@@ -131,12 +132,12 @@ void main() {
         ),
       );
 
-      expect(find.text('Belanja terukur, sisa aman'), findsOneWidget);
-      // Card 4 drops from Rp 1.666.667 by Rp 500.000 -> Rp 1.166.667
+      expect(find.text('Sisa hari ini'), findsOneWidget);
+      // Daily quota drops from Rp 1.666.667 by Rp 500.000 -> Rp 1.166.667
       expect(find.text('Rp 1.166.667'), findsOneWidget);
 
-      // Tap Card 4 to open DailyPaceModal
-      await tester.tap(find.text('Belanja terukur, sisa aman'));
+      // Tap daily quota region inside Hero Folder to open DailyPaceModal
+      await tester.tap(find.byKey(const Key('dashboard_hero_daily_tap')));
       await tester.pumpAndSettle();
 
       // Verify smart contextual banner in modal & matching nominal

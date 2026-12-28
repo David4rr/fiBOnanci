@@ -807,6 +807,37 @@ class AppLocalizationsId extends AppLocalizations {
   String get txCategoryLabel => 'Kategori';
 
   @override
+  String get txQuickSwipeHint => 'geser →';
+
+  @override
+  String get txQuickAllCategories => 'Semua';
+
+  @override
+  String get txQuickCollapseCategories => 'Ringkas';
+
+  @override
+  String txQuickAllCategoriesCount(int count) {
+    return 'Semua kategori · $count';
+  }
+
+  @override
+  String get txQuickActiveFirst => 'aktif di kiri';
+
+  @override
+  String txQuickSourceHidden(String name) {
+    return '$name disembunyikan';
+  }
+
+  @override
+  String get txQuickTransferFrom => 'Dari rekening';
+
+  @override
+  String get txQuickTransferTo => 'Ke rekening';
+
+  @override
+  String get txQuickEditAccount => 'Rekening';
+
+  @override
   String get txDeleteLabel => 'Hapus Transaksi';
 
   @override
@@ -1459,6 +1490,193 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get healthRecAllGood =>
       'Kondisi keuanganmu luar biasa prima! Cadangan darurat dan rasio simpanan aman, lanjutkan alokasi jangka panjang.';
+
+  @override
+  String get healthAliveHeadlineExcellent =>
+      'Prima. Ritme dan cadanganmu sudah solid.';
+
+  @override
+  String get healthAliveHeadlineGood =>
+      'Stabil. Satu fokus lagi biar makin tenang.';
+
+  @override
+  String get healthAliveHeadlineCaution =>
+      'Tipis. Rem belanja dulu sampai gajian tiba.';
+
+  @override
+  String get healthAliveHeadlineDeficit =>
+      'Kritis. Fokus amankan tagihan dan kas harian.';
+
+  @override
+  String get healthScoreShareHeader => 'Porsi skor dari 4 indikator';
+
+  @override
+  String healthScoreMissing(String points) {
+    return 'kurang $points poin';
+  }
+
+  @override
+  String get healthScoreFull => 'skor penuh';
+
+  @override
+  String get healthShortEmergency => 'Darurat';
+
+  @override
+  String get healthShortBills => 'Tagihan';
+
+  @override
+  String get healthShortSavings => 'Tabungan';
+
+  @override
+  String get healthShortPacing => 'Ritme';
+
+  @override
+  String get healthBalanceLiquidShort => 'Dana likuid';
+
+  @override
+  String get healthBalancePocketShort => 'Kantong';
+
+  @override
+  String healthBalanceReadyPct(int pct) {
+    return '$pct% siap pakai';
+  }
+
+  @override
+  String healthBalanceSavedPct(int pct) {
+    return '$pct% tersimpan';
+  }
+
+  @override
+  String healthTabFocusTag(String name) {
+    return '$name  ·  Fokus';
+  }
+
+  @override
+  String healthTabCriticalTag(String name) {
+    return '$name  ·  Kritis';
+  }
+
+  @override
+  String healthTabWeightTag(String name, int weight) {
+    return '$name  ·  Bobot $weight%';
+  }
+
+  @override
+  String get healthDetailLabel => 'Detail';
+
+  @override
+  String get healthCloseLabel => 'Tutup';
+
+  @override
+  String get healthMonthUnit => 'bln';
+
+  @override
+  String get healthCurrentBalanceLabel => 'Saldo saat ini';
+
+  @override
+  String get healthCurrentBillLabel => 'Tagihan aktif';
+
+  @override
+  String get healthCurrentSavedLabel => 'Tabungan bulan ini';
+
+  @override
+  String get healthDailyLimitLabel => 'Batas harian';
+
+  @override
+  String get healthTarget3Months => 'Target 3 bln';
+
+  @override
+  String get healthTargetMax30 => 'Batas 30%';
+
+  @override
+  String get healthTargetMin20 => 'Target 20%';
+
+  @override
+  String get healthTargetMonthly => 'Sisa bulan ini';
+
+  @override
+  String healthMathRow(int score, int weight, String pts) {
+    return 'Skor $score × $weight% = +$pts poin';
+  }
+
+  @override
+  String healthImpactJump(int from, int to, String delta) {
+    return 'Target: $from → $to (+$delta)';
+  }
+
+  @override
+  String healthImpactCollapsed(int from, int to) {
+    return 'Penuh → skor $from naik ke $to';
+  }
+
+  @override
+  String healthImpactOptimal(int maxPts) {
+    return 'Porsi penuh +$maxPts poin terjaga';
+  }
+
+  @override
+  String get healthCtaFillPocket => 'Isi Kantong';
+
+  @override
+  String get healthCtaOpenEmergencyPocket => 'Buka Kantong Darurat';
+
+  @override
+  String get healthCtaCreatePocket => 'Buat Kantong';
+
+  @override
+  String get healthCtaCheckBills => 'Cek Tagihan';
+
+  @override
+  String get healthCtaOpenPockets => 'Atur Kantong';
+
+  @override
+  String get healthCtaAdjustSafeSpend => 'Atur Safe-to-Spend';
+
+  @override
+  String get healthBillsCardTitle => 'Beban tagihan';
+
+  @override
+  String get healthBillsSafeNote => 'Aman · maks 30%';
+
+  @override
+  String get healthBillsHighNote => 'Tinggi · maks 30%';
+
+  @override
+  String get healthSavingsCardTitle => 'Sisa tabungan';
+
+  @override
+  String get healthSavingsOkNote => 'Surplus · min 20%';
+
+  @override
+  String get healthSavingsLowNote => 'Kurang · min 20%';
+
+  @override
+  String get healthMin20Tag => 'min 20%';
+
+  @override
+  String get healthPacingCardTitle => 'Ritme belanja';
+
+  @override
+  String healthPacingSub(String daily, int days) {
+    return 'Batas $daily/hr · $days hari lagi';
+  }
+
+  @override
+  String get healthPacingNoData => 'Belum ada saldo operasional';
+
+  @override
+  String get healthDayStart => 'Hari 1';
+
+  @override
+  String get healthDayNow => 'Hari ini';
+
+  @override
+  String healthDayEnd(int lastDay) {
+    return 'Hari $lastDay';
+  }
+
+  @override
+  String get healthInsufficientData => 'Belum cukup data bulan ini';
 
   @override
   String get inboxJustNow => 'Baru saja';
@@ -2431,6 +2649,98 @@ class AppLocalizationsId extends AppLocalizations {
   String get catFlowUpdateBtn => 'Simpan Perubahan';
 
   @override
+  String get catBranchFrequent => 'Sering';
+
+  @override
+  String get catBranchOccasional => 'Sesekali';
+
+  @override
+  String get catBranchUnused => 'Belum';
+
+  @override
+  String get catBranchUnusedFull => 'Belum dipakai';
+
+  @override
+  String get catBranchLegendThick => 'Tebal = porsi besar';
+
+  @override
+  String get catBranchLegendDot => 'Putus = belum dipakai';
+
+  @override
+  String catBranchTxMeta(int count) {
+    return '$count transaksi';
+  }
+
+  @override
+  String get catBranchNewMeta => '0 tx · baru';
+
+  @override
+  String catBranchEditMeta(int count, int pct) {
+    return '$count tx · $pct%';
+  }
+
+  @override
+  String get catBranchNewHint =>
+      'Otomatis menebal & pindah ke Sering saat dipakai';
+
+  @override
+  String get catBranchEditHintFrequent =>
+      'Jalur tebal & solid karena aktif ≥5×';
+
+  @override
+  String get catBranchEditHintOccasional => 'Jalur sedang karena aktif 1–4×';
+
+  @override
+  String get catBranchEditHintUnused =>
+      'Garis putus-putus karena belum ada transaksi';
+
+  @override
+  String get catFlowAddSub => 'Garis menunjukkan tujuan cabang';
+
+  @override
+  String get catFlowEditSub => 'Jalur & ketebalan sesuai porsi asli';
+
+  @override
+  String get catFlowColorLabel => 'Warna';
+
+  @override
+  String get catFlowIconLabel => 'Ikon';
+
+  @override
+  String get catFlowHexOpen => '# HEX';
+
+  @override
+  String get catFlowHexClose => 'Tutup HEX';
+
+  @override
+  String get catFlowSearchOpen => 'Cari ikon ›';
+
+  @override
+  String get catFlowSearchClose => 'Tutup cari';
+
+  @override
+  String get catFlowRootExpense => 'Keluar';
+
+  @override
+  String get catFlowRootIncome => 'Masuk';
+
+  @override
+  String get catFlowSlideDelete => 'Geser untuk hapus kategori';
+
+  @override
+  String get catUndoBtn => 'Batal';
+
+  @override
+  String catDeletedUndoNoTx(String name) {
+    return 'Kategori \"$name\" dihapus';
+  }
+
+  @override
+  String catDeletedUndoWithTx(String name, int count) {
+    return '\"$name\" dihapus · $count tx tetap tersimpan';
+  }
+
+  @override
   String pocketBalanceLabel(String amount) {
     return 'Saldo: $amount';
   }
@@ -3203,4 +3513,206 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get dashboardSplitSubtitle => 'Ingatkan teman atau tandai lunas.';
+
+  @override
+  String get dashboardSafeMonthLabel => 'Aman bulan ini';
+
+  @override
+  String dashboardSafeMonthFiltered(int count) {
+    return 'Aman ($count akun)';
+  }
+
+  @override
+  String dashboardStreakDays(int count) {
+    return '$count hari';
+  }
+
+  @override
+  String dashboardDaysLeftShort(int count) {
+    return '${count}h lagi';
+  }
+
+  @override
+  String get dashboardDailyRemaining => 'Sisa hari ini';
+
+  @override
+  String get dashboardDailyIntact => 'Kuota hari ini utuh';
+
+  @override
+  String dashboardActiveWalletsCount(int count) {
+    return '$count rekening aktif';
+  }
+
+  @override
+  String get dashboardBillsLabel => 'Tagihan';
+
+  @override
+  String dashboardBillsUnpaidCount(int count) {
+    return '$count belum lunas';
+  }
+
+  @override
+  String get dashboardBillsAllPaid => 'Lunas bulan ini';
+
+  @override
+  String get dashboardBillsNone => 'Belum ada tagihan';
+
+  @override
+  String get dashboardCashflowTitle => 'Arus Kas Hari Ini';
+
+  @override
+  String get dashboardHistoryShortTitle => 'Riwayat';
+
+  @override
+  String dashboardHistoryCountToday(int count) {
+    return '$count hari ini';
+  }
+
+  @override
+  String get dashboardEmptyTodayHint =>
+      'Ketuk + untuk catat manual, suara, atau foto struk.';
+
+  @override
+  String get streakDaysUnit => 'hari';
+
+  @override
+  String streakDaysShort(int count) {
+    return '$count hari';
+  }
+
+  @override
+  String get streakHeroActiveSub => 'hari hemat · s.d. kemarin';
+
+  @override
+  String streakHeroBrokenSub(String amount) {
+    return 'padam · lewat kuota $amount';
+  }
+
+  @override
+  String get streakHeroEmptySub => 'belum menyala · kunci 23:59';
+
+  @override
+  String get streakTodayQuotaLabel => 'kuota hari ini';
+
+  @override
+  String streakTodayLeft(String amount) {
+    return 'sisa $amount';
+  }
+
+  @override
+  String streakTodayOver(String amount) {
+    return '+$amount lewat';
+  }
+
+  @override
+  String streakTodayEmpty(String amount) {
+    return 'kuota $amount';
+  }
+
+  @override
+  String get streakBestLabel => 'Rekor terbaik';
+
+  @override
+  String streakMonthHematLabel(String month) {
+    return 'Hemat $month';
+  }
+
+  @override
+  String get streakNoSpendLabel => 'Nol keluar';
+
+  @override
+  String get streakHeatmapTitle => 'Peta Hemat Harian';
+
+  @override
+  String get streakHeatmapWeeks => '14 minggu terakhir';
+
+  @override
+  String get streakLegendOver => 'Lewat';
+
+  @override
+  String get streakLegendTight => 'Mepet';
+
+  @override
+  String get streakLegendZero => 'Rp 0';
+
+  @override
+  String streakStatusSafe(String amount) {
+    return 'Aman · sisa $amount';
+  }
+
+  @override
+  String get streakStatusZero => 'Nol keluar · aman';
+
+  @override
+  String streakStatusOver(String amount) {
+    return 'Lewat kuota $amount';
+  }
+
+  @override
+  String get streakStatusOverToday => 'Lewat · besok nyalakan ulang';
+
+  @override
+  String get streakStatusDayOne => 'Hari ke-1 berjalan';
+
+  @override
+  String streakSpentLabel(String amount) {
+    return 'Terpakai $amount';
+  }
+
+  @override
+  String streakQuotaLabel(String amount) {
+    return 'Kuota $amount';
+  }
+
+  @override
+  String streakTxHint(int count) {
+    return '$count transaksi · ketuk kotak peta untuk ganti tanggal';
+  }
+
+  @override
+  String get streakEmptyTitle => 'Belum ada transaksi hari ini.';
+
+  @override
+  String get streakEmptySub =>
+      'Catat pengeluaran pertama untuk menyalakan api pertama malam ini pukul 23:59.';
+
+  @override
+  String get streakEmptyDayTitle => 'Tidak ada transaksi pada tanggal ini.';
+
+  @override
+  String get streakViewMonth => 'Bulan';
+
+  @override
+  String get noteVoiceTooltip => 'Dikte catatan';
+
+  @override
+  String get noteVoiceStopTooltip => 'Hentikan dikte';
+
+  @override
+  String get noteVoiceUnavailableTitle => 'Input suara tidak tersedia';
+
+  @override
+  String get noteVoiceUnavailableMsg =>
+      'Fitur ini belum tersedia di perangkat ini.';
+
+  @override
+  String get noteVoicePermissionDeniedMsg =>
+      'Izinkan akses mikrofon untuk mendikte catatan.';
+
+  @override
+  String get noteVoiceFailedMsg => 'Gagal memulai input suara. Coba lagi.';
+
+  @override
+  String get healthBalanceSplitLiquidDesc =>
+      'Saldo aktif di rekening bank, e-wallet, dan kas.';
+
+  @override
+  String get healthBalanceSplitPocketDesc =>
+      'Dana yang disisihkan di Kantong Tabungan & Darurat.';
+
+  @override
+  String get exitConfirmTitle => 'Tekan kembali sekali lagi untuk keluar';
+
+  @override
+  String get exitConfirmTag => 'KELUAR';
 }

@@ -3,25 +3,17 @@ package com.fibonanci.app.fibonanci_app
 import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
-import java.security.GeneralSecurityException
-import java.util.UUID
 
 class FibonanciNotificationListener : NotificationListenerService() {
 
     companion object {
         private const val TAG = "FibonanciNL"
-        private const val PREFS_NAME = "fibonanci_notification_prefs"
-        private const val KEY_PENDING = "pending_notifications"
-        private const val KEY_DYNAMIC_WHITELIST = "dynamic_whitelist"
-        private const val MAX_PENDING_SIZE = 200
-        private val queueLock = Any()
+        const val ACTION_NEW_NOTIFICATION = "com.fibonanci.app.fibonanci_app.ACTION_NEW_NOTIFICATION"
         private val GMAIL_PACKAGES = setOf("com.google.android.gm", "com.google.android.gm.lite")
         private val OTP_HARD_DROP_REGEX = Regex(
             "\\b(kode\\s+otp|otp|kode\\s+verifikasi|verification\\s+code|passcode|kata\\s+sandi|password|cvv|cvc)\\b",
@@ -32,7 +24,7 @@ class FibonanciNotificationListener : NotificationListenerService() {
             RegexOption.IGNORE_CASE
         )
         private val COMPLETED_VERB_REGEX = Regex(
-            "\\b(pembayaran\\s+(?:qris|qr|berhasil|sebesar|rp|idr)|berhasil\\s+(?:bayar|transfer|kirim|membayar|top\\s*up)|transfer\\s+(?:masuk|keluar|berhasil)|dana\\s+masuk|uang\\s+masuk|terdebit|debit\\s+rekening|kredit\\s+rekening|menerima\\s+(?:transfer|dana|uang)|payment\\s+(?:successful|completed)|received)\\b",
+            "\\b(pembayaran\\s+(?:qris|qr|berhasil|sebesar|rp|idr)|berhasil\\s+(?:bayar|transfer|kirim|membayar|top\\s*up)|kirim\\s+uang.*?\\bberhasil|transaksi\\s+.*?\\bberhasil|pembelian\\s+.*?\\bberhasil|transfer\\s+(?:masuk|keluar|berhasil)|dana\\s+masuk|uang\\s+masuk|terdebit|debit\\s+rekening|kredit\\s+rekening|menerima\\s+(?:transfer|dana|uang)|payment\\s+(?:successful|completed)|received)\\b",
             RegexOption.IGNORE_CASE
         )
         private val SECURITY_FOOTER_REGEX = Regex(
@@ -73,130 +65,11 @@ class FibonanciNotificationListener : NotificationListenerService() {
         )
 
         @Volatile
-        var isAppForeground: Boolean = false
-
-        @Volatile
         var isListenerConnected: Boolean = false
-
-        @Volatile
-        var liveNotificationListener: ((Map<String, Any>) -> Unit)? = null
 
         private fun logWarnDebug(context: Context, msg: String, error: Throwable? = null) {
             val isDebug = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
             if (isDebug) Log.w(TAG, if (error != null) "$msg (${error.javaClass.simpleName})" else msg)
-        }
-
-        fun setDynamicWhitelist(context: Context, packages: List<String>) {
-            synchronized(queueLock) {
-                val encrypted = try {
-                    SecurityVaultHelper.encryptString(JSONArray(packages).toString())
-                } catch (e: GeneralSecurityException) {
-                    logWarnDebug(context, "Failed encrypting dynamic whitelist", e)
-                    return
-                }
-                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                prefs.edit().putString(KEY_DYNAMIC_WHITELIST, encrypted).commit()
-            }
-        }
-
-        /** Returns explicit synced whitelist, or canonical [WHITELIST] only before first sync. */
-        fun getEffectiveWhitelist(context: Context): Set<String> {
-            synchronized(queueLock) {
-                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                if (!prefs.contains(KEY_DYNAMIC_WHITELIST)) return WHITELIST
-                val rawString = prefs.getString(KEY_DYNAMIC_WHITELIST, null) ?: return emptySet()
-                return try {
-                    val jsonString = SecurityVaultHelper.decryptString(rawString)
-                    val jsonArray = JSONArray(jsonString)
-                    buildSet {
-                        for (i in 0 until jsonArray.length()) {
-                            val p = jsonArray.optString(i).trim()
-                            if (p.isNotEmpty()) add(p)
-                        }
-                    }
-                } catch (e: GeneralSecurityException) {
-                    logWarnDebug(context, "Unreadable encrypted dynamic whitelist cleared", e)
-                    prefs.edit().remove(KEY_DYNAMIC_WHITELIST).commit()
-                    emptySet()
-                } catch (e: JSONException) {
-                    logWarnDebug(context, "Corrupted dynamic whitelist cleared", e)
-                    prefs.edit().remove(KEY_DYNAMIC_WHITELIST).commit()
-                    emptySet()
-                }
-            }
-        }
-
-        private fun readQueueLocked(context: Context): JSONArray {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val rawString = prefs.getString(KEY_PENDING, null) ?: return JSONArray()
-            return try {
-                JSONArray(SecurityVaultHelper.decryptString(rawString))
-            } catch (e: GeneralSecurityException) {
-                logWarnDebug(context, "Unreadable encrypted pending queue reset", e)
-                prefs.edit().remove(KEY_PENDING).commit()
-                JSONArray()
-            } catch (e: JSONException) {
-                logWarnDebug(context, "Corrupted pending queue reset", e)
-                prefs.edit().remove(KEY_PENDING).commit()
-                JSONArray()
-            }
-        }
-
-        private fun writeQueueLocked(context: Context, array: JSONArray) {
-            val encrypted = try {
-                SecurityVaultHelper.encryptString(array.toString())
-            } catch (e: GeneralSecurityException) {
-                logWarnDebug(context, "Failed encrypting pending notification queue", e)
-                return
-            }
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            if (!prefs.edit().putString(KEY_PENDING, encrypted).commit()) {
-                logWarnDebug(context, "Failed to commit pending notification queue")
-            }
-        }
-
-        private fun enqueuePending(context: Context, payload: Map<String, Any>) {
-            synchronized(queueLock) {
-                val array = readQueueLocked(context)
-                while (array.length() >= MAX_PENDING_SIZE) array.remove(0)
-                array.put(JSONObject(payload))
-                writeQueueLocked(context, array)
-            }
-        }
-
-        fun peekPending(context: Context): List<Map<String, Any>> = synchronized(queueLock) {
-            val array = readQueueLocked(context)
-            buildList(array.length()) {
-                for (i in 0 until array.length()) {
-                    val obj = array.optJSONObject(i) ?: continue
-                    val map = LinkedHashMap<String, Any>(obj.length())
-                    val keys = obj.keys()
-                    while (keys.hasNext()) {
-                        val key = keys.next()
-                        val value = obj.opt(key)
-                        if (value != null && value !== JSONObject.NULL) map[key] = value
-                    }
-                    add(map)
-                }
-            }
-        }
-
-        fun ackPending(context: Context, queueIds: Set<String>) {
-            if (queueIds.isEmpty()) return
-            synchronized(queueLock) {
-                val array = readQueueLocked(context)
-                val remaining = JSONArray()
-                for (i in 0 until array.length()) {
-                    val obj = array.optJSONObject(i) ?: continue
-                    val qid = obj.optString("queueId", "")
-                    if (qid.isEmpty() || !queueIds.contains(qid)) remaining.put(obj)
-                }
-                writeQueueLocked(context, remaining)
-            }
-        }
-
-        fun pendingCount(context: Context): Int = synchronized(queueLock) {
-            readQueueLocked(context).length()
         }
     }
 
@@ -245,8 +118,9 @@ class FibonanciNotificationListener : NotificationListenerService() {
         if ((flags and Notification.FLAG_ONGOING_EVENT) != 0) return
 
         val pkg = sbn.packageName ?: return
+        val store = NotificationListenerStore.get(applicationContext)
         val isGmail = GMAIL_PACKAGES.any { it.equals(pkg, ignoreCase = true) }
-        val allowedSet = getEffectiveWhitelist(applicationContext)
+        val allowedSet = store.getEffectiveWhitelist()
         if (!isGmail && allowedSet.none { it.equals(pkg, ignoreCase = true) }) return
 
         val extras = sbn.notification.extras ?: return
@@ -265,7 +139,7 @@ class FibonanciNotificationListener : NotificationListenerService() {
             return
         }
 
-        val queueId = "${sbn.postTime}_${UUID.randomUUID().toString().substring(0, 8)}"
+        val queueId = "${sbn.postTime}_${java.util.UUID.randomUUID().toString().substring(0, 8)}"
         val payload = mapOf<String, Any>(
             "queueId" to queueId,
             "package" to pkg,
@@ -273,14 +147,14 @@ class FibonanciNotificationListener : NotificationListenerService() {
             "text" to text,
             "timestamp" to sbn.postTime
         )
-        enqueuePending(applicationContext, payload)
-
-        val listener = liveNotificationListener
-        if (isAppForeground && listener != null) {
+        val enqueued = store.enqueuePending(queueId, payload, sbn.postTime)
+        if (enqueued && store.isAppForeground()) {
             try {
-                listener.invoke(payload)
+                applicationContext.sendBroadcast(
+                    Intent(ACTION_NEW_NOTIFICATION).setPackage(applicationContext.packageName)
+                )
             } catch (e: RuntimeException) {
-                logWarnDebug(applicationContext, "Live emit skipped; retained in persistent queue", e)
+                logWarnDebug(applicationContext, "Broadcast notify skipped; retained in queue", e)
             }
         }
     }

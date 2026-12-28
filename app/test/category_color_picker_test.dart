@@ -64,7 +64,7 @@ void main() {
     expect(selectedColor, '#3B82F6');
 
     // 2. Open Custom HEX input and enter custom hex
-    await tester.tap(find.text('# Custom HEX'));
+    await tester.tap(find.text('# HEX'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
 
@@ -86,18 +86,10 @@ void main() {
     await tester.tap(find.byKey(const Key('settings_add_category_toggle')));
     await tester.pumpAndSettle();
 
-    // Enter name -> Next (Icon) -> Next (Color)
+    // Enter name, pick custom swatch, and save on the same single screen
     await tester.enterText(find.byKey(const Key('settings_new_category_input')), 'Hobi & Koleksi');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('settings_category_next_button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('settings_category_next_button')));
-    await tester.pumpAndSettle();
-
-    // Select custom color -> Next (Type) -> Save
-    await tester.tap(find.byKey(const Key('color_chip_#EC4899')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('settings_category_next_button')));
+    await tester.tap(find.byKey(const Key('color_chip_#F07EB0')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings_save_category_button')));
     await tester.pumpAndSettle();
@@ -105,7 +97,7 @@ void main() {
     // Verify added to repository
     final categories = await repo.getCategories();
     final created = categories.firstWhere((c) => c.name == 'Hobi & Koleksi');
-    expect(created.colorHex, '#EC4899');
+    expect(created.colorHex, '#F07EB0');
     expect(created.iconName, 'category');
   });
 }

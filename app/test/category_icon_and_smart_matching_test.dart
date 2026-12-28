@@ -156,22 +156,13 @@ void main() {
 
       expect(find.byKey(const Key('settings_new_category_input')), findsOneWidget);
 
-      // Enter name -> Next (Icon step)
+      // Enter name, pick coffee icon, and save directly on 1 screen
       await tester.enterText(find.byKey(const Key('settings_new_category_input')), 'Kafe & Kopi');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('settings_category_next_button')));
-      await tester.pumpAndSettle();
-
       expect(find.byType(CategoryIconGrid), findsOneWidget);
-      final coffeeIcon = find.byKey(const Key('category_icon_coffee'));
-      await tester.tap(coffeeIcon);
+      await tester.tap(find.byKey(const Key('category_icon_coffee')));
       await tester.pumpAndSettle();
-
-      // Next (Color) -> Next (Type) -> Save
-      await tester.tap(find.byKey(const Key('settings_category_next_button')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('settings_category_next_button')));
-      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('settings_save_category_button')));
       await tester.tap(find.byKey(const Key('settings_save_category_button')));
       await tester.pumpAndSettle();
 

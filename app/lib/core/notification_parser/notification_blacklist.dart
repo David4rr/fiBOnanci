@@ -24,7 +24,7 @@ class NotificationBlacklist {
     r'ajak\s+teman|undang\s+teman|referral|referal|kode\s+referral|invite\s+friend|invite\s+friends|'
     r'ajukan\s+pinjaman|pinjaman\s+online|pinjol|dana\s+cepat|butuh\s+dana|plafon\s+s\.d|plafon\s+hingga|limit\s+hingga|limit\s+s\.d|'
     r'limit\s+paylater|limit\s+spaylater|limit\s+gopaylater|aktifkan\s+spaylater|aktifkan\s+paylater|aktifkan\s+gopaylater|'
-    r'limit\s+kredit|limit\s+belanja|limit\s+pinjaman|dana\s+cicil|cicilan\s+0%|cicilan\s+ringan|'
+    r'limit\s+kredit|limit\s+belanja|limit\s+pinjaman|cicilan\s+0%|cicilan\s+ringan|'
     r'bunga\s+mulai|bunga\s+rendah|bunga\s+ringan|bunga\s+spesial|bunga\s+hingga|bunga\s+deposito|buka\s+deposito|buka\s+tabungan|investasi\s+mulai|'
     r'mulai\s+dari|starting\s+from|start\s+from|serba\s+rp|cuma\s+rp|hanya\s+rp|cukup\s+bayar|mulai\s+rp|mulai\s+harga|'
     r'hemat\s+hingga|hemat\s+s\.d|hemat\s+s/d|diskon\s+hingga|cashback\s+hingga|cashback\s+s\.d|'
@@ -36,7 +36,7 @@ class NotificationBlacklist {
   );
 
   static final RegExp _softMarketing = RegExp(
-    r'\b(promo|promosi|promotion|diskon|discount|cashback|voucher|kupon|coupon|hadiah|reward|rewards|klaim|claim|bonus|gratis\s+ongkir|free\s+ongkir|bebas\s+ongkir|free\s+shipping)\b',
+    r'\b(promo|promosi|promotion|diskon|discount|cashback|voucher|kupon|coupon|hadiah|reward|rewards|klaim|claim|bonus|dana\s+cicil|gratis\s+ongkir|free\s+ongkir|bebas\s+ongkir|free\s+shipping)\b',
     caseSensitive: false,
   );
 
@@ -65,7 +65,7 @@ class NotificationBlacklist {
   static final RegExp _currencyRx = RegExp(r'(?:rp\.?|idr)\s*[0-9]', caseSensitive: false);
   static final RegExp _completedReceiptRx = RegExp(
     r'\b(?:pembayaran\s+(?:qris|qr|berhasil|sebesar|rp|idr)|berhasil\s+(?:bayar|transfer|kirim|membayar|top\s*up)|'
-    r'transaksi\s+.*?\bberhasil|transfer\s+(?:masuk|keluar|berhasil)|dana\s+masuk|uang\s+masuk|'
+    r'kirim\s+uang.*?\bberhasil|transaksi\s+.*?\bberhasil|transfer\s+(?:masuk|keluar|berhasil)|dana\s+masuk|uang\s+masuk|'
     r'terdebit|debit\s+rekening|kredit\s+rekening|menerima\s+(?:transfer|dana|uang)|pembelian\s+.*?\bberhasil|'
     r'payment\s+(?:successful|completed)|you(?:\x27ve|\s+have)?\s+received)\b',
     caseSensitive: false,

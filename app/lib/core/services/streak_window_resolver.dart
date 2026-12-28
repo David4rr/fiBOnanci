@@ -20,6 +20,9 @@ class StreakWindowResolver {
     required double dailySafePace,
     required DateTime? windowStart,
     required bool hasOlderTransactions,
+    Set<String>? operationalWalletIds,
+    Map<DateTime, double>? dailyPaceSnapshots,
+    bool includeToday = false,
     DateTime? trackingStartDate,
     DateTime? referenceDate,
   }) async {
@@ -30,6 +33,9 @@ class StreakWindowResolver {
       transactions: initialTransactions,
       receivables: receivables,
       dailySafePace: safePace,
+      operationalWalletIds: operationalWalletIds,
+      dailyPaceSnapshots: dailyPaceSnapshots,
+      includeToday: includeToday,
       referenceDate: today,
       trackingStartDate: trackingStartDate,
     );
@@ -37,7 +43,7 @@ class StreakWindowResolver {
     if (!hasOlderTransactions || windowStart == null) return baseStreak;
     final wsLocal = windowStart.toLocal();
     final windowStartDay = DateTime(wsLocal.year, wsLocal.month, wsLocal.day);
-    final windowDays = CashflowAnalyticsService.calendarDayDiff(windowStartDay, today) + 1;
+    final windowDays = CashflowAnalyticsService.calendarDayDiff(windowStartDay, today) + (includeToday ? 1 : 0);
     final needsBackScan = baseStreak >= windowDays || (initialTransactions.isEmpty && trackingStartDate == null);
     if (!needsBackScan) return baseStreak;
 
@@ -54,6 +60,7 @@ class StreakWindowResolver {
       maxDay: today,
       target: dailyExpenses,
       earliestSoFar: trackingStartDay,
+      operationalWalletIds: operationalWalletIds,
     );
 
     var cursorEnd = windowStartDay;
@@ -71,6 +78,7 @@ class StreakWindowResolver {
         maxDay: today,
         target: dailyExpenses,
         earliestSoFar: earliest,
+        operationalWalletIds: operationalWalletIds,
       );
 
       var foundBreak = false;
@@ -78,8 +86,8 @@ class StreakWindowResolver {
       while (!day.isBefore(chunkStart)) {
         if (trackingStartDay != null && day.isBefore(trackingStartDay)) break;
         final exp = dailyExpenses[day] ?? 0.0;
-        final isHemat = safePace > 0 ? (exp <= safePace) : (exp == 0.0);
-        if (!isHemat) {
+        final dayLimit = CashflowStreakCalculator.limitForDay(day, safePace, dailyPaceSnapshots);
+        if (!CashflowStreakCalculator.isWithinLimit(exp, dayLimit)) {
           foundBreak = true;
           break;
         }
@@ -102,6 +110,8 @@ class StreakWindowResolver {
       effectiveTrackingStart: earliest,
       today: today,
       dailySafePace: safePace,
+      dailyPaceSnapshots: dailyPaceSnapshots,
+      includeToday: includeToday,
     );
     return current;
   }

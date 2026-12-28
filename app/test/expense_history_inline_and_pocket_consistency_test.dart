@@ -539,9 +539,10 @@ void main() {
       expect(sliderFinder, findsOneWidget);
       expect(find.text('Hapus Kantong'), findsOneWidget);
 
-      // Slide or tap to open confirmation dialog
-      await tester.tap(sliderFinder);
-      await tester.pumpAndSettle();
+      // Slide to open confirmation dialog (single tap is ignored for safety)
+      final slideDist = tester.getSize(sliderFinder).width;
+      await tester.drag(sliderFinder, Offset(slideDist, 0));
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
 
       // Verify confirmation dialog appears and pocket is NOT deleted yet
       expect(find.text('Hapus Kantong?'), findsOneWidget);
@@ -552,9 +553,9 @@ void main() {
       await tester.pumpAndSettle();
       expect((await repo.getPockets()).length, 1);
 
-      // Trigger again and confirm deletes pocket and closes modal
-      await tester.tap(sliderFinder);
-      await tester.pumpAndSettle();
+      // Trigger again via slide and confirm deletes pocket and closes modal
+      await tester.drag(sliderFinder, Offset(slideDist, 0));
+      await tester.pumpAndSettle(const Duration(milliseconds: 500));
       await tester.tap(find.text('Hapus').last);
       await tester.pumpAndSettle();
       expect(find.byType(PocketDetailSheet), findsNothing);

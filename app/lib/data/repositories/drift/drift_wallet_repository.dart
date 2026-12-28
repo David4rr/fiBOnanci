@@ -84,8 +84,8 @@ mixin DriftWalletRepository on DriftRepoBase {
         walletId: walletId,
         packageName: boundPackageName.trim(),
       );
-      await NotificationBridge.syncAllowedPackages(db);
     }
+    await NotificationBridge.syncAllowedPackages(db);
   }
 
   Future<void> deleteWallet(String walletId) async {

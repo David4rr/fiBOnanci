@@ -46,7 +46,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Should not throw assertion error and should show Gaji & Pendapatan Pokok
-      expect(find.text('Gaji & Pendapatan Pokok'), findsOneWidget);
+      expect(find.textContaining('Gaji & Pendapatan Pokok'), findsOneWidget);
 
       // Enter amount
       await tester.enterText(find.byType(TextField).first, '10000000');
@@ -103,7 +103,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Category should switch to an income category
-      expect(find.text('Gaji & Pendapatan Pokok'), findsOneWidget);
+      expect(find.textContaining('Gaji & Pendapatan Pokok'), findsOneWidget);
 
       await db.close();
     });

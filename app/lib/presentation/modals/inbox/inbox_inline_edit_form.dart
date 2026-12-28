@@ -126,6 +126,7 @@ class _InboxInlineEditFormState extends State<InboxInlineEditForm> {
         AppTextField(
           controller: _notesController,
           hintText: l10n.inboxEditMerchantHint,
+          suffixIcon: NoteVoiceMicButton(controller: _notesController),
         ),
         const SizedBox(height: 18),
         PrimaryActionButton(

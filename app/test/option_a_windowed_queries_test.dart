@@ -248,6 +248,7 @@ void main() {
     final expectedExact = CashflowCalendarService.calculateCurrentStreak(
       transactions: allRows,
       dailySafePace: safePace,
+      includeToday: true,
       referenceDate: today,
       trackingStartDate: trackingStart,
     );
@@ -260,6 +261,7 @@ void main() {
       initialTransactions: windowRows,
       receivables: const [],
       dailySafePace: safePace,
+      includeToday: true,
       windowStart: windowStart,
       hasOlderTransactions: true,
       trackingStartDate: trackingStart,
@@ -275,6 +277,7 @@ void main() {
       initialTransactions: const [],
       receivables: const [],
       dailySafePace: safePace,
+      includeToday: true,
       windowStart: windowStart,
       hasOlderTransactions: true,
       trackingStartDate: null,
@@ -306,7 +309,7 @@ void main() {
     expect(countingRepo.rangeCalls, 0);
   });
 
-  test('FinanceBloc emits exact 250-day resolvedCurrentStreak while keeping RAM windowed', () async {
+  test('FinanceBloc emits exact 249-day completed resolvedCurrentStreak while keeping RAM windowed', () async {
     await seedWalletAndCategory();
     final nowLocal = DateTime.now();
     final today = DateTime(nowLocal.year, nowLocal.month, nowLocal.day);
@@ -323,9 +326,10 @@ void main() {
     final bloc = FinanceBloc(repository: repo);
     addTearDown(bloc.close);
     bloc.add(const LoadFinanceData());
+    // Completed days strictly between breakDay (today - 250) and today (excluded until midnight) = 249.
     await expectLater(
       bloc.stream,
-      emitsThrough(predicate<FinanceState>((s) => s.resolvedCurrentStreak == 250)),
+      emitsThrough(predicate<FinanceState>((s) => s.resolvedCurrentStreak == 249)),
     );
     expect(bloc.state.transactions, isEmpty);
     expect(bloc.state.totalTransactionCount, 1);

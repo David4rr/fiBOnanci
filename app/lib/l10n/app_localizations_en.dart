@@ -805,6 +805,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get txCategoryLabel => 'Category';
 
   @override
+  String get txQuickSwipeHint => 'swipe →';
+
+  @override
+  String get txQuickAllCategories => 'All';
+
+  @override
+  String get txQuickCollapseCategories => 'Less';
+
+  @override
+  String txQuickAllCategoriesCount(int count) {
+    return 'All categories · $count';
+  }
+
+  @override
+  String get txQuickActiveFirst => 'active first';
+
+  @override
+  String txQuickSourceHidden(String name) {
+    return '$name hidden';
+  }
+
+  @override
+  String get txQuickTransferFrom => 'From account';
+
+  @override
+  String get txQuickTransferTo => 'To account';
+
+  @override
+  String get txQuickEditAccount => 'Account';
+
+  @override
   String get txDeleteLabel => 'Delete Transaction';
 
   @override
@@ -1457,6 +1488,193 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get healthRecAllGood =>
       'Your finances are in peak shape! Emergency reserves and savings ratio are healthy—keep up long-term investing.';
+
+  @override
+  String get healthAliveHeadlineExcellent =>
+      'Peak shape. Your buffer and pace feel solid.';
+
+  @override
+  String get healthAliveHeadlineGood =>
+      'Steady. One focus left for real peace of mind.';
+
+  @override
+  String get healthAliveHeadlineCaution =>
+      'Tight. Ease spending until next payday.';
+
+  @override
+  String get healthAliveHeadlineDeficit =>
+      'Critical. Protect bills and daily cash first.';
+
+  @override
+  String get healthScoreShareHeader => 'Score breakdown across 4 pillars';
+
+  @override
+  String healthScoreMissing(String points) {
+    return '$points pts to go';
+  }
+
+  @override
+  String get healthScoreFull => 'full score';
+
+  @override
+  String get healthShortEmergency => 'Emergency';
+
+  @override
+  String get healthShortBills => 'Bills';
+
+  @override
+  String get healthShortSavings => 'Savings';
+
+  @override
+  String get healthShortPacing => 'Pace';
+
+  @override
+  String get healthBalanceLiquidShort => 'Liquid cash';
+
+  @override
+  String get healthBalancePocketShort => 'Pockets';
+
+  @override
+  String healthBalanceReadyPct(int pct) {
+    return '$pct% liquid';
+  }
+
+  @override
+  String healthBalanceSavedPct(int pct) {
+    return '$pct% saved';
+  }
+
+  @override
+  String healthTabFocusTag(String name) {
+    return '$name  ·  Focus';
+  }
+
+  @override
+  String healthTabCriticalTag(String name) {
+    return '$name  ·  Critical';
+  }
+
+  @override
+  String healthTabWeightTag(String name, int weight) {
+    return '$name  ·  Weight $weight%';
+  }
+
+  @override
+  String get healthDetailLabel => 'Details';
+
+  @override
+  String get healthCloseLabel => 'Close';
+
+  @override
+  String get healthMonthUnit => 'mo';
+
+  @override
+  String get healthCurrentBalanceLabel => 'Current balance';
+
+  @override
+  String get healthCurrentBillLabel => 'Active bills';
+
+  @override
+  String get healthCurrentSavedLabel => 'Saved this month';
+
+  @override
+  String get healthDailyLimitLabel => 'Daily limit';
+
+  @override
+  String get healthTarget3Months => '3 mo target';
+
+  @override
+  String get healthTargetMax30 => '30% limit';
+
+  @override
+  String get healthTargetMin20 => '20% target';
+
+  @override
+  String get healthTargetMonthly => 'Left this month';
+
+  @override
+  String healthMathRow(int score, int weight, String pts) {
+    return 'Score $score × $weight% = +$pts pts';
+  }
+
+  @override
+  String healthImpactJump(int from, int to, String delta) {
+    return 'Target: $from → $to (+$delta)';
+  }
+
+  @override
+  String healthImpactCollapsed(int from, int to) {
+    return 'If full → score $from rises to $to';
+  }
+
+  @override
+  String healthImpactOptimal(int maxPts) {
+    return 'Full +$maxPts pts secured';
+  }
+
+  @override
+  String get healthCtaFillPocket => 'Fund Pocket';
+
+  @override
+  String get healthCtaOpenEmergencyPocket => 'Open Emergency Pocket';
+
+  @override
+  String get healthCtaCreatePocket => 'Create Pocket';
+
+  @override
+  String get healthCtaCheckBills => 'Review Bills';
+
+  @override
+  String get healthCtaOpenPockets => 'Manage Pockets';
+
+  @override
+  String get healthCtaAdjustSafeSpend => 'Adjust Safe-to-Spend';
+
+  @override
+  String get healthBillsCardTitle => 'Bill burden';
+
+  @override
+  String get healthBillsSafeNote => 'Safe · max 30%';
+
+  @override
+  String get healthBillsHighNote => 'High · max 30%';
+
+  @override
+  String get healthSavingsCardTitle => 'Savings rate';
+
+  @override
+  String get healthSavingsOkNote => 'Surplus · min 20%';
+
+  @override
+  String get healthSavingsLowNote => 'Low · min 20%';
+
+  @override
+  String get healthMin20Tag => 'min 20%';
+
+  @override
+  String get healthPacingCardTitle => 'Spend pace';
+
+  @override
+  String healthPacingSub(String daily, int days) {
+    return 'Limit $daily/day · $days days left';
+  }
+
+  @override
+  String get healthPacingNoData => 'No operational balance yet';
+
+  @override
+  String get healthDayStart => 'Day 1';
+
+  @override
+  String get healthDayNow => 'Today';
+
+  @override
+  String healthDayEnd(int lastDay) {
+    return 'Day $lastDay';
+  }
+
+  @override
+  String get healthInsufficientData => 'Not enough data this month';
 
   @override
   String get inboxJustNow => 'Just now';
@@ -2429,6 +2647,96 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catFlowUpdateBtn => 'Save Changes';
 
   @override
+  String get catBranchFrequent => 'Frequent';
+
+  @override
+  String get catBranchOccasional => 'Occasional';
+
+  @override
+  String get catBranchUnused => 'Unused';
+
+  @override
+  String get catBranchUnusedFull => 'Not used yet';
+
+  @override
+  String get catBranchLegendThick => 'Thick = higher share';
+
+  @override
+  String get catBranchLegendDot => 'Dashed = unused';
+
+  @override
+  String catBranchTxMeta(int count) {
+    return '$count transactions';
+  }
+
+  @override
+  String get catBranchNewMeta => '0 tx · new';
+
+  @override
+  String catBranchEditMeta(int count, int pct) {
+    return '$count tx · $pct%';
+  }
+
+  @override
+  String get catBranchNewHint => 'Thickens & moves to Frequent as you use it';
+
+  @override
+  String get catBranchEditHintFrequent => 'Thick solid line (used 5+ times)';
+
+  @override
+  String get catBranchEditHintOccasional => 'Medium line (used 1–4 times)';
+
+  @override
+  String get catBranchEditHintUnused =>
+      'Dashed line because it has 0 transactions';
+
+  @override
+  String get catFlowAddSub => 'Line previews where this category lands';
+
+  @override
+  String get catFlowEditSub => 'Line weight reflects real transaction share';
+
+  @override
+  String get catFlowColorLabel => 'Color';
+
+  @override
+  String get catFlowIconLabel => 'Icon';
+
+  @override
+  String get catFlowHexOpen => '# HEX';
+
+  @override
+  String get catFlowHexClose => 'Close HEX';
+
+  @override
+  String get catFlowSearchOpen => 'Search icon ›';
+
+  @override
+  String get catFlowSearchClose => 'Close search';
+
+  @override
+  String get catFlowRootExpense => 'Out';
+
+  @override
+  String get catFlowRootIncome => 'In';
+
+  @override
+  String get catFlowSlideDelete => 'Slide to delete category';
+
+  @override
+  String get catUndoBtn => 'Undo';
+
+  @override
+  String catDeletedUndoNoTx(String name) {
+    return 'Category \"$name\" deleted';
+  }
+
+  @override
+  String catDeletedUndoWithTx(String name, int count) {
+    return '\"$name\" deleted · $count tx kept';
+  }
+
+  @override
   String pocketBalanceLabel(String amount) {
     return 'Balance: $amount';
   }
@@ -3197,4 +3505,205 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashboardSplitSubtitle => 'Remind friends or mark shares settled.';
+
+  @override
+  String get dashboardSafeMonthLabel => 'Safe this month';
+
+  @override
+  String dashboardSafeMonthFiltered(int count) {
+    return 'Safe ($count wallets)';
+  }
+
+  @override
+  String dashboardStreakDays(int count) {
+    return '$count days';
+  }
+
+  @override
+  String dashboardDaysLeftShort(int count) {
+    return '${count}d left';
+  }
+
+  @override
+  String get dashboardDailyRemaining => 'Left today';
+
+  @override
+  String get dashboardDailyIntact => 'Daily quota intact';
+
+  @override
+  String dashboardActiveWalletsCount(int count) {
+    return '$count active accounts';
+  }
+
+  @override
+  String get dashboardBillsLabel => 'Bills';
+
+  @override
+  String dashboardBillsUnpaidCount(int count) {
+    return '$count unpaid';
+  }
+
+  @override
+  String get dashboardBillsAllPaid => 'Paid this cycle';
+
+  @override
+  String get dashboardBillsNone => 'No active bills';
+
+  @override
+  String get dashboardCashflowTitle => 'Today\'s Cashflow';
+
+  @override
+  String get dashboardHistoryShortTitle => 'History';
+
+  @override
+  String dashboardHistoryCountToday(int count) {
+    return '$count today';
+  }
+
+  @override
+  String get dashboardEmptyTodayHint =>
+      'Tap + to add manually, by voice, or via receipt.';
+
+  @override
+  String get streakDaysUnit => 'days';
+
+  @override
+  String streakDaysShort(int count) {
+    return '$count days';
+  }
+
+  @override
+  String get streakHeroActiveSub => 'saving days · through yesterday';
+
+  @override
+  String streakHeroBrokenSub(String amount) {
+    return 'reset · over quota by $amount';
+  }
+
+  @override
+  String get streakHeroEmptySub => 'not lit yet · locks at 23:59';
+
+  @override
+  String get streakTodayQuotaLabel => 'today\'s quota';
+
+  @override
+  String streakTodayLeft(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String streakTodayOver(String amount) {
+    return '+$amount over';
+  }
+
+  @override
+  String streakTodayEmpty(String amount) {
+    return 'quota $amount';
+  }
+
+  @override
+  String get streakBestLabel => 'Best streak';
+
+  @override
+  String streakMonthHematLabel(String month) {
+    return 'Saved $month';
+  }
+
+  @override
+  String get streakNoSpendLabel => 'Zero spend';
+
+  @override
+  String get streakHeatmapTitle => 'Daily Saving Map';
+
+  @override
+  String get streakHeatmapWeeks => 'Last 14 weeks';
+
+  @override
+  String get streakLegendOver => 'Over';
+
+  @override
+  String get streakLegendTight => 'Tight';
+
+  @override
+  String get streakLegendZero => '0';
+
+  @override
+  String streakStatusSafe(String amount) {
+    return 'Safe · $amount left';
+  }
+
+  @override
+  String get streakStatusZero => 'Zero spend · safe';
+
+  @override
+  String streakStatusOver(String amount) {
+    return 'Over quota by $amount';
+  }
+
+  @override
+  String get streakStatusOverToday => 'Over · restart tomorrow';
+
+  @override
+  String get streakStatusDayOne => 'Day 1 in progress';
+
+  @override
+  String streakSpentLabel(String amount) {
+    return 'Spent $amount';
+  }
+
+  @override
+  String streakQuotaLabel(String amount) {
+    return 'Quota $amount';
+  }
+
+  @override
+  String streakTxHint(int count) {
+    return '$count transactions · tap map tile to switch day';
+  }
+
+  @override
+  String get streakEmptyTitle => 'No transactions today.';
+
+  @override
+  String get streakEmptySub =>
+      'Log your first expense to light your first flame tonight at 23:59.';
+
+  @override
+  String get streakEmptyDayTitle => 'No transactions on this date.';
+
+  @override
+  String get streakViewMonth => 'Month';
+
+  @override
+  String get noteVoiceTooltip => 'Dictate note';
+
+  @override
+  String get noteVoiceStopTooltip => 'Stop dictation';
+
+  @override
+  String get noteVoiceUnavailableTitle => 'Voice input unavailable';
+
+  @override
+  String get noteVoiceUnavailableMsg => 'Not available on this device yet.';
+
+  @override
+  String get noteVoicePermissionDeniedMsg =>
+      'Allow microphone access to dictate notes.';
+
+  @override
+  String get noteVoiceFailedMsg => 'Couldn\'t start voice input. Try again.';
+
+  @override
+  String get healthBalanceSplitLiquidDesc =>
+      'Active balances across bank, e-wallet, and cash accounts.';
+
+  @override
+  String get healthBalanceSplitPocketDesc =>
+      'Funds set aside in Savings & Emergency pockets.';
+
+  @override
+  String get exitConfirmTitle => 'Press back again to exit';
+
+  @override
+  String get exitConfirmTag => 'EXIT';
 }

@@ -65,8 +65,15 @@ class FinancialHealthL10n {
   }
 
   static HealthPillarMetric _localizeEmergency(AppLocalizations l10n, String Function(double) fmt, HealthPillarMetric m, double liquid) {
-    final months = m.displayValue.split(' ').first;
     final hasPocket = m.description.contains('Kantong');
+    if (m.displayValue.trim() == '—') {
+      return HealthPillarMetric(
+        title: l10n.healthPillar1Title, description: hasPocket ? l10n.healthPillar1DescPocket : l10n.healthPillar1DescNoPocket,
+        score: m.score, displayValue: '—', benchmark: l10n.healthPillar1Bench, isHealthy: false,
+        allocationRecommendation: m.allocationRecommendation, currentNominal: m.currentNominal, targetNominal: m.targetNominal,
+      );
+    }
+    final months = m.displayValue.split(' ').first;
     final cur = m.currentNominal ?? 0;
     final t3 = m.targetNominal ?? 0;
     final t6 = t3 * 2;
@@ -98,6 +105,9 @@ class FinancialHealthL10n {
   }
 
   static HealthPillarMetric _localizeCommitment(AppLocalizations l10n, String Function(double) fmt, HealthPillarMetric m) {
+    if (m.displayValue.trim() == '—') {
+      return HealthPillarMetric(title: l10n.healthPillar2Title, description: l10n.healthPillar2Desc, score: m.score, displayValue: '—', benchmark: l10n.healthPillar2Bench, isHealthy: false, allocationRecommendation: m.allocationRecommendation, currentNominal: m.currentNominal, targetNominal: m.targetNominal);
+    }
     final bills = m.currentNominal ?? 0;
     final maxBills = m.targetNominal ?? 0;
     final ratio = double.tryParse(m.displayValue.replaceAll('%', '')) ?? 0.0;
@@ -118,6 +128,9 @@ class FinancialHealthL10n {
   }
 
   static HealthPillarMetric _localizeSavings(AppLocalizations l10n, String Function(double) fmt, HealthPillarMetric m) {
+    if (m.displayValue.trim() == '—') {
+      return HealthPillarMetric(title: l10n.healthPillar3Title, description: l10n.healthPillar3Desc, score: m.score, displayValue: '—', benchmark: l10n.healthPillar3Bench, isHealthy: false, allocationRecommendation: m.allocationRecommendation, currentNominal: m.currentNominal, targetNominal: m.targetNominal);
+    }
     final saved = m.currentNominal ?? 0;
     final target = m.targetNominal ?? 0;
     final String rec;
@@ -142,6 +155,9 @@ class FinancialHealthL10n {
   }
 
   static HealthPillarMetric _localizePacing(AppLocalizations l10n, String Function(double) fmt, HealthPillarMetric m) {
+    if (m.displayValue.trim() == '—') {
+      return HealthPillarMetric(title: l10n.healthPillar4Title, description: l10n.healthPillar4Desc, score: m.score, displayValue: '—', benchmark: l10n.healthPillar4Bench, isHealthy: false, allocationRecommendation: m.allocationRecommendation, currentNominal: m.currentNominal, targetNominal: m.targetNominal);
+    }
     final daily = m.currentNominal ?? 0;
     final monthly = m.targetNominal ?? 0;
     final String statusLabel;

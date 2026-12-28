@@ -15,6 +15,7 @@ class AppSnackBar {
     Duration duration = const Duration(milliseconds: 2400),
     VoidCallback? onAction,
     String? actionLabel,
+    VoidCallback? onTap,
   }) {
     show(
       context,
@@ -25,6 +26,7 @@ class AppSnackBar {
       duration: duration,
       onAction: onAction,
       actionLabel: actionLabel,
+      onTap: onTap,
     );
   }
 
@@ -36,6 +38,7 @@ class AppSnackBar {
     Duration duration = const Duration(milliseconds: 2600),
     VoidCallback? onAction,
     String? actionLabel,
+    VoidCallback? onTap,
   }) {
     show(
       context,
@@ -46,6 +49,7 @@ class AppSnackBar {
       duration: duration,
       onAction: onAction,
       actionLabel: actionLabel,
+      onTap: onTap,
     );
   }
 
@@ -57,6 +61,7 @@ class AppSnackBar {
     Duration duration = const Duration(milliseconds: 2600),
     VoidCallback? onAction,
     String? actionLabel,
+    VoidCallback? onTap,
   }) {
     show(
       context,
@@ -67,6 +72,7 @@ class AppSnackBar {
       duration: duration,
       onAction: onAction,
       actionLabel: actionLabel,
+      onTap: onTap,
     );
   }
 
@@ -78,6 +84,7 @@ class AppSnackBar {
     Duration duration = const Duration(milliseconds: 2200),
     VoidCallback? onAction,
     String? actionLabel,
+    VoidCallback? onTap,
   }) {
     show(
       context,
@@ -88,6 +95,7 @@ class AppSnackBar {
       duration: duration,
       onAction: onAction,
       actionLabel: actionLabel,
+      onTap: onTap,
     );
   }
 
@@ -101,6 +109,7 @@ class AppSnackBar {
     Duration duration = const Duration(milliseconds: 2400),
     VoidCallback? onAction,
     String? actionLabel,
+    VoidCallback? onTap,
   }) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
@@ -114,6 +123,7 @@ class AppSnackBar {
       duration: duration,
       onAction: onAction,
       actionLabel: actionLabel,
+      onTap: onTap,
     );
   }
 
@@ -127,6 +137,7 @@ class AppSnackBar {
     Duration duration = const Duration(milliseconds: 2400),
     VoidCallback? onAction,
     String? actionLabel,
+    VoidCallback? onTap,
   }) {
     HapticFeedback.lightImpact();
     messenger.hideCurrentSnackBar();
@@ -146,6 +157,7 @@ class AppSnackBar {
           type: type,
           onAction: onAction,
           actionLabel: actionLabel,
+          onTap: onTap,
         ),
       ),
     );

@@ -16,32 +16,11 @@ Future<void> showDashboardReportSheet(
   ReportFlowType initialFlowType = ReportFlowType.expense,
 }) {
   final bloc = context.read<FinanceBloc>();
-  return Navigator.of(context).push<void>(
-    PageRouteBuilder<void>(
-      opaque: false,
-      barrierDismissible: true,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
-      barrierLabel: 'Tutup',
-      transitionDuration: const Duration(milliseconds: 320),
-      reverseTransitionDuration: const Duration(milliseconds: 260),
-      pageBuilder: (ctx, _, _) => BlocProvider.value(
-        value: bloc,
-        child: _DashboardReportExpandableSheet(initialFlowType: initialFlowType),
-      ),
-      transitionsBuilder: (ctx, animation, _, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: const Cubic(0.16, 1.0, 0.3, 1.0),
-          reverseCurve: Curves.easeOut,
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0.0, 0.08), end: Offset.zero).animate(curved),
-            child: child,
-          ),
-        );
-      },
+  return pushExpandableModalRoute<void>(
+    context,
+    child: BlocProvider.value(
+      value: bloc,
+      child: _DashboardReportExpandableSheet(initialFlowType: initialFlowType),
     ),
   );
 }
@@ -122,32 +101,11 @@ class _DashboardReportExpandableSheetState extends State<_DashboardReportExpanda
 /// Opens the full-screen Split Bill sheet with inline settlement (no stacked modal).
 Future<void> showSplitReceivablesSheet(BuildContext context) {
   final bloc = context.read<FinanceBloc>();
-  return Navigator.of(context).push<void>(
-    PageRouteBuilder<void>(
-      opaque: false,
-      barrierDismissible: true,
-      barrierColor: Colors.black.withValues(alpha: 0.6),
-      barrierLabel: 'Tutup',
-      transitionDuration: const Duration(milliseconds: 320),
-      reverseTransitionDuration: const Duration(milliseconds: 260),
-      pageBuilder: (ctx, _, _) => BlocProvider.value(
-        value: bloc,
-        child: const SplitReceivablesExpandableSheet(),
-      ),
-      transitionsBuilder: (ctx, animation, _, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: const Cubic(0.16, 1.0, 0.3, 1.0),
-          reverseCurve: Curves.easeOut,
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0.0, 0.08), end: Offset.zero).animate(curved),
-            child: child,
-          ),
-        );
-      },
+  return pushExpandableModalRoute<void>(
+    context,
+    child: BlocProvider.value(
+      value: bloc,
+      child: const SplitReceivablesExpandableSheet(),
     ),
   );
 }

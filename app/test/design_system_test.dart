@@ -1,9 +1,18 @@
+import 'dart:io';
+import 'package:drift/native.dart';
+import 'package:fibonanci_app/bloc/finance/finance_bloc.dart';
+import 'package:fibonanci_app/bloc/finance/finance_event.dart';
+import 'package:fibonanci_app/bloc/finance/finance_state.dart';
+import 'package:fibonanci_app/core/storage/profile_preferences_storage.dart';
 import 'package:fibonanci_app/data/database/app_database.dart';
+import 'package:fibonanci_app/data/repositories/finance_repository.dart';
 import 'package:fibonanci_app/presentation/theme/app_colors.dart';
 import 'package:fibonanci_app/presentation/widgets/bento_folder_card.dart';
+import 'package:fibonanci_app/presentation/widgets/common/peekable_balance_text.dart';
 import 'package:fibonanci_app/presentation/widgets/folder_tab_card.dart';
 import 'package:fibonanci_app/presentation/widgets/overlapping_deck.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 void main() {
@@ -154,5 +163,52 @@ void main() {
     // GoPay card expanded: dailyTotal should be 80.000 for GoPay, NOT 115.000
     expect(find.textContaining('80.000'), findsWidgets);
     expect(find.textContaining('115.000'), findsNothing);
+  });
+
+  testWidgets('OverlappingDeckItem keeps daily transaction amount visible when isBalanceHidden is true', (tester) async {
+    late Directory tempDir;
+    late AppDatabase db;
+    late FinanceBloc bloc;
+    await tester.runAsync(() async {
+      tempDir = await Directory.systemTemp.createTemp('fibonanci_deck_privacy_');
+      ProfilePreferencesStorage.setStorageFile(File('${tempDir.path}/prefs.json'));
+      db = AppDatabase(NativeDatabase.memory());
+      final repo = DriftFinanceRepository(db);
+      bloc = FinanceBloc(repository: repo);
+      bloc.add(const LoadFinanceData());
+      await bloc.stream.firstWhere((s) => s.status == FinanceStatus.success);
+      bloc.add(const ToggleBalanceVisibilityEvent(true));
+      await bloc.stream.firstWhere((s) => s.isBalanceHidden);
+    });
+    try {
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: bloc,
+          child: const MaterialApp(
+            home: Scaffold(
+              body: OverlappingDeckItem(
+                title: 'Makan Siang',
+                category: 'Makanan',
+                amount: 45000.0,
+                categoryColor: AppColors.neoCoral,
+                iconData: Icons.restaurant,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('-Rp 45.000'), findsOneWidget);
+      expect(find.textContaining('••••'), findsNothing);
+      expect(find.byType(PeekableBalanceText), findsNothing);
+    } finally {
+      await tester.runAsync(() async {
+        await bloc.close();
+        await db.close();
+        ProfilePreferencesStorage.resetForTest();
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+    }
   });
 }

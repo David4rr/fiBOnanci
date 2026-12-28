@@ -14,6 +14,7 @@ class TactileToastCard extends StatefulWidget {
   final AppSnackBarType type;
   final VoidCallback? onAction;
   final String? actionLabel;
+  final VoidCallback? onTap;
 
   const TactileToastCard({
     super.key,
@@ -24,6 +25,7 @@ class TactileToastCard extends StatefulWidget {
     this.type = AppSnackBarType.info,
     this.onAction,
     this.actionLabel,
+    this.onTap,
   });
 
   @override
@@ -74,8 +76,11 @@ class _TactileToastCardState extends State<TactileToastCard> with SingleTickerPr
           position: _slide,
           child: ScaleTransition(
             scale: _scale,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 62),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onTap,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 62),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: AppColors.canvasCardSurface,
@@ -157,6 +162,7 @@ class _TactileToastCardState extends State<TactileToastCard> with SingleTickerPr
           ),
         ),
       ),
+    ),
     );
   }
 }

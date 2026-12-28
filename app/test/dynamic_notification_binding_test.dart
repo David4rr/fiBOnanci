@@ -492,8 +492,17 @@ void main() {
         iconName: 'landmark',
       );
 
+      // Wallet created WITHOUT boundPackageName, named "DANA"
+      await repo.addWallet(
+        name: 'DANA',
+        type: 'ewallet',
+        initialBalance: 50000.0,
+        colorHex: '#118EEA',
+        iconName: 'smartphone',
+      );
+
       final activePackages = await db.getActiveNotificationPackages();
-      expect(activePackages, containsAll(['com.seabank.id', 'id.co.bankbkemobile.digitalbank', 'com.sea.bank']));
+      expect(activePackages, containsAll(['com.seabank.id', 'id.co.bankbkemobile.digitalbank', 'com.sea.bank', 'id.dana', 'com.dana']));
       expect(activePackages, isNot(contains('com.shopee.id')));
       expect(activePackages, isNot(contains('com.bca')));
     });

@@ -108,6 +108,7 @@ class SettleBarterFields extends StatelessWidget {
           controller: noteController,
           textCapitalization: TextCapitalization.sentences,
           hintText: isEn ? 'Note (e.g. Treated lunch)' : 'Catatan (mis. Dibayarin makan siang)',
+          suffixIcon: NoteVoiceMicButton(controller: noteController),
         ),
         const SizedBox(height: 8),
         Text(

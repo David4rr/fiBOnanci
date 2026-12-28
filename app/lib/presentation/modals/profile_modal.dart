@@ -60,6 +60,7 @@ class _ProfileModalState extends State<ProfileModal> {
   late final PageController _pageController;
   int _currentTab = 0, _subTab = 4;
   ProfileEntry? _editingProfile;
+  HealthSubRoute? _healthRoute;
   ReportSubRoute? _reportRoute;
   SettingsSubRoute? _settingsRoute;
   double _dragOffset = 0.0;
@@ -86,7 +87,7 @@ class _ProfileModalState extends State<ProfileModal> {
   void _goToTab(int tab, [ProfileEntry? target]) {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      if (tab != 0) { _subTab = tab; _editingProfile = target; _reportRoute = null; _settingsRoute = null; }
+      if (tab != 0) { _subTab = tab; _editingProfile = target; _healthRoute = null; _reportRoute = null; _settingsRoute = null; }
       _currentTab = tab;
     });
     SmoothPageView.animateTo(_pageController, tab == 0 ? 0 : 1);
@@ -94,22 +95,23 @@ class _ProfileModalState extends State<ProfileModal> {
   void _goToSummary() => _goToTab(0);
 
   void _handleBack() {
-    if (_currentTab == 3 && _reportRoute != null) { setState(() => _reportRoute = null); }
+    if (_currentTab == 2 && _healthRoute != null) { setState(() => _healthRoute = null); }
+    else if (_currentTab == 3 && _reportRoute != null) { setState(() => _reportRoute = null); }
     else if (_currentTab == 4 && _settingsRoute != null) { setState(() => _settingsRoute = null); }
     else if (_currentTab != 0) { _goToSummary(); }
     else { Navigator.of(context).pop(); }
   }
 
-  String _headerTitle(AppLocalizations l10n) => switch (_currentTab) {
+  String _headerTitle(AppLocalizations l10n, FinanceState st) => switch (_currentTab) {
     1 => _editingProfile != null ? l10n.profileEditTitle : l10n.profileAddTitle,
-    2 => l10n.financialHealthTitle,
+    2 => _healthRoute?.localizedTitle(l10n, emergencyPocket: st.pockets.where((p) => !p.isDeleted && p.type == 'emergency').firstOrNull) ?? l10n.financialHealthTitle,
     3 => _reportRoute?.localizedTitle(l10n) ?? l10n.financialReportTitle,
     4 => _settingsRoute?.localizedTitle(l10n) ?? l10n.settingsTitle,
     _ => l10n.profileTitle,
   };
-  String _headerSubtitle(AppLocalizations l10n) => switch (_currentTab) {
+  String _headerSubtitle(AppLocalizations l10n, FinanceState st) => switch (_currentTab) {
     1 => _editingProfile != null ? l10n.profileEditSub : l10n.profileAddSub,
-    2 => l10n.financialHealthSubtitle,
+    2 => _healthRoute?.localizedSubtitle(l10n, st, emergencyPocket: st.pockets.where((p) => !p.isDeleted && p.type == 'emergency').firstOrNull) ?? l10n.financialHealthSubtitle,
     3 => _reportRoute?.localizedSubtitle(l10n) ?? l10n.financialReportSubtitle,
     4 => _settingsRoute?.localizedSubtitle(l10n) ?? l10n.settingsSubtitle,
     _ => l10n.profileSubtitle,
@@ -133,7 +135,7 @@ class _ProfileModalState extends State<ProfileModal> {
               child: Transform.translate(
                 offset: Offset(0, _dragOffset),
                 child: StatusBarBlurScrollHost(
-                  resetKey: '$_currentTab|$_subTab|$_settingsRoute|$_reportRoute',
+                  resetKey: '$_currentTab|$_subTab|$_healthRoute|$_settingsRoute|$_reportRoute',
                   estimatedHeaderHeight: 96.0,
                   floatingHeader: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -150,7 +152,7 @@ class _ProfileModalState extends State<ProfileModal> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
                         child: ModalHeader(
-                          title: _headerTitle(l10n), subtitle: _headerSubtitle(l10n), padding: EdgeInsets.zero,
+                          title: _headerTitle(l10n, state), subtitle: _headerSubtitle(l10n, state), padding: EdgeInsets.zero,
                           closeIcon: _currentTab == 0 ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_left_rounded, onClose: _handleBack,
                         ),
                       ),
@@ -175,7 +177,7 @@ class _ProfileModalState extends State<ProfileModal> {
                         ),
                         switch (_subTab) {
                           1 => ProfileEditTab(key: ValueKey(_editingProfile?.id ?? 'new_profile'), initialProfile: _editingProfile, onSaved: _goToSummary),
-                          2 => FinancialHealthTab(report: state.healthReport),
+                          2 => FinancialHealthTab(report: state.healthReport, activeRoute: _healthRoute, onNavigate: (route) => setState(() => _healthRoute = route)),
                           3 => FinancialReportTab(state: state, activeRoute: _reportRoute, onNavigate: (route) => setState(() => _reportRoute = route)),
                           _ => ProfileSettingsTab(state: state, activeRoute: _settingsRoute, onNavigate: (route) => setState(() => _settingsRoute = route)),
                         },

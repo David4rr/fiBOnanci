@@ -3,12 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../core/formatters/app_currency.dart';
+import '../../../core/l10n/category_localizer.dart';
+import '../../../core/l10n/locale_notifier.dart';
 import '../../../bloc/finance/finance_bloc.dart';
 import '../../../data/database/app_database.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/category_icon_resolver.dart';
 import 'category_capsule_peek_card.dart';
+import 'category_flow_branch_painter.dart';
+import 'category_flow_tree_math.dart';
 
+/// Meaningful Flow-Tree category view: Root total splits into Sering / Sesekali / Belum
+/// with node-matched gradient stems weighted by real transaction share.
 class CategoryCapsuleTimeline extends StatelessWidget {
   final List<CategoryEntry> categories;
   final String? selectedCategoryId;
@@ -19,166 +26,165 @@ class CategoryCapsuleTimeline extends StatelessWidget {
   final ValueChanged<CategoryEntry> onDeleteCategory;
 
   const CategoryCapsuleTimeline({
-    super.key,
-    required this.categories,
-    required this.selectedCategoryId,
-    this.hiddenCategoryId,
-    this.capsuleKeyBuilder,
-    required this.onSelectCategory,
-    required this.onEditCategory,
-    required this.onDeleteCategory,
+    super.key, required this.categories, required this.selectedCategoryId, this.hiddenCategoryId,
+    this.capsuleKeyBuilder, required this.onSelectCategory, required this.onEditCategory, required this.onDeleteCategory,
   });
 
-  Color _parseColor(String hex) {
-    final cleaned = hex.replaceAll('#', '').trim();
-    final val = int.tryParse(cleaned.length == 6 ? 'FF$cleaned' : cleaned, radix: 16);
-    return val != null ? Color(val) : AppColors.neoChartreuse;
+  String _shortName(String full) {
+    final c = full.trim();
+    if (c.length <= 9) return c;
+    final parts = c.split(RegExp(r'\s+|&|/'));
+    return parts.firstWhere((p) => p.isNotEmpty, orElse: () => c);
   }
 
   @override
   Widget build(BuildContext context) {
     if (categories.isEmpty) return const SizedBox.shrink();
+    final l10n = AppL10n.of(context);
+    final code = AppCurrency.codeOf(context);
     final txs = context.watch<FinanceBloc>().state.transactions;
-    final counts = <String, int>{};
-    final totals = <String, double>{};
-    for (final t in txs) {
-      if (t.isDeleted) continue;
-      counts[t.categoryId] = (counts[t.categoryId] ?? 0) + 1;
-      totals[t.categoryId] = (totals[t.categoryId] ?? 0.0) + t.amount;
+    final tree = CategoryFlowTreeData.build(categories: categories, transactions: txs);
+    final selected = selectedCategoryId == null ? null : tree.byId[selectedCategoryId];
+    final isExpense = categories.first.type == 'expense';
+    final rootDotCol = isExpense ? AppColors.neoCoral : AppColors.neoMint;
+    final totalFmt = tree.totalAmount.abs() >= 1000000 ? AppCurrency.formatCompact(tree.totalAmount, code) : AppCurrency.of(context).format(tree.totalAmount);
+
+    Color branchColor(CategoryBranchTier tier, Color fallback) {
+      if (selected != null && selected.tier == tier) return selected.color;
+      final list = tree.nodesFor(tier);
+      return list.isNotEmpty ? list.first.color : fallback;
     }
-    final maxCount = counts.values.fold<int>(1, (a, b) => a > b ? a : b);
-    final selected = selectedCategoryId == null
-        ? null
-        : categories.where((c) => c.id == selectedCategoryId).firstOrNull;
-    const colCount = 4;
-    final columns = List.generate(colCount, (c) => <CategoryEntry>[
-      for (int i = c; i < categories.length; i += colCount) categories[i],
-    ]);
+
+    double branchOpacity(CategoryBranchTier tier, double normal) {
+      if (selected == null) return normal;
+      return selected.tier == tier ? 1.0 : 0.36;
+    }
+
+    final freqCol = branchColor(CategoryBranchTier.frequent, AppColors.textSubtle);
+    final occCol = branchColor(CategoryBranchTier.occasional, AppColors.textSubtle);
+    final unusedCol = branchColor(CategoryBranchTier.unused, AppColors.textSubtle);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AnimatedSize(
-          duration: const Duration(milliseconds: 280),
-          curve: const Cubic(0.22, 1.0, 0.36, 1.0),
-          child: selected == null
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: CategoryCapsulePeekCard(
-                    key: ValueKey('peek_${selected.id}'),
-                    category: selected,
-                    color: _parseColor(selected.colorHex),
-                    txCount: counts[selected.id] ?? 0,
-                    totalAmount: totals[selected.id] ?? 0.0,
-                    canDelete: categories.length > 1,
-                    onEdit: () => onEditCategory(selected),
-                    onDelete: () => onDeleteCategory(selected),
-                  ),
-                ),
+        Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(color: AppColors.canvasInputSearch, borderRadius: BorderRadius.circular(22), border: Border.all(color: AppColors.borderSubtle, width: 0.9)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: rootDotCol)),
+              const SizedBox(width: 8),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(totalFmt, style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textWhite, fontFeatures: const [FontFeature.tabularFigures()])),
+                Text(l10n.catBranchTxMeta(tree.totalTxCount), style: GoogleFonts.plusJakartaSans(fontSize: 9.2, fontWeight: FontWeight.w500, color: AppColors.textSubtle, fontFeatures: const [FontFeature.tabularFigures()])),
+              ]),
+            ]),
+          ),
+        ),
+        SizedBox(
+          height: 46,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: CategoryFlowBranchPainter(
+              frequentColor: freqCol, occasionalColor: occCol, unusedColor: unusedCol,
+              frequentWidth: tree.branchStrokeWidth(CategoryBranchTier.frequent),
+              occasionalWidth: tree.branchStrokeWidth(CategoryBranchTier.occasional),
+              frequentOpacity: branchOpacity(CategoryBranchTier.frequent, tree.frequent.isEmpty ? 0.25 : 0.92),
+              occasionalOpacity: branchOpacity(CategoryBranchTier.occasional, tree.occasional.isEmpty ? 0.25 : 0.78),
+              unusedOpacity: branchOpacity(CategoryBranchTier.unused, 0.58),
+            ),
+          ),
         ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (int c = 0; c < colCount; c++)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: _buildColumnTrack(columns[c], c, counts, maxCount, selected?.id ?? ''),
-                ),
-              ),
+            for (final tier in CategoryBranchTier.values)
+              Expanded(child: _buildBranchColumn(context, tree, tier, selected, branchColor(tier, AppColors.textSubtle), branchOpacity(tier, tier == CategoryBranchTier.unused ? 0.62 : 0.85))),
           ],
         ),
+        const SizedBox(height: 18),
+        Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, runSpacing: 6, children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 18, height: 3.5, decoration: BoxDecoration(color: freqCol, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 6),
+            Text(l10n.catBranchLegendThick, style: GoogleFonts.plusJakartaSans(fontSize: 9.2, color: AppColors.textSubtle)),
+          ]),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            CategoryGradientStem(topColor: AppColors.textSubtle, bottomColor: AppColors.textSubtle, width: 1.3, height: 12, dashed: true, opacity: 0.7),
+            const SizedBox(width: 6),
+            Text(l10n.catBranchLegendDot, style: GoogleFonts.plusJakartaSans(fontSize: 9.2, color: AppColors.textSubtle)),
+          ]),
+        ]),
       ],
     );
   }
 
-  Widget _stem(double height, Color top, Color bottom, {double width = 2.5}) => Container(
-    width: width,
-    height: height,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(2),
-      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom]),
-    ),
-  );
-
-  Widget _buildColumnTrack(List<CategoryEntry> colItems, int colIndex, Map<String, int> counts, int maxCount, String activeId) {
-    if (colItems.isEmpty) return const SizedBox.shrink();
-    return Column(
-      children: [
-        _stem(colIndex.isOdd ? 24 : 10, Colors.transparent, _parseColor(colItems.first.colorHex).withValues(alpha: 0.75)),
-        for (int i = 0; i < colItems.length; i++) ...[
-          _buildCapsule(colItems[i], counts[colItems[i].id] ?? 0, maxCount, colItems[i].id == activeId, i),
-          if (i < colItems.length - 1)
-            _stem(20, _parseColor(colItems[i].colorHex), _parseColor(colItems[i + 1].colorHex), width: 3)
-          else
-            _stem(16, _parseColor(colItems[i].colorHex).withValues(alpha: 0.75), Colors.transparent),
-        ],
+  Widget _buildBranchColumn(BuildContext context, CategoryFlowTreeData tree, CategoryBranchTier tier, CategoryNodeStats? selected, Color hdrColor, double branchOp) {
+    final l10n = AppL10n.of(context);
+    final nodes = tree.nodesFor(tier);
+    final isUnused = tier == CategoryBranchTier.unused;
+    final pct = tree.branchSharePct(tier);
+    final cnt = tree.branchTxCount(tier);
+    return Column(children: [
+      Text(tier.label(l10n), maxLines: 1, style: GoogleFonts.plusJakartaSans(fontSize: 10.8, fontWeight: FontWeight.w800, color: isUnused ? AppColors.textSubtle : hdrColor.withValues(alpha: branchOp.clamp(0.45, 1.0)))),
+      Text('$pct% · $cnt tx', maxLines: 1, style: GoogleFonts.plusJakartaSans(fontSize: 8.8, fontWeight: FontWeight.w600, color: AppColors.textSubtle, fontFeatures: const [FontFeature.tabularFigures()])),
+      if (nodes.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        CategoryGradientStem(topColor: hdrColor, bottomColor: nodes.first.color, width: nodes.first.stemWeight, height: 14, dashed: isUnused, opacity: branchOp),
       ],
-    );
+      for (int i = 0; i < nodes.length; i++) ...[
+        _buildNode(context, nodes[i], selected?.category.id == nodes[i].category.id, isUnused),
+        if (i < nodes.length - 1)
+          CategoryGradientStem(
+            topColor: nodes[i].color, bottomColor: nodes[i + 1].color, width: nodes[i + 1].stemWeight, height: 14, dashed: isUnused,
+            opacity: (selected != null && (selected.category.id == nodes[i].category.id || selected.category.id == nodes[i + 1].category.id)) ? 1.0 : branchOp,
+          ),
+      ],
+    ]);
   }
 
-  Widget _buildCapsule(CategoryEntry cat, int count, int maxCount, bool isSelected, int rowIndex) {
-    final color = _parseColor(cat.colorHex);
-    final isDarkIcon = ThemeData.estimateBrightnessForColor(color) == Brightness.light;
-    final ratio = maxCount > 0 ? (count / maxCount).clamp(0.0, 1.0) : 0.0;
-    final baseHeight = count > 0 ? (58.0 + ratio * 44.0) : (56.0 + ((rowIndex % 2) * 14.0));
-
-    final isHidden = cat.id == hiddenCategoryId;
+  Widget _buildNode(BuildContext context, CategoryNodeStats node, bool isSel, bool isUnused) {
+    final s = node.orbDiameter;
+    final isLight = ThemeData.estimateBrightnessForColor(node.color) == Brightness.light;
+    final softBg = AppColors.isDark ? const Color(0x0EFFFFFF) : const Color(0x0C111317);
+    final isHidden = node.category.id == hiddenCategoryId;
+    final label = _shortName(CategoryLocalizer.entry(context, node.category));
     return Opacity(
       opacity: isHidden ? 0.0 : 1.0,
       child: GestureDetector(
-        key: capsuleKeyBuilder?.call(cat.id) ?? Key('settings_cat_capsule_${cat.id}'),
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onSelectCategory(cat.id);
-      },
-      onLongPress: () {
-        HapticFeedback.mediumImpact();
-        onSelectCategory(cat.id);
-        onEditCategory(cat);
-      },
-      child: AnimatedScale(
-        scale: isSelected ? 1.06 : 1.0,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutBack,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          width: 54,
-          height: baseHeight,
-          decoration: BoxDecoration(
-            color: isSelected ? color : color.withValues(alpha: 0.84),
-            borderRadius: BorderRadius.circular(999),
-            border: isSelected ? Border.all(color: Colors.white, width: 2.0) : null,
+        key: Key('settings_cat_capsule_${node.category.id}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () { HapticFeedback.selectionClick(); onSelectCategory(node.category.id); },
+        onLongPress: () { HapticFeedback.mediumImpact(); onSelectCategory(node.category.id); onEditCategory(node.category); },
+        child: Column(children: [
+          AnimatedScale(
+            scale: isSel ? 1.08 : 1.0, duration: const Duration(milliseconds: 180), curve: Curves.easeOutBack,
+            child: Container(
+              key: capsuleKeyBuilder?.call(node.category.id),
+              width: s, height: s,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: isUnused ? softBg : node.color, border: isSel ? Border.all(color: AppColors.textPrimary, width: 2.2) : null),
+              child: Icon(CategoryIconResolver.mapCategoryIcon(node.category.iconName), size: isUnused ? 17 : 20, color: isUnused ? node.color.withValues(alpha: 0.78) : (isLight ? const Color(0xFF141008) : Colors.white)),
+            ),
           ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(
-                CategoryIconResolver.mapCategoryIcon(cat.iconName),
-                size: 22,
-                color: isDarkIcon ? const Color(0xFF0C0D11) : Colors.white,
-              ),
-              if (count > 0)
-                Positioned(
-                  bottom: 7,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      count >= 1000 ? '${(count / 1000).toStringAsFixed(1)}k' : '$count',
-                      style: GoogleFonts.plusJakartaSans(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white),
-                    ),
-                  ),
-                ),
-            ],
+          const SizedBox(height: 4),
+          Text(
+            isSel ? CategoryLocalizer.entry(context, node.category) : (node.txCount > 0 ? '$label · ${node.txCount}' : label),
+            maxLines: isSel ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.plusJakartaSans(fontSize: isSel ? 10.5 : 9.5, fontWeight: isSel ? FontWeight.w800 : FontWeight.w500, color: isSel ? AppColors.textWhite : AppColors.textMuted, fontFeatures: const [FontFeature.tabularFigures()]),
           ),
-        ),
-      ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic, alignment: Alignment.topCenter,
+            child: isSel
+                ? CategoryNodeInlineActions(
+                    key: ValueKey('inline_actions_${node.category.id}'),
+                    category: node.category, txCount: node.txCount, totalAmount: node.totalAmount,
+                    canDelete: categories.length > 1, onEdit: () => onEditCategory(node.category), onDelete: () => onDeleteCategory(node.category),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ]),
       ),
     );
   }

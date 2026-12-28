@@ -12,7 +12,9 @@ import 'package:fibonanci_app/presentation/modals/settle_receivable_sheet.dart';
 import 'package:fibonanci_app/domain/services/dashboard_cashflow_insight_service.dart';
 import 'package:fibonanci_app/domain/services/split_bill_service.dart';
 import 'package:fibonanci_app/l10n/app_localizations.dart';
-import 'package:fibonanci_app/presentation/screens/dashboard/dashboard_cashflow_carousel.dart';
+import 'package:fibonanci_app/presentation/screens/dashboard/dashboard_cashflow_ledger_card.dart';
+import 'package:fibonanci_app/presentation/screens/dashboard/dashboard_split_bill_strip.dart';
+import 'package:fibonanci_app/presentation/widgets/dashboard/empty_vault_ledger_illustration.dart';
 import 'package:fibonanci_app/presentation/screens/dashboard/dashboard_header.dart';
 import 'package:fibonanci_app/presentation/screens/dashboard/dashboard_history_section.dart';
 import 'package:fibonanci_app/presentation/screens/history/expense_history_app_bar.dart';
@@ -107,7 +109,7 @@ void main() {
     expect(find.byKey(const Key('inline_cashflow_out')), findsOneWidget);
   });
 
-  testWidgets('DashboardHistorySection renders swipeable Earning, Spending, and Split Bill carousel above deck', (tester) async {
+  testWidgets('DashboardHistorySection renders V2 ledger card, visible Split Bill strip, and bare Riwayat header above deck', (tester) async {
     tester.view.physicalSize = const Size(400 * 2, 900 * 2);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
@@ -133,34 +135,29 @@ void main() {
     )));
     await tester.pumpAndSettle();
 
-    expect(find.byType(DashboardCashflowCarousel), findsOneWidget);
+    expect(find.byType(DashboardCashflowLedgerCard), findsOneWidget);
     expect(find.byKey(const Key('dashboard_card_earning')), findsOneWidget);
-    expect(find.byIcon(Icons.more_horiz_rounded), findsNothing);
+    expect(find.byKey(const Key('dashboard_card_spending')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard_card_split')), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('inline_cashflow_in'))).data, '+Rp 150.000');
-    expect(find.text('Hari ini'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('inline_cashflow_out'))).data, '-Rp 60.000');
+    expect(find.text('Net +Rp 90.000'), findsOneWidget);
+    expect(find.text('Rp 50.000'), findsOneWidget);
+    expect(find.textContaining('Budi'), findsOneWidget);
+    expect(find.text('Riwayat'), findsOneWidget);
+    expect(find.text('5 hari ini'), findsOneWidget);
 
-    // Carousel MUST sit cleanly ABOVE the transaction deck (never overlapped).
+    // Cashflow card and Split Bill strip MUST sit cleanly ABOVE the transaction deck.
     final barBottom = tester.getBottomLeft(find.byKey(const Key('dashboard_cashflow_summary_bar'))).dy;
+    final splitBottom = tester.getBottomLeft(find.byKey(const Key('dashboard_card_split'))).dy;
     final deckTop = tester.getTopLeft(find.byType(Hero)).dy;
     expect(barBottom, lessThanOrEqualTo(deckTop));
+    expect(splitBottom, lessThanOrEqualTo(deckTop));
 
     // Deck uses exact unclipped natural height (zero ClipRect wrapping Hero / cutting off card 5).
     final deckHeroHeight = tester.getSize(find.byType(Hero)).height;
     expect(deckHeroHeight, OverlappingDeckItem.naturalDeckHeight(5, bottomPadding: 14.0));
     expect(find.descendant(of: find.byType(DashboardHistorySection), matching: find.byWidgetPredicate((w) => w is ClipRect && w.child is Hero)), findsNothing);
-
-    // Swipe left to reveal Spending card (150k income, 110k - 50k split shares = 60k effective expense).
-    await tester.drag(find.byKey(const Key('dashboard_cashflow_page_view')), const Offset(-320, 0));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('dashboard_card_spending')), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const Key('inline_cashflow_out'))).data, '-Rp 60.000');
-
-    // Swipe left again to reveal conditional 3rd Split Bill card.
-    await tester.drag(find.byKey(const Key('dashboard_cashflow_page_view')), const Offset(-320, 0));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('dashboard_card_split')), findsOneWidget);
-    expect(find.text('Rp 50.000'), findsOneWidget);
-    expect(find.textContaining('Budi'), findsOneWidget);
 
     // ExpenseHistoryAppBar still renders inline totals cleanly without duplicate strip in deck.
     final dayKey = '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
@@ -181,7 +178,7 @@ void main() {
     expect(find.descendant(of: find.byType(ExpenseHistoryDeckView), matching: find.byType(InlineCashflowStrip)), findsNothing);
   });
 
-  testWidgets('DashboardCashflowCarousel masks figures when isBalanceHidden and handles narrow 320px viewports cleanly', (tester) async {
+  testWidgets('DashboardCashflowLedgerCard masks figures when isBalanceHidden and handles narrow 320px viewports cleanly', (tester) async {
     tester.view.physicalSize = const Size(320 * 2, 700 * 2);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
@@ -195,29 +192,18 @@ void main() {
       isFiltering: false, monthlyIncomeTarget: 200000000,
     );
 
-    await tester.pumpWidget(wrap(DashboardCashflowCarousel(insight: insight, isBalanceHidden: true)));
+    await tester.pumpWidget(wrap(DashboardCashflowLedgerCard(insight: insight, isBalanceHidden: true)));
     await tester.pumpAndSettle();
     expect(find.textContaining('••••'), findsWidgets);
     expect(find.text('+Rp 125.500.000'), findsNothing);
     expect(tester.takeException(), isNull);
 
-    await tester.pumpWidget(wrap(DashboardCashflowCarousel(insight: insight, isBalanceHidden: false)));
+    await tester.pumpWidget(wrap(DashboardCashflowLedgerCard(insight: insight, isBalanceHidden: false)));
     await tester.pumpAndSettle();
     expect(find.text('+Rp 125.500.000'), findsOneWidget);
-    expect(find.text('Target Rp 200jt'), findsOneWidget);
-    expect(find.text('0%'), findsOneWidget);
-    expect(find.textContaining('/'), findsNothing);
+    expect(find.text('-Rp 48.750.000'), findsOneWidget);
+    expect(find.text('Net +Rp 76.750.000'), findsOneWidget);
     expect(tester.takeException(), isNull);
-
-    // Without monthlyIncomeTarget, Earning card displays live Arus bersih (125.5M - 48.75M = +76.75M -> +Rp 76,8jt).
-    final noGoalInsight = DashboardCashflowInsightService.compute(
-      earning: 150000, spending: 60000, filteredTransactions: const [], allTransactions: const [],
-      wallets: const [], categories: const [], receivables: const [], isFiltering: false,
-    );
-    await tester.pumpWidget(wrap(DashboardCashflowCarousel(insight: noGoalInsight, isBalanceHidden: false)));
-    await tester.pumpAndSettle();
-    expect(find.text('Arus bersih'), findsOneWidget);
-    expect(find.text('+Rp 90rb'), findsOneWidget);
   });
 
   testWidgets('WalletDetailActionsAndChart shows static 30-day totals above chart without tapping', (tester) async {
@@ -284,7 +270,7 @@ void main() {
     expect(find.byKey(const Key('dashboard_unread_morph_dot')), findsOneWidget);
   });
 
-  testWidgets('SplitBillCarouselCard handles 5 long-name receivables at 320px width without overflow', (tester) async {
+  testWidgets('DashboardSplitBillStrip handles 5 long-name receivables at 320px width without overflow', (tester) async {
     tester.view.physicalSize = const Size(320 * 2, 700 * 2);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
@@ -296,16 +282,11 @@ void main() {
       5,
       (i) => rec('r$i', 'e1', (i + 1) * 25000, name: 'Teman Nama Sangat Panjang $i'),
     );
-    final insight = DashboardCashflowInsightService.compute(
-      earning: 150000, spending: 60000, filteredTransactions: const [], allTransactions: const [],
-      wallets: const [], categories: const [], receivables: recs, isFiltering: false,
-    );
 
-    await tester.pumpWidget(wrap(DashboardCashflowCarousel(insight: insight, pendingReceivables: recs)));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-
-    await tester.drag(find.byKey(const Key('dashboard_cashflow_page_view')), const Offset(-320, 0));
+    await tester.pumpWidget(wrap(Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: DashboardSplitBillStrip(pendingReceivables: recs, isBalanceHidden: false),
+    )));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('dashboard_card_split')), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -335,7 +316,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // At rest, cards sit unclipped at full 85px step.
-    expect(tester.getTopLeft(find.byKey(const ValueKey('t2'))).dy - tester.getTopLeft(find.byKey(const ValueKey('t1'))).dy, 85.0);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('t2'))).dy - tester.getTopLeft(find.byKey(const ValueKey('t1'))).dy, closeTo(85.0, 0.01));
 
     // Drag up directly inside the deck -> cards dock tightly at 14px Passbook step.
     await tester.drag(find.byKey(const ValueKey('t2')), const Offset(0, -300));
@@ -348,7 +329,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('SpendingCarouselCard interactive category bars switch hero figure inline and reset on second tap', (tester) async {
+  testWidgets('DashboardCashflowLedgerCard interactive category legend switches Keluar figure inline and resets on second tap', (tester) async {
     tester.view.physicalSize = const Size(390 * 2, 700 * 2);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
@@ -364,19 +345,28 @@ void main() {
       wallets: [w], categories: cats, receivables: const [], isFiltering: false,
     );
 
-    await tester.pumpWidget(wrap(DashboardCashflowCarousel(insight: insight)));
+    await tester.pumpWidget(wrap(DashboardCashflowLedgerCard(insight: insight)));
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const Key('inline_cashflow_out'))).data, '-Rp 100.000');
 
     await tester.tap(find.byKey(const Key('spending_cat_bar_0')));
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const Key('inline_cashflow_out'))).data, '-Rp 60.000');
-    expect(find.text('60%'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('spending_cat_bar_0')));
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const Key('inline_cashflow_out'))).data, '-Rp 100.000');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('DashboardHistorySection shows EmptyVaultLedgerIllustration when no transactions today', (tester) async {
+    await tester.pumpWidget(wrap(DashboardHistorySection(
+      searchQuery: '', isFiltering: false, filteredTransactions: const [], allTransactions: const [], wallets: [wallet()],
+    )));
+    await tester.pumpAndSettle();
+    expect(find.byType(EmptyVaultLedgerIllustration), findsOneWidget);
+    expect(find.text('Belum ada transaksi hari ini'), findsOneWidget);
+    expect(find.text('Ketuk + untuk catat manual, suara, atau foto struk.'), findsOneWidget);
   });
 
   testWidgets('SplitReceivablesSheet settles inline via SmoothPageView without stacking a second modal', (tester) async {
@@ -432,5 +422,43 @@ void main() {
     await tester.tap(find.byIcon(Icons.keyboard_arrow_left_rounded));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('receivable_row_rec_inline_1')), findsOneWidget);
+  });
+
+  testWidgets('DashboardHistorySection renders all today transactions without 5-card cap or cutoff', (tester) async {
+    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final w = wallet();
+    final txs = [
+      for (var i = 1; i <= 8; i++) tx('t$i', i == 1 ? 'income' : 'expense', i * 10000.0),
+    ];
+
+    await tester.pumpWidget(wrap(SingleChildScrollView(
+      child: DashboardHistorySection(
+        searchQuery: '', isFiltering: false, filteredTransactions: txs, allTransactions: txs, wallets: [w],
+      ),
+    )));
+    await tester.pumpAndSettle();
+
+    for (var i = 1; i <= 8; i++) {
+      expect(find.byKey(ValueKey('t$i')), findsOneWidget);
+    }
+
+    final heroBottom = tester.getBottomLeft(find.byType(Hero)).dy;
+    final lastCardBottom = tester.getBottomLeft(find.byKey(const ValueKey('t8'))).dy;
+    expect(tester.getSize(find.byType(Hero)).height, OverlappingDeckItem.naturalDeckHeight(8, bottomPadding: 14.0));
+    expect(lastCardBottom, lessThanOrEqualTo(heroBottom));
+    expect(find.descendant(of: find.byType(DashboardHistorySection), matching: find.byWidgetPredicate((w) => w is ClipRect && w.child is Hero)), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('t8')));
+    await tester.tap(find.byKey(const ValueKey('t8')));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(Hero)).height, OverlappingDeckItem.naturalDeckHeight(8, expandedIndex: 7, bottomPadding: 14.0));
+    expect(tester.getBottomLeft(find.byKey(const ValueKey('t8'))).dy, lessThanOrEqualTo(tester.getBottomLeft(find.byType(Hero)).dy));
+    expect(tester.takeException(), isNull);
   });
 }

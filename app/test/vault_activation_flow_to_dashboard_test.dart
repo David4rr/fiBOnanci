@@ -91,8 +91,8 @@ void main() {
     // 1. Must NOT show empty state
     expect(find.text('Belum Ada Rekening Terhubung'), findsNothing);
 
-    // 2. Bento grid must display the active wallet and safe to spend
-    expect(find.text('Safe to Spend'), findsOneWidget);
+    // 2. V2 Hero Folder and 50/50 band must display the active wallet and safe to spend
+    expect(find.text('Aman bulan ini'), findsOneWidget);
     expect(find.text('Total Kekayaan'), findsOneWidget);
     expect(find.textContaining('1.500.000'), findsWidgets);
 
@@ -137,7 +137,7 @@ void main() {
     expect(find.text('Halo! Siapa namamu?'), findsNothing);
 
     // Must show Dashboard Directly
-    expect(find.text('Safe to Spend'), findsOneWidget);
+    expect(find.text('Aman bulan ini'), findsOneWidget);
     expect(ProfilePreferencesStorage.isOnboardingCompleted(), isTrue);
 
     await tester.pumpWidget(const SizedBox.shrink());

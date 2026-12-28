@@ -84,4 +84,21 @@ class DailyPaceCalculator {
       displayAmount: remaining > 0 ? remaining : 0.0,
     );
   }
+
+  /// Resolves the exact start-of-day spending limit for [referenceDate] from all
+  /// transactions without double-counting today's operational spending.
+  static double resolveTodayDailyLimit({
+    required List<TransactionEntry> transactions,
+    required List<ReceivableEntry> receivables,
+    required SafeToSpendMetrics metrics,
+    DateTime? referenceDate,
+  }) {
+    final n = (referenceDate ?? DateTime.now()).toLocal();
+    final todayTxs = transactions.where((t) {
+      final d = t.transactionDate.toLocal();
+      return d.year == n.year && d.month == n.month && d.day == n.day;
+    }).toList();
+    final usage = computeTodayUsage(todayTransactions: todayTxs, receivables: receivables, metrics: metrics);
+    return calculate(metrics: metrics, todayExpense: usage.effectiveExpense, todayOperationalDebit: usage.operationalWalletDebit).dailyLimit;
+  }
 }

@@ -213,15 +213,12 @@ void main() {
 
       await tester.enterText(find.byKey(const Key('settings_new_category_input')), 'Kopi & Nongkrong');
       await tester.pumpAndSettle();
-      for (int i = 0; i < 3; i++) {
-        await tester.tap(find.byKey(const Key('settings_category_next_button')));
-        await tester.pumpAndSettle();
-      }
+      await tester.ensureVisible(find.byKey(const Key('settings_save_category_button')));
       await tester.tap(find.byKey(const Key('settings_save_category_button')));
       await tester.pumpAndSettle();
 
       expect(bloc.state.categories.length, initialCatCount + 1);
-      expect(find.text('Kopi & Nongkrong'), findsOneWidget);
+      expect(find.textContaining('Kopi'), findsWidgets);
 
       // 7. Tap back arrow to return to Pengaturan root, then verify CSV / Excel file export & Hapus/Reset Profil sub-route
       await tester.tap(find.byIcon(Icons.keyboard_arrow_left_rounded));

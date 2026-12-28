@@ -27,11 +27,11 @@ void main() {
     await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
     await tester.pumpAndSettle();
 
-    // 1. Initial dashboard shows Safe to Spend card
-    expect(find.text('Safe to Spend'), findsOneWidget);
+    // 1. Initial dashboard shows V2 Safe-to-Spend Hero Folder
+    expect(find.text('Aman bulan ini'), findsOneWidget);
 
-    // 2. Tap Safe to Spend Bento card -> opens modal
-    await tester.tap(find.text('Safe to Spend'));
+    // 2. Tap monthly Hero Folder region -> opens modal
+    await tester.tap(find.byKey(const Key('dashboard_hero_monthly_tap')));
     await tester.pumpAndSettle();
 
     // 3. Modal shows formula breakdown

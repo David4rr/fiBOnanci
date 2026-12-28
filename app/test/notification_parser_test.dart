@@ -459,6 +459,36 @@ void main() {
       expect(res.type, 'income');
     });
 
+    test('DANA transfer receipt with cashback mention still parses as expense', () {
+      final res = NotificationParser.parse(
+        packageName: 'id.dana',
+        title: 'DANA',
+        body: 'Kirim uang Rp 50.000 ke Budi berhasil. Cashback Rp 500 menanti!',
+      );
+      expect(res, isNotNull);
+      expect(res!.amount, 50000.0);
+      expect(res.type, 'expense');
+      expect(res.counterparty, 'Budi');
+    });
+
+    test('DANA Cicil completed payment receipt parses while promo stays blocked', () {
+      final receipt = NotificationParser.parse(
+        packageName: 'id.dana',
+        title: 'DANA',
+        body: 'Pembayaran berhasil! Rp 150.000 ke Tokopedia via DANA Cicil.',
+      );
+      expect(receipt, isNotNull);
+      expect(receipt!.amount, 150000.0);
+      expect(receipt.type, 'expense');
+
+      final promo = NotificationParser.parse(
+        packageName: 'id.dana',
+        title: 'DANA Cicil',
+        body: 'Aktifkan DANA Cicil sekarang, limit hingga Rp 10.000.000!',
+      );
+      expect(promo, isNull);
+    });
+
     test('Isi saldo notification parses as income', () {
       final res = NotificationParser.parse(
         packageName: 'ovo.id',

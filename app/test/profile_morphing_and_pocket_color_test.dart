@@ -199,7 +199,7 @@ void main() {
       // Verify inline transition to Health Details tab
       expect(find.text('Audit Kesehatan Finansial'), findsOneWidget);
       expect(find.byType(FinancialHealthTab), findsOneWidget);
-      expect(find.text('4 Pilar Rasio Keuangan'), findsOneWidget);
+      expect(find.text('Porsi skor dari 4 indikator'), findsOneWidget);
       expect(find.byIcon(Icons.keyboard_arrow_left_rounded), findsOneWidget);
 
       // Return inline to summary

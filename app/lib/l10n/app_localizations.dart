@@ -1520,6 +1520,60 @@ abstract class AppLocalizations {
   /// **'Kategori'**
   String get txCategoryLabel;
 
+  /// No description provided for @txQuickSwipeHint.
+  ///
+  /// In id, this message translates to:
+  /// **'geser →'**
+  String get txQuickSwipeHint;
+
+  /// No description provided for @txQuickAllCategories.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua'**
+  String get txQuickAllCategories;
+
+  /// No description provided for @txQuickCollapseCategories.
+  ///
+  /// In id, this message translates to:
+  /// **'Ringkas'**
+  String get txQuickCollapseCategories;
+
+  /// No description provided for @txQuickAllCategoriesCount.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua kategori · {count}'**
+  String txQuickAllCategoriesCount(int count);
+
+  /// No description provided for @txQuickActiveFirst.
+  ///
+  /// In id, this message translates to:
+  /// **'aktif di kiri'**
+  String get txQuickActiveFirst;
+
+  /// No description provided for @txQuickSourceHidden.
+  ///
+  /// In id, this message translates to:
+  /// **'{name} disembunyikan'**
+  String txQuickSourceHidden(String name);
+
+  /// No description provided for @txQuickTransferFrom.
+  ///
+  /// In id, this message translates to:
+  /// **'Dari rekening'**
+  String get txQuickTransferFrom;
+
+  /// No description provided for @txQuickTransferTo.
+  ///
+  /// In id, this message translates to:
+  /// **'Ke rekening'**
+  String get txQuickTransferTo;
+
+  /// No description provided for @txQuickEditAccount.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekening'**
+  String get txQuickEditAccount;
+
   /// No description provided for @txDeleteLabel.
   ///
   /// In id, this message translates to:
@@ -2635,6 +2689,324 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Kondisi keuanganmu luar biasa prima! Cadangan darurat dan rasio simpanan aman, lanjutkan alokasi jangka panjang.'**
   String get healthRecAllGood;
+
+  /// No description provided for @healthAliveHeadlineExcellent.
+  ///
+  /// In id, this message translates to:
+  /// **'Prima. Ritme dan cadanganmu sudah solid.'**
+  String get healthAliveHeadlineExcellent;
+
+  /// No description provided for @healthAliveHeadlineGood.
+  ///
+  /// In id, this message translates to:
+  /// **'Stabil. Satu fokus lagi biar makin tenang.'**
+  String get healthAliveHeadlineGood;
+
+  /// No description provided for @healthAliveHeadlineCaution.
+  ///
+  /// In id, this message translates to:
+  /// **'Tipis. Rem belanja dulu sampai gajian tiba.'**
+  String get healthAliveHeadlineCaution;
+
+  /// No description provided for @healthAliveHeadlineDeficit.
+  ///
+  /// In id, this message translates to:
+  /// **'Kritis. Fokus amankan tagihan dan kas harian.'**
+  String get healthAliveHeadlineDeficit;
+
+  /// No description provided for @healthScoreShareHeader.
+  ///
+  /// In id, this message translates to:
+  /// **'Porsi skor dari 4 indikator'**
+  String get healthScoreShareHeader;
+
+  /// No description provided for @healthScoreMissing.
+  ///
+  /// In id, this message translates to:
+  /// **'kurang {points} poin'**
+  String healthScoreMissing(String points);
+
+  /// No description provided for @healthScoreFull.
+  ///
+  /// In id, this message translates to:
+  /// **'skor penuh'**
+  String get healthScoreFull;
+
+  /// No description provided for @healthShortEmergency.
+  ///
+  /// In id, this message translates to:
+  /// **'Darurat'**
+  String get healthShortEmergency;
+
+  /// No description provided for @healthShortBills.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan'**
+  String get healthShortBills;
+
+  /// No description provided for @healthShortSavings.
+  ///
+  /// In id, this message translates to:
+  /// **'Tabungan'**
+  String get healthShortSavings;
+
+  /// No description provided for @healthShortPacing.
+  ///
+  /// In id, this message translates to:
+  /// **'Ritme'**
+  String get healthShortPacing;
+
+  /// No description provided for @healthBalanceLiquidShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Dana likuid'**
+  String get healthBalanceLiquidShort;
+
+  /// No description provided for @healthBalancePocketShort.
+  ///
+  /// In id, this message translates to:
+  /// **'Kantong'**
+  String get healthBalancePocketShort;
+
+  /// No description provided for @healthBalanceReadyPct.
+  ///
+  /// In id, this message translates to:
+  /// **'{pct}% siap pakai'**
+  String healthBalanceReadyPct(int pct);
+
+  /// No description provided for @healthBalanceSavedPct.
+  ///
+  /// In id, this message translates to:
+  /// **'{pct}% tersimpan'**
+  String healthBalanceSavedPct(int pct);
+
+  /// No description provided for @healthTabFocusTag.
+  ///
+  /// In id, this message translates to:
+  /// **'{name}  ·  Fokus'**
+  String healthTabFocusTag(String name);
+
+  /// No description provided for @healthTabCriticalTag.
+  ///
+  /// In id, this message translates to:
+  /// **'{name}  ·  Kritis'**
+  String healthTabCriticalTag(String name);
+
+  /// No description provided for @healthTabWeightTag.
+  ///
+  /// In id, this message translates to:
+  /// **'{name}  ·  Bobot {weight}%'**
+  String healthTabWeightTag(String name, int weight);
+
+  /// No description provided for @healthDetailLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Detail'**
+  String get healthDetailLabel;
+
+  /// No description provided for @healthCloseLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Tutup'**
+  String get healthCloseLabel;
+
+  /// No description provided for @healthMonthUnit.
+  ///
+  /// In id, this message translates to:
+  /// **'bln'**
+  String get healthMonthUnit;
+
+  /// No description provided for @healthCurrentBalanceLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo saat ini'**
+  String get healthCurrentBalanceLabel;
+
+  /// No description provided for @healthCurrentBillLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan aktif'**
+  String get healthCurrentBillLabel;
+
+  /// No description provided for @healthCurrentSavedLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Tabungan bulan ini'**
+  String get healthCurrentSavedLabel;
+
+  /// No description provided for @healthDailyLimitLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Batas harian'**
+  String get healthDailyLimitLabel;
+
+  /// No description provided for @healthTarget3Months.
+  ///
+  /// In id, this message translates to:
+  /// **'Target 3 bln'**
+  String get healthTarget3Months;
+
+  /// No description provided for @healthTargetMax30.
+  ///
+  /// In id, this message translates to:
+  /// **'Batas 30%'**
+  String get healthTargetMax30;
+
+  /// No description provided for @healthTargetMin20.
+  ///
+  /// In id, this message translates to:
+  /// **'Target 20%'**
+  String get healthTargetMin20;
+
+  /// No description provided for @healthTargetMonthly.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa bulan ini'**
+  String get healthTargetMonthly;
+
+  /// No description provided for @healthMathRow.
+  ///
+  /// In id, this message translates to:
+  /// **'Skor {score} × {weight}% = +{pts} poin'**
+  String healthMathRow(int score, int weight, String pts);
+
+  /// No description provided for @healthImpactJump.
+  ///
+  /// In id, this message translates to:
+  /// **'Target: {from} → {to} (+{delta})'**
+  String healthImpactJump(int from, int to, String delta);
+
+  /// No description provided for @healthImpactCollapsed.
+  ///
+  /// In id, this message translates to:
+  /// **'Penuh → skor {from} naik ke {to}'**
+  String healthImpactCollapsed(int from, int to);
+
+  /// No description provided for @healthImpactOptimal.
+  ///
+  /// In id, this message translates to:
+  /// **'Porsi penuh +{maxPts} poin terjaga'**
+  String healthImpactOptimal(int maxPts);
+
+  /// No description provided for @healthCtaFillPocket.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi Kantong'**
+  String get healthCtaFillPocket;
+
+  /// No description provided for @healthCtaOpenEmergencyPocket.
+  ///
+  /// In id, this message translates to:
+  /// **'Buka Kantong Darurat'**
+  String get healthCtaOpenEmergencyPocket;
+
+  /// No description provided for @healthCtaCreatePocket.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat Kantong'**
+  String get healthCtaCreatePocket;
+
+  /// No description provided for @healthCtaCheckBills.
+  ///
+  /// In id, this message translates to:
+  /// **'Cek Tagihan'**
+  String get healthCtaCheckBills;
+
+  /// No description provided for @healthCtaOpenPockets.
+  ///
+  /// In id, this message translates to:
+  /// **'Atur Kantong'**
+  String get healthCtaOpenPockets;
+
+  /// No description provided for @healthCtaAdjustSafeSpend.
+  ///
+  /// In id, this message translates to:
+  /// **'Atur Safe-to-Spend'**
+  String get healthCtaAdjustSafeSpend;
+
+  /// No description provided for @healthBillsCardTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Beban tagihan'**
+  String get healthBillsCardTitle;
+
+  /// No description provided for @healthBillsSafeNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Aman · maks 30%'**
+  String get healthBillsSafeNote;
+
+  /// No description provided for @healthBillsHighNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Tinggi · maks 30%'**
+  String get healthBillsHighNote;
+
+  /// No description provided for @healthSavingsCardTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa tabungan'**
+  String get healthSavingsCardTitle;
+
+  /// No description provided for @healthSavingsOkNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Surplus · min 20%'**
+  String get healthSavingsOkNote;
+
+  /// No description provided for @healthSavingsLowNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Kurang · min 20%'**
+  String get healthSavingsLowNote;
+
+  /// No description provided for @healthMin20Tag.
+  ///
+  /// In id, this message translates to:
+  /// **'min 20%'**
+  String get healthMin20Tag;
+
+  /// No description provided for @healthPacingCardTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ritme belanja'**
+  String get healthPacingCardTitle;
+
+  /// No description provided for @healthPacingSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Batas {daily}/hr · {days} hari lagi'**
+  String healthPacingSub(String daily, int days);
+
+  /// No description provided for @healthPacingNoData.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada saldo operasional'**
+  String get healthPacingNoData;
+
+  /// No description provided for @healthDayStart.
+  ///
+  /// In id, this message translates to:
+  /// **'Hari 1'**
+  String get healthDayStart;
+
+  /// No description provided for @healthDayNow.
+  ///
+  /// In id, this message translates to:
+  /// **'Hari ini'**
+  String get healthDayNow;
+
+  /// No description provided for @healthDayEnd.
+  ///
+  /// In id, this message translates to:
+  /// **'Hari {lastDay}'**
+  String healthDayEnd(int lastDay);
+
+  /// No description provided for @healthInsufficientData.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum cukup data bulan ini'**
+  String get healthInsufficientData;
 
   /// No description provided for @inboxJustNow.
   ///
@@ -4316,6 +4688,168 @@ abstract class AppLocalizations {
   /// **'Simpan Perubahan'**
   String get catFlowUpdateBtn;
 
+  /// No description provided for @catBranchFrequent.
+  ///
+  /// In id, this message translates to:
+  /// **'Sering'**
+  String get catBranchFrequent;
+
+  /// No description provided for @catBranchOccasional.
+  ///
+  /// In id, this message translates to:
+  /// **'Sesekali'**
+  String get catBranchOccasional;
+
+  /// No description provided for @catBranchUnused.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum'**
+  String get catBranchUnused;
+
+  /// No description provided for @catBranchUnusedFull.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum dipakai'**
+  String get catBranchUnusedFull;
+
+  /// No description provided for @catBranchLegendThick.
+  ///
+  /// In id, this message translates to:
+  /// **'Tebal = porsi besar'**
+  String get catBranchLegendThick;
+
+  /// No description provided for @catBranchLegendDot.
+  ///
+  /// In id, this message translates to:
+  /// **'Putus = belum dipakai'**
+  String get catBranchLegendDot;
+
+  /// No description provided for @catBranchTxMeta.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} transaksi'**
+  String catBranchTxMeta(int count);
+
+  /// No description provided for @catBranchNewMeta.
+  ///
+  /// In id, this message translates to:
+  /// **'0 tx · baru'**
+  String get catBranchNewMeta;
+
+  /// No description provided for @catBranchEditMeta.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} tx · {pct}%'**
+  String catBranchEditMeta(int count, int pct);
+
+  /// No description provided for @catBranchNewHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Otomatis menebal & pindah ke Sering saat dipakai'**
+  String get catBranchNewHint;
+
+  /// No description provided for @catBranchEditHintFrequent.
+  ///
+  /// In id, this message translates to:
+  /// **'Jalur tebal & solid karena aktif ≥5×'**
+  String get catBranchEditHintFrequent;
+
+  /// No description provided for @catBranchEditHintOccasional.
+  ///
+  /// In id, this message translates to:
+  /// **'Jalur sedang karena aktif 1–4×'**
+  String get catBranchEditHintOccasional;
+
+  /// No description provided for @catBranchEditHintUnused.
+  ///
+  /// In id, this message translates to:
+  /// **'Garis putus-putus karena belum ada transaksi'**
+  String get catBranchEditHintUnused;
+
+  /// No description provided for @catFlowAddSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Garis menunjukkan tujuan cabang'**
+  String get catFlowAddSub;
+
+  /// No description provided for @catFlowEditSub.
+  ///
+  /// In id, this message translates to:
+  /// **'Jalur & ketebalan sesuai porsi asli'**
+  String get catFlowEditSub;
+
+  /// No description provided for @catFlowColorLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Warna'**
+  String get catFlowColorLabel;
+
+  /// No description provided for @catFlowIconLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Ikon'**
+  String get catFlowIconLabel;
+
+  /// No description provided for @catFlowHexOpen.
+  ///
+  /// In id, this message translates to:
+  /// **'# HEX'**
+  String get catFlowHexOpen;
+
+  /// No description provided for @catFlowHexClose.
+  ///
+  /// In id, this message translates to:
+  /// **'Tutup HEX'**
+  String get catFlowHexClose;
+
+  /// No description provided for @catFlowSearchOpen.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari ikon ›'**
+  String get catFlowSearchOpen;
+
+  /// No description provided for @catFlowSearchClose.
+  ///
+  /// In id, this message translates to:
+  /// **'Tutup cari'**
+  String get catFlowSearchClose;
+
+  /// No description provided for @catFlowRootExpense.
+  ///
+  /// In id, this message translates to:
+  /// **'Keluar'**
+  String get catFlowRootExpense;
+
+  /// No description provided for @catFlowRootIncome.
+  ///
+  /// In id, this message translates to:
+  /// **'Masuk'**
+  String get catFlowRootIncome;
+
+  /// No description provided for @catFlowSlideDelete.
+  ///
+  /// In id, this message translates to:
+  /// **'Geser untuk hapus kategori'**
+  String get catFlowSlideDelete;
+
+  /// No description provided for @catUndoBtn.
+  ///
+  /// In id, this message translates to:
+  /// **'Batal'**
+  String get catUndoBtn;
+
+  /// No description provided for @catDeletedUndoNoTx.
+  ///
+  /// In id, this message translates to:
+  /// **'Kategori \"{name}\" dihapus'**
+  String catDeletedUndoNoTx(String name);
+
+  /// No description provided for @catDeletedUndoWithTx.
+  ///
+  /// In id, this message translates to:
+  /// **'\"{name}\" dihapus · {count} tx tetap tersimpan'**
+  String catDeletedUndoWithTx(String name, int count);
+
   /// No description provided for @pocketBalanceLabel.
   ///
   /// In id, this message translates to:
@@ -5671,6 +6205,330 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Ingatkan teman atau tandai lunas.'**
   String get dashboardSplitSubtitle;
+
+  /// No description provided for @dashboardSafeMonthLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Aman bulan ini'**
+  String get dashboardSafeMonthLabel;
+
+  /// No description provided for @dashboardSafeMonthFiltered.
+  ///
+  /// In id, this message translates to:
+  /// **'Aman ({count} akun)'**
+  String dashboardSafeMonthFiltered(int count);
+
+  /// No description provided for @dashboardStreakDays.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} hari'**
+  String dashboardStreakDays(int count);
+
+  /// No description provided for @dashboardDaysLeftShort.
+  ///
+  /// In id, this message translates to:
+  /// **'{count}h lagi'**
+  String dashboardDaysLeftShort(int count);
+
+  /// No description provided for @dashboardDailyRemaining.
+  ///
+  /// In id, this message translates to:
+  /// **'Sisa hari ini'**
+  String get dashboardDailyRemaining;
+
+  /// No description provided for @dashboardDailyIntact.
+  ///
+  /// In id, this message translates to:
+  /// **'Kuota hari ini utuh'**
+  String get dashboardDailyIntact;
+
+  /// No description provided for @dashboardActiveWalletsCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} rekening aktif'**
+  String dashboardActiveWalletsCount(int count);
+
+  /// No description provided for @dashboardBillsLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Tagihan'**
+  String get dashboardBillsLabel;
+
+  /// No description provided for @dashboardBillsUnpaidCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} belum lunas'**
+  String dashboardBillsUnpaidCount(int count);
+
+  /// No description provided for @dashboardBillsAllPaid.
+  ///
+  /// In id, this message translates to:
+  /// **'Lunas bulan ini'**
+  String get dashboardBillsAllPaid;
+
+  /// No description provided for @dashboardBillsNone.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada tagihan'**
+  String get dashboardBillsNone;
+
+  /// No description provided for @dashboardCashflowTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Arus Kas Hari Ini'**
+  String get dashboardCashflowTitle;
+
+  /// No description provided for @dashboardHistoryShortTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Riwayat'**
+  String get dashboardHistoryShortTitle;
+
+  /// No description provided for @dashboardHistoryCountToday.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} hari ini'**
+  String dashboardHistoryCountToday(int count);
+
+  /// No description provided for @dashboardEmptyTodayHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ketuk + untuk catat manual, suara, atau foto struk.'**
+  String get dashboardEmptyTodayHint;
+
+  /// No description provided for @streakDaysUnit.
+  ///
+  /// In id, this message translates to:
+  /// **'hari'**
+  String get streakDaysUnit;
+
+  /// No description provided for @streakDaysShort.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} hari'**
+  String streakDaysShort(int count);
+
+  /// No description provided for @streakHeroActiveSub.
+  ///
+  /// In id, this message translates to:
+  /// **'hari hemat · s.d. kemarin'**
+  String get streakHeroActiveSub;
+
+  /// No description provided for @streakHeroBrokenSub.
+  ///
+  /// In id, this message translates to:
+  /// **'padam · lewat kuota {amount}'**
+  String streakHeroBrokenSub(String amount);
+
+  /// No description provided for @streakHeroEmptySub.
+  ///
+  /// In id, this message translates to:
+  /// **'belum menyala · kunci 23:59'**
+  String get streakHeroEmptySub;
+
+  /// No description provided for @streakTodayQuotaLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'kuota hari ini'**
+  String get streakTodayQuotaLabel;
+
+  /// No description provided for @streakTodayLeft.
+  ///
+  /// In id, this message translates to:
+  /// **'sisa {amount}'**
+  String streakTodayLeft(String amount);
+
+  /// No description provided for @streakTodayOver.
+  ///
+  /// In id, this message translates to:
+  /// **'+{amount} lewat'**
+  String streakTodayOver(String amount);
+
+  /// No description provided for @streakTodayEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'kuota {amount}'**
+  String streakTodayEmpty(String amount);
+
+  /// No description provided for @streakBestLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekor terbaik'**
+  String get streakBestLabel;
+
+  /// No description provided for @streakMonthHematLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Hemat {month}'**
+  String streakMonthHematLabel(String month);
+
+  /// No description provided for @streakNoSpendLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Nol keluar'**
+  String get streakNoSpendLabel;
+
+  /// No description provided for @streakHeatmapTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Peta Hemat Harian'**
+  String get streakHeatmapTitle;
+
+  /// No description provided for @streakHeatmapWeeks.
+  ///
+  /// In id, this message translates to:
+  /// **'14 minggu terakhir'**
+  String get streakHeatmapWeeks;
+
+  /// No description provided for @streakLegendOver.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewat'**
+  String get streakLegendOver;
+
+  /// No description provided for @streakLegendTight.
+  ///
+  /// In id, this message translates to:
+  /// **'Mepet'**
+  String get streakLegendTight;
+
+  /// No description provided for @streakLegendZero.
+  ///
+  /// In id, this message translates to:
+  /// **'Rp 0'**
+  String get streakLegendZero;
+
+  /// No description provided for @streakStatusSafe.
+  ///
+  /// In id, this message translates to:
+  /// **'Aman · sisa {amount}'**
+  String streakStatusSafe(String amount);
+
+  /// No description provided for @streakStatusZero.
+  ///
+  /// In id, this message translates to:
+  /// **'Nol keluar · aman'**
+  String get streakStatusZero;
+
+  /// No description provided for @streakStatusOver.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewat kuota {amount}'**
+  String streakStatusOver(String amount);
+
+  /// No description provided for @streakStatusOverToday.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewat · besok nyalakan ulang'**
+  String get streakStatusOverToday;
+
+  /// No description provided for @streakStatusDayOne.
+  ///
+  /// In id, this message translates to:
+  /// **'Hari ke-1 berjalan'**
+  String get streakStatusDayOne;
+
+  /// No description provided for @streakSpentLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Terpakai {amount}'**
+  String streakSpentLabel(String amount);
+
+  /// No description provided for @streakQuotaLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Kuota {amount}'**
+  String streakQuotaLabel(String amount);
+
+  /// No description provided for @streakTxHint.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} transaksi · ketuk kotak peta untuk ganti tanggal'**
+  String streakTxHint(int count);
+
+  /// No description provided for @streakEmptyTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada transaksi hari ini.'**
+  String get streakEmptyTitle;
+
+  /// No description provided for @streakEmptySub.
+  ///
+  /// In id, this message translates to:
+  /// **'Catat pengeluaran pertama untuk menyalakan api pertama malam ini pukul 23:59.'**
+  String get streakEmptySub;
+
+  /// No description provided for @streakEmptyDayTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada transaksi pada tanggal ini.'**
+  String get streakEmptyDayTitle;
+
+  /// No description provided for @streakViewMonth.
+  ///
+  /// In id, this message translates to:
+  /// **'Bulan'**
+  String get streakViewMonth;
+
+  /// No description provided for @noteVoiceTooltip.
+  ///
+  /// In id, this message translates to:
+  /// **'Dikte catatan'**
+  String get noteVoiceTooltip;
+
+  /// No description provided for @noteVoiceStopTooltip.
+  ///
+  /// In id, this message translates to:
+  /// **'Hentikan dikte'**
+  String get noteVoiceStopTooltip;
+
+  /// No description provided for @noteVoiceUnavailableTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Input suara tidak tersedia'**
+  String get noteVoiceUnavailableTitle;
+
+  /// No description provided for @noteVoiceUnavailableMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Fitur ini belum tersedia di perangkat ini.'**
+  String get noteVoiceUnavailableMsg;
+
+  /// No description provided for @noteVoicePermissionDeniedMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Izinkan akses mikrofon untuk mendikte catatan.'**
+  String get noteVoicePermissionDeniedMsg;
+
+  /// No description provided for @noteVoiceFailedMsg.
+  ///
+  /// In id, this message translates to:
+  /// **'Gagal memulai input suara. Coba lagi.'**
+  String get noteVoiceFailedMsg;
+
+  /// No description provided for @healthBalanceSplitLiquidDesc.
+  ///
+  /// In id, this message translates to:
+  /// **'Saldo aktif di rekening bank, e-wallet, dan kas.'**
+  String get healthBalanceSplitLiquidDesc;
+
+  /// No description provided for @healthBalanceSplitPocketDesc.
+  ///
+  /// In id, this message translates to:
+  /// **'Dana yang disisihkan di Kantong Tabungan & Darurat.'**
+  String get healthBalanceSplitPocketDesc;
+
+  /// No description provided for @exitConfirmTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tekan kembali sekali lagi untuk keluar'**
+  String get exitConfirmTitle;
+
+  /// No description provided for @exitConfirmTag.
+  ///
+  /// In id, this message translates to:
+  /// **'KELUAR'**
+  String get exitConfirmTag;
 }
 
 class _AppLocalizationsDelegate

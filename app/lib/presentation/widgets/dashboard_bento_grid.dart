@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/storage/daily_budget_snapshot_store.dart';
 import '../../data/database/app_database.dart';
 import '../../domain/services/cashflow_calendar_service.dart';
 import '../../domain/services/daily_pace_calculator.dart';
-import '../../domain/services/daily_pacing_nudge_service.dart';
 import '../../domain/services/safe_to_spend_service.dart';
-import '../../core/l10n/locale_notifier.dart';
 import '../modals/dashboard_modals.dart';
 import '../modals/safe_to_spend_modal.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_typography.dart';
-import 'bento_folder_card.dart';
-import 'common/common_widgets.dart';
+import 'dashboard/dashboard_hero_folder_card.dart';
+import 'dashboard/dashboard_wealth_bills_band.dart';
 
-/// 2x2 Bento Folder Grid for Dashboard.
-/// Displays Safe-to-Spend, Total Real Balance, Committed Bills, and Daily Pace.
+/// V2 Dashboard top summary uniting the Neo-Chartreuse Hero Folder
+/// (Safe-to-Spend + Daily Quota) and open 50/50 Total Kekayaan / Tagihan band.
 class DashboardBentoGrid extends StatelessWidget {
   final SafeToSpendMetrics metrics;
   final List<WalletEntry> wallets;
@@ -26,10 +23,13 @@ class DashboardBentoGrid extends StatelessWidget {
   final bool isBalanceHidden;
   final double todayExpense;
   final double? todayOperationalDebit;
-  final int streak;
+  final int? streak;
+  final String? profileId;
+  final int cycleDay;
   final DateTime? referenceDate;
   final DateTime? trackingStartDate;
   final List<TransactionEntry>? transactions;
+  final List<ReceivableEntry> receivables;
 
   const DashboardBentoGrid({
     super.key,
@@ -42,143 +42,73 @@ class DashboardBentoGrid extends StatelessWidget {
     this.isBalanceHidden = false,
     this.todayExpense = 0.0,
     this.todayOperationalDebit,
-    this.streak = 0,
+    this.streak,
+    this.profileId,
+    this.cycleDay = 1,
     this.referenceDate,
     this.trackingStartDate,
     this.transactions,
+    this.receivables = const [],
   });
 
-  String _fmt(double amount) => currencyFormatter.format(amount);
-
-  Widget _countingMetric(double value) {
-    return AnimatedCountingText(
-      value: value,
-      formatter: _fmt,
-      animateOnMount: false,
-      respectPrivacyMask: false,
-      duration: const Duration(milliseconds: 380),
-      style: AppTypography.cardMetricValue.copyWith(color: AppColors.textDarkPrimary, fontSize: 19.5),
-    );
-  }
-
-  int _resolveStreak() {
-    if (streak > 0) return streak;
+  int _resolveStreak(DailyPaceSnapshot pace) {
+    if (streak != null) return streak!;
     if (transactions == null || transactions!.isEmpty) return 0;
     return CashflowCalendarService.calculateCurrentStreak(
       transactions: transactions!,
-      dailySafePace: metrics.safeToSpendDaily,
+      receivables: receivables,
+      dailySafePace: pace.dailyLimit,
+      operationalWalletIds: metrics.isAllWallets ? null : metrics.selectedWalletIds,
+      dailyPaceSnapshots: DailyBudgetSnapshotStore.getSnapshots(profileId),
+      includeToday: false,
       referenceDate: referenceDate,
       trackingStartDate: trackingStartDate,
     );
   }
 
-  String _dailyPaceSubtitle(BuildContext context, DailyPaceSnapshot pace) {
-    return DailyPacingNudgeService.getCompactSubtitle(
-      metrics: metrics,
-      todayExpense: pace.todayExpense,
-      dailyLimitOverride: pace.dailyLimit,
-      referenceDate: referenceDate,
-      streak: _resolveStreak(),
-      localeCode: AppL10n.of(context).localeName,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final l10n = AppL10n.of(context);
     final pace = DailyPaceCalculator.calculate(
       metrics: metrics,
       todayExpense: todayExpense,
       todayOperationalDebit: todayOperationalDebit,
     );
+    final resolvedStreak = _resolveStreak(pace);
+    final refDate = referenceDate ?? DateTime.now();
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
       child: Column(
         children: [
-          Row(
-            children: [
-              // Card 1: Safe-to-Spend (TAP -> Opens Formula Breakdown)
-              Expanded(
-                child: BentoFolderCard(
-                  height: 112,
-                  padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
-                  backgroundColor: AppColors.palette.neoChartreuse,
-                  iconData: Icons.shield_outlined,
-                  title: _fmt(metrics.safeToSpendMonthly),
-                  titleWidget: _countingMetric(metrics.safeToSpendMonthly),
-                  isBalanceHidden: isBalanceHidden,
-                  subtitle: metrics.isAllWallets
-                      ? 'Safe to Spend'
-                      : l10n.dashboardSafeToSpendFiltered(metrics.selectedWalletsCount),
-                  trailingIcon: const Icon(Icons.info_outline, color: AppColors.textDarkSecondary, size: 13),
-                  onTap: () => SafeToSpendModal.show(context, wallets),
-                ),
-              ),
-              const SizedBox(width: 10),
-
-              // Card 2: Total Real Balance / Total Aset (TAP -> Switches to Wallets Tab)
-              Expanded(
-                child: BentoFolderCard(
-                  height: 112,
-                  padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
-                  backgroundColor: AppColors.palette.neoMint,
-                  iconData: Icons.account_balance_wallet_outlined,
-                  title: _fmt(metrics.totalRealBalance),
-                  titleWidget: _countingMetric(metrics.totalRealBalance),
-                  isBalanceHidden: isBalanceHidden,
-                  subtitle: l10n.dashboardTotalWealth,
-                  trailingIcon: const Icon(Icons.chevron_right, color: AppColors.textDarkSecondary, size: 14),
-                  onTap: onNavigateToWallets,
-                ),
-              ),
-            ],
+          DashboardHeroFolderCard(
+            metrics: metrics,
+            pace: pace,
+            currencyFormatter: currencyFormatter,
+            isBalanceHidden: isBalanceHidden,
+            streak: resolvedStreak,
+            onTapMonthly: () => SafeToSpendModal.show(context, wallets),
+            onTapDaily: () => DailyPaceModal.show(
+              context,
+              metrics,
+              todayExpense: pace.todayExpense,
+              todayOperationalDebit: todayOperationalDebit,
+              referenceDate: referenceDate,
+              streak: resolvedStreak,
+            ),
           ),
-          const SizedBox(height: 10),
-
-          Row(
-            children: [
-              // Card 3: Pending Bills (TAP -> Navigates to Billing & Subscriptions Tab)
-              Expanded(
-                child: BentoFolderCard(
-                  height: 112,
-                  padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
-                  backgroundColor: AppColors.neoCoral,
-                  iconData: Icons.receipt_long_outlined,
-                  title: _fmt(metrics.pendingBills),
-                  titleWidget: _countingMetric(metrics.pendingBills),
-                  isBalanceHidden: isBalanceHidden,
-                  subtitle: l10n.dashboardBillsThisMonth(metrics.pendingBillsCount),
-                  trailingIcon: const Icon(Icons.chevron_right, color: AppColors.textDarkSecondary, size: 14),
-                  onTap: onNavigateToSubscriptions,
-                ),
-              ),
-              const SizedBox(width: 10),
-
-              // Card 4: Daily Allowance (TAP -> Opens Daily Pace Calculator)
-              Expanded(
-                child: BentoFolderCard(
-                  height: 112,
-                  padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
-                  backgroundColor: AppColors.neoCyan,
-                  iconData: Icons.pie_chart_outline,
-                  title: _fmt(pace.displayAmount),
-                  titleWidget: _countingMetric(pace.displayAmount),
-                  isBalanceHidden: isBalanceHidden,
-                  subtitle: _dailyPaceSubtitle(context, pace),
-                  subtitleMaxLines: 2,
-                  trailingIcon: const Icon(Icons.info_outline, color: AppColors.textDarkSecondary, size: 13),
-                  onTap: () => DailyPaceModal.show(
-                    context,
-                    metrics,
-                    todayExpense: pace.todayExpense,
-                    todayOperationalDebit: todayOperationalDebit,
-                    referenceDate: referenceDate,
-                    streak: _resolveStreak(),
-                  ),
-                ),
-              ),
-            ],
+          const SizedBox(height: 14),
+          DashboardWealthBillsBand(
+            metrics: metrics,
+            wallets: wallets,
+            subscriptions: subscriptions,
+            currencyFormatter: currencyFormatter,
+            isBalanceHidden: isBalanceHidden,
+            referenceDate: refDate,
+            cycleDay: cycleDay,
+            onTapWealth: onNavigateToWallets,
+            onTapBills: onNavigateToSubscriptions,
           ),
+          const SizedBox(height: 14),
         ],
       ),
     );

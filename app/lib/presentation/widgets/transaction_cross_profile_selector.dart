@@ -1,8 +1,25 @@
 import 'package:flutter/material.dart';
+import '../../core/l10n/locale_notifier.dart';
 import '../../data/database/app_database.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_typography.dart';
 import 'common/common_widgets.dart';
+
+/// Minimalist hairline divider with centered down-arrow connecting Dari → Ke rows.
+class TransferFlowDivider extends StatelessWidget {
+  const TransferFlowDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: Container(height: 0.8, color: AppColors.borderSubtle)),
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 10),
+        child: Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: AppColors.neoCyan),
+      ),
+      Expanded(child: Container(height: 0.8, color: AppColors.borderSubtle)),
+    ],
+  );
+}
 
 class TransactionTransferDestinationSelector extends StatelessWidget {
   final List<ProfileEntry> profiles;
@@ -12,6 +29,7 @@ class TransactionTransferDestinationSelector extends StatelessWidget {
   final String? selectedDestinationWalletId;
   final List<WalletEntry> destinationWallets;
   final ValueChanged<String?> onDestinationWalletChanged;
+  final String? sourceWalletName;
 
   const TransactionTransferDestinationSelector({
     super.key,
@@ -22,20 +40,20 @@ class TransactionTransferDestinationSelector extends StatelessWidget {
     required this.selectedDestinationWalletId,
     required this.destinationWallets,
     required this.onDestinationWalletChanged,
+    this.sourceWalletName,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
     final showProfilePicker = profiles.length > 1;
     final isCrossProfile = selectedTargetProfileId != currentProfile.id;
-    final targetProfile = profiles.firstWhere(
-      (p) => p.id == selectedTargetProfileId,
-      orElse: () => currentProfile,
-    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const TransferFlowDivider(),
+        const SizedBox(height: 10),
         if (showProfilePicker) ...[
           AppDropdownField<String>(
             value: selectedTargetProfileId,
@@ -53,17 +71,14 @@ class TransactionTransferDestinationSelector extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
-        AppDropdownField<String>(
-          value: selectedDestinationWalletId,
-          hintText: isCrossProfile ? 'Pilih Rekening di ${targetProfile.username}' : 'Pilih Rekening Tujuan',
-          onChanged: onDestinationWalletChanged,
-          options: destinationWallets.map((w) => AppDropdownOption<String>(
-            value: w.id,
-            label: w.name,
-            accentColor: isCrossProfile ? AppColors.textAccent : AppColors.neoCyan,
-            leading: Icon(Icons.account_balance_wallet_outlined, size: 18, color: isCrossProfile ? AppColors.textAccent : AppColors.neoCyan),
-            trailing: isCrossProfile ? Text('• Masuk Kas', style: AppTypography.listSubtitle.copyWith(fontSize: 11, color: AppColors.textIncome)) : null,
-          )).toList(),
+        QuickWalletRow(
+          label: l10n.txQuickTransferTo,
+          trailingHint: (!isCrossProfile && sourceWalletName != null) ? l10n.txQuickSourceHidden(sourceWalletName!) : null,
+          wallets: destinationWallets,
+          selectedWalletId: selectedDestinationWalletId,
+          activeBackgroundColor: isCrossProfile ? AppColors.textAccent : AppColors.neoCyan,
+          trailingBadgeText: isCrossProfile ? '• Masuk Kas' : null,
+          onSelected: onDestinationWalletChanged,
         ),
       ],
     );

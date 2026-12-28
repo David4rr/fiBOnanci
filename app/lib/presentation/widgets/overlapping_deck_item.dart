@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/formatters/app_currency.dart';
-import 'common/peekable_balance_text.dart';
 import 'overlapping_deck_expanded_insight.dart';
 
 export 'mini_weekly_bar_chart.dart';
@@ -93,11 +92,11 @@ class OverlappingDeckItem extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: PeekableBalanceText(
-                      text: currencyFormatter.format(amount.abs()),
+                    child: Text(
+                      currencyFormatter.format(amount.abs()),
                       textAlign: TextAlign.right,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      iconColor: const Color(0xFF0C0D11).withValues(alpha: 0.72),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,

@@ -1,5 +1,27 @@
 # Changelog fiBOnanci
 
+## v1.1.4 (2026-12-28)
+
+Pembaruan **Dashboard V2**, **Streak Hemat** berbasis snapshot harian dan heatmap, animasi serta navigasi inline pada **Audit Kesehatan Finansial**, pohon kategori dengan aksi inline, dikte suara pada kolom catatan, perbaikan deteksi **DANA**, isolasi proses listener Android (`:listener`) agar hemat RAM saat idle, serta penyempurnaan UX harian.
+
+### Fitur Baru
+- **Dashboard Redesign V2** — Menggabungkan *Safe-to-Spend* bulanan dan kuota harian ke kartu hero dengan busur Fibonacci, indikator *Daily Pace*, dan badge streak saat aktif. Menambahkan panel *Total Kekayaan & Progres Tagihan*, kartu *Arus Kas Hari Ini* dengan pita rasio dan legenda Top-3 kategori interaktif, strip *Split Bill* satu baris, tombol pencarian inline di sebelah judul *Riwayat*, serta ilustrasi *empty state* monoline. Seluruh transaksi hari ini tampil tanpa batas pratinjau 5 kartu.
+- **Heatmap & Pengerasan Streak Hemat** — Menambahkan heatmap bergaya GitHub untuk riwayat streak serta `DailyBudgetSnapshotStore` agar batas anggaran harian historis tidak berubah surut. Streak kini dihitung dari hari selesai, langsung reset saat melewati batas hari ini, dan konsisten mengikuti rekening operasional lintas Dashboard, Kalender, Notifikasi, dan Kartu Bagikan.
+- **Dikte Suara di Kolom Catatan** — Menambahkan tombol mikrofon inline pada kolom catatan (tambah/edit transaksi, edit inbox notifikasi, dan pelunasan split bill) agar catatan bisa diisi lewat suara tanpa selalu mengetik.
+- **Aksi Snackbar & Pengaman Keluar Aplikasi** — Mengetuk snackbar *Notifikasi Otomatis Tercatat!* kini langsung membuka modal Kotak Masuk Notifikasi. Keluar dari aplikasi di layar utama memerlukan dua kali tekan/swipe *Back* dalam 2 detik (sub-halaman Pengaturan tetap kembali ke menu utama terlebih dulu).
+
+### Peningkatan
+- **Audit Kesehatan Finansial Interaktif & Inline** — Menambahkan animasi masuk dan animasi bar (menghormati *Reduce Motion*), interaksi ketuk pada ring orbital dan bar proporsi saldo/kantong untuk melihat penjelasan tiap metrik, serta memindahkan aksi (*Cek Tagihan*, *Detail Kantong*, *Tambah Kantong*, *Safe-to-Spend*) ke navigasi inline tanpa menumpuk modal baru.
+- **Pohon Kategori Inline** — Mengetuk node kategori di Pengaturan kini membuka tombol *Edit* dan *Hapus* langsung di bawah node tersebut lengkap dengan nama penuh (tidak lagi terpaku jauh di bawah pohon).
+- **Kebijakan Hide Balance Lebih Praktis** — Nominal transaksi harian individu pada tumpukan kartu kini tetap terbaca saat *Hide Balance* aktif, sementara saldo utama, saldo rekening/kantong, piutang, dan arus kas/laporan agregat tetap disembunyikan.
+- **Total Dinamis di Riwayat Pengeluaran** — Angka pemasukan dan pengeluaran di header *Riwayat Pengeluaran* kini menyesuaikan tab/filter aktif, serta menampilkan total satu bulan saat hari terpilih tidak memiliki transaksi.
+
+### Perbaikan
+- **Deteksi Notifikasi DANA & Isolasi Proses `:listener`** — Menyelaraskan `syncAllowedPackages` saat menambah rekening tanpa memilih preset (mencegah *dynamic whitelist* basi membuang notif DANA sebelum masuk parser), melonggarkan filter struk *DANA Cicil* dan transfer dengan footer promo/keamanan, serta memisahkan `FibonanciNotificationListener` dan `NotificationQueueProvider` ke proses Android `:listener` (SQLite terenkripsi `AndroidKeyStore` dengan migrasi otomatis dari `SharedPreferences` lama) agar tidak menahan `FlutterEngine` saat idle.
+- **Urutan Pemilih Kategori Stabil** — Memperbaiki bug kategori yang selalu berpindah ke posisi pertama saat dipilih dari tampilan *Semua* pada form transaksi.
+
+---
+
 ## v1.1.3 (2026-12-23)
 
 Pembaruan tampilan **Dashboard** dengan carousel *Masuk / Keluar / Split Bill* interaktif di atas *Riwayat Transaksi*, kontrol header morphing 3 titik, deteksi model & provider AI otomatis, vault keamanan native iOS, serta perbaikan konsistensi Light Mode dan efek blur modal.

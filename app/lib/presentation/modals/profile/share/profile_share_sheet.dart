@@ -7,7 +7,9 @@ import '../../../../bloc/finance/finance_bloc.dart';
 import '../../../../core/l10n/locale_notifier.dart';
 import '../../../../core/services/share_image_service.dart';
 import '../../../../data/database/app_database.dart';
+import '../../../../core/storage/daily_budget_snapshot_store.dart';
 import '../../../../domain/services/cashflow_calendar_service.dart';
+import '../../../../domain/services/daily_pace_calculator.dart';
 import '../../../theme/app_colors.dart';
 import '../../../widgets/common/common_widgets.dart';
 import 'profile_share_poster.dart';
@@ -71,12 +73,12 @@ class _ProfileShareSheetState extends State<ProfileShareSheet> {
   Widget build(BuildContext context) {
     final l10n = AppL10n.of(context);
     final state = context.watch<FinanceBloc>().state;
-    final streak = state.resolvedCurrentStreak ??
-        CashflowCalendarService.calculateCurrentStreak(
-          transactions: state.transactions,
-          dailySafePace: state.metrics.safeToSpendDaily,
-          trackingStartDate: widget.profile.createdAt,
-        );
+    final streak = state.resolvedCurrentStreak ?? CashflowCalendarService.calculateCurrentStreak(
+      transactions: state.transactions, receivables: state.receivables,
+      dailySafePace: DailyPaceCalculator.resolveTodayDailyLimit(transactions: state.transactions, receivables: state.receivables, metrics: state.metrics),
+      operationalWalletIds: state.metrics.isAllWallets ? null : state.metrics.selectedWalletIds,
+      dailyPaceSnapshots: DailyBudgetSnapshotStore.getSnapshots(widget.profile.id), trackingStartDate: widget.profile.createdAt,
+    );
 
     return SafeArea(
       child: SingleChildScrollView(

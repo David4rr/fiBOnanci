@@ -4,7 +4,6 @@ import '../../core/l10n/locale_notifier.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import 'common/common_widgets.dart';
-import 'transaction_category_dropdown.dart';
 import 'transaction_cross_profile_selector.dart';
 import 'transaction_modal_selectors.dart';
 
@@ -52,6 +51,7 @@ class TransactionFormInputs extends StatelessWidget {
   final String? selectedCategoryId;
   final List<CategoryEntry> matchingCats;
   final ValueChanged<String?> onCategoryChanged;
+  final List<TransactionEntry> recentTransactions;
   final TextEditingController notesController;
   final Widget? splitSection;
   final VoidCallback onCancel, onSave;
@@ -74,6 +74,7 @@ class TransactionFormInputs extends StatelessWidget {
     required this.selectedCategoryId,
     required this.matchingCats,
     required this.onCategoryChanged,
+    this.recentTransactions = const [],
     required this.notesController,
     this.splitSection,
     required this.onCancel,
@@ -82,6 +83,14 @@ class TransactionFormInputs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppL10n.of(context);
+    final orderedWallets = sortWalletsByRecency(wallets, recentTransactions, selectedWalletId: selectedWalletId, pinSelectedFirst: true);
+    final orderedCats = sortCategoriesByUsage(matchingCats, recentTransactions);
+    final sourceName = wallets.where((w) => w.id == selectedWalletId).firstOrNull?.name;
+    final walletLabel = selectedWalletId == null
+        ? (type == 'transfer' ? l10n.txSelectSourceAccount : l10n.txSelectAccount)
+        : (type == 'transfer' ? l10n.txQuickTransferFrom : l10n.txQuickEditAccount);
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,21 +98,16 @@ class TransactionFormInputs extends StatelessWidget {
         TransactionTypeToggle(selectedType: type, onTypeChanged: onTypeChanged),
         const SizedBox(height: 16),
         CurrencyAmountField(controller: amountController),
-        const SizedBox(height: 12),
-        AppDropdownField<String>(
-          value: selectedWalletId,
-          hintText: type == 'transfer' ? AppL10n.of(context).txSelectSourceAccount : AppL10n.of(context).txSelectAccount,
-          onChanged: onWalletChanged,
-          options: wallets
-              .map((w) => AppDropdownOption<String>(
-                    value: w.id,
-                    label: w.name,
-                    accentColor: AppColors.neoCoral,
-                    leading: const Icon(Icons.account_balance_wallet_outlined, size: 18, color: AppColors.neoCoral),
-                  ))
-              .toList(),
+        const SizedBox(height: 16),
+        QuickWalletRow(
+          label: walletLabel,
+          trailingHint: orderedWallets.length > 3 ? l10n.txQuickSwipeHint : null,
+          wallets: orderedWallets,
+          selectedWalletId: selectedWalletId,
+          activeBackgroundColor: type == 'transfer' ? AppColors.neoCyan : null,
+          onSelected: onWalletChanged,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         if (type == 'transfer')
           TransactionTransferDestinationSelector(
             profiles: profiles, currentProfile: currentProfile,
@@ -112,18 +116,25 @@ class TransactionFormInputs extends StatelessWidget {
             selectedDestinationWalletId: selectedDestinationWalletId,
             destinationWallets: destWallets,
             onDestinationWalletChanged: onDestinationWalletChanged,
+            sourceWalletName: sourceName,
           )
         else
-          TransactionCategoryDropdown(
-            selectedCategoryId: selectedCategoryId, categories: matchingCats, onChanged: onCategoryChanged,
+          QuickCategoryOrbs(
+            categories: orderedCats,
+            selectedCategoryId: selectedCategoryId,
+            onSelected: onCategoryChanged,
           ),
-        const SizedBox(height: 12),
-        AppTextField(controller: notesController, hintText: AppL10n.of(context).hintNotesOptional),
+        const SizedBox(height: 16),
+        AppTextField(
+          controller: notesController,
+          hintText: l10n.hintNotesOptional,
+          suffixIcon: NoteVoiceMicButton(controller: notesController),
+        ),
         if (splitSection != null) ...[
           const SizedBox(height: 10),
           splitSection!,
         ],
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
         TransactionActionFooter(onCancel: onCancel, onSave: onSave),
       ],
     );

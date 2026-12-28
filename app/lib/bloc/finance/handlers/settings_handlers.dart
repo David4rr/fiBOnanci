@@ -19,6 +19,7 @@ extension SettingsBlocHandlers on FinanceBloc {
       clearSafeToSpendWallets: event.walletIds == null,
       metrics: metrics,
     ));
+    scheduleWindowMetadataRefresh(state.transactions, _streamGen, checkNotifications: false);
   }
 
   Future<void> handleSetBudgetCycleDay(
@@ -36,6 +37,7 @@ extension SettingsBlocHandlers on FinanceBloc {
       cycleDay: clamped,
     );
     emit(state.copyWith(budgetCycleDay: clamped, metrics: metrics));
+    scheduleWindowMetadataRefresh(state.transactions, _streamGen, checkNotifications: false);
   }
 
   Future<void> handleToggleBalanceVisibility(

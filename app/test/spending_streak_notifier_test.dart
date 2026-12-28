@@ -95,9 +95,62 @@ void main() {
       expect(RegExp(r'[\u{1F300}-\u{1F9FF}]', unicode: true).hasMatch(alert.title), isFalse);
       expect(RegExp(r'[\u{1F300}-\u{1F9FF}]', unicode: true).hasMatch(alert.body), isFalse);
     });
+
+    test('exact 100% spend stays level 1 warning to match isWithinLimit <= parity', () {
+      final exact = SpendingStreakNotifier.evaluateAlert(
+        todayExpense: 100000,
+        dailySafePace: 100000,
+        streak: 5,
+      );
+      expect(exact, isNotNull);
+      expect(exact!.alertLevel, 1);
+
+      final over = SpendingStreakNotifier.evaluateAlert(
+        todayExpense: 100001,
+        dailySafePace: 100000,
+        streak: 5,
+      );
+      expect(over, isNotNull);
+      expect(over!.alertLevel, 2);
+    });
   });
 
   group('SpendingStreakNotifier.checkAndNotify', () {
+    test('ignores expenses from excluded non-operational wallets', () async {
+      final fake = _FakeNotificationsPlugin();
+      final service = LocalNotificationService.forTest(fake);
+      service.isInitializedForTest = true;
+      LocalNotificationService.instanceForTest = service;
+
+      final now = DateTime(2026, 11, 24, 14, 0);
+      final txs = [
+        TransactionEntry(
+          id: 'tx-vault',
+          profileId: 'p1',
+          walletId: 'w_vault',
+          categoryId: 'c1',
+          amount: 500000,
+          type: 'expense',
+          source: 'manual',
+          transactionDate: now,
+          createdAt: now,
+          updatedAt: now,
+          isSynced: false,
+          isDeleted: false,
+        ),
+      ];
+
+      final notified = await SpendingStreakNotifier.checkAndNotify(
+        transactions: txs,
+        dailySafePace: 100000,
+        operationalWalletIds: const {'w_op'},
+        currentStreak: 4,
+        referenceDate: now,
+      );
+      expect(notified, isFalse);
+      expect(fake.showCalled, isFalse);
+    });
+
     test('triggers notification and throttles duplicate alerts on same day', () async {
       final fake = _FakeNotificationsPlugin();
       final service = LocalNotificationService.forTest(fake);

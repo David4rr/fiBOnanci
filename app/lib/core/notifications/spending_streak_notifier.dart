@@ -42,7 +42,8 @@ class SpendingStreakNotifier {
     }
     final l10n = AppL10n.current;
 
-    if (todayExpense >= dailySafePace) {
+    // Strictly '>' matches CashflowStreakCalculator.isWithinLimit ('<=' is still Hemat).
+    if (todayExpense > dailySafePace) {
       final body = streak > 1
           ? l10n.notifStreakExceededWithStreak(streak)
           : l10n.notifStreakExceededBody;
@@ -72,6 +73,8 @@ class SpendingStreakNotifier {
     required List<TransactionEntry> transactions,
     required double dailySafePace,
     List<ReceivableEntry> receivables = const [],
+    Set<String>? operationalWalletIds,
+    Map<DateTime, double>? dailyPaceSnapshots,
     int? currentStreak,
     DateTime? referenceDate,
   }) async {
@@ -84,6 +87,9 @@ class SpendingStreakNotifier {
       if (t.isDeleted || t.type != 'expense' || !t.amount.isFinite || t.amount <= 0) continue;
       if (PocketLedgerMatcher.isPocketRef(t.externalRef)) continue;
       if (SplitBillService.isReimbursementTransaction(t)) continue;
+      if (operationalWalletIds != null && operationalWalletIds.isNotEmpty && !operationalWalletIds.contains(t.walletId)) {
+        continue;
+      }
       final txLocal = t.transactionDate.toLocal();
       if (_isSameLocalDay(txLocal, now)) {
         final effective = SplitBillService.effectiveExpenseAmount(t, recTotals);
@@ -96,6 +102,8 @@ class SpendingStreakNotifier {
           transactions: transactions,
           receivables: receivables,
           dailySafePace: dailySafePace,
+          operationalWalletIds: operationalWalletIds,
+          dailyPaceSnapshots: dailyPaceSnapshots,
           referenceDate: now,
         );
 

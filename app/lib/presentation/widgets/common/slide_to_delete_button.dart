@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -26,6 +28,7 @@ class SlideToDeleteButton extends StatefulWidget {
 class _SlideToDeleteButtonState extends State<SlideToDeleteButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animController;
+  Timer? _resetTimer;
   double _dragProgress = 0.0;
   bool _hapticTriggered = false;
 
@@ -40,14 +43,16 @@ class _SlideToDeleteButtonState extends State<SlideToDeleteButton>
 
   @override
   void dispose() {
+    _resetTimer?.cancel();
     _animController.dispose();
     super.dispose();
   }
 
   void _onDragUpdate(DragUpdateDetails details, double maxDrag) {
     if (maxDrag <= 0) return;
+    final delta = details.primaryDelta ?? 0.0;
     setState(() {
-      _dragProgress = (_dragProgress + details.primaryDelta! / maxDrag).clamp(0.0, 1.0);
+      _dragProgress = (_dragProgress + delta / maxDrag).clamp(0.0, 1.0);
       _animController.value = _dragProgress;
     });
 
@@ -71,7 +76,8 @@ class _SlideToDeleteButtonState extends State<SlideToDeleteButton>
     HapticFeedback.heavyImpact();
     _animController.animateTo(1.0, curve: Curves.easeOut).then((_) {
       widget.onSlideComplete();
-      Future.delayed(const Duration(milliseconds: 300), () {
+      _resetTimer?.cancel();
+      _resetTimer = Timer(const Duration(milliseconds: 300), () {
         if (mounted) _resetSlide();
       });
     });
@@ -80,15 +86,6 @@ class _SlideToDeleteButtonState extends State<SlideToDeleteButton>
   void _resetSlide() {
     _hapticTriggered = false;
     _animController.animateTo(0.0, curve: Curves.easeOutBack);
-  }
-
-  void _handleTap() {
-    _animController.animateTo(1.0, curve: Curves.easeInOut).then((_) {
-      widget.onSlideComplete();
-      Future.delayed(const Duration(milliseconds: 300), () {
-        if (mounted) _resetSlide();
-      });
-    });
   }
 
   @override
@@ -101,7 +98,6 @@ class _SlideToDeleteButtonState extends State<SlideToDeleteButton>
         final maxDrag = totalWidth - thumbSize - 8;
 
         return GestureDetector(
-          onTap: _handleTap,
           onHorizontalDragUpdate: (d) => _onDragUpdate(d, maxDrag),
           onHorizontalDragEnd: _onDragEnd,
           child: Container(
@@ -115,36 +111,45 @@ class _SlideToDeleteButtonState extends State<SlideToDeleteButton>
             child: Stack(
               alignment: Alignment.centerLeft,
               children: [
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: 4 + thumbSize + (_dragProgress * maxDrag),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.neoCoral.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(15),
+                if (_dragProgress > 0.01)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 4 + thumbSize + (_dragProgress * maxDrag),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.neoCoral.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
                     ),
                   ),
-                ),
-                Center(
+                Positioned(
+                  left: thumbSize + 4,
+                  right: 8,
                   child: Opacity(
                     opacity: (1.0 - (_dragProgress * 1.5)).clamp(0.0, 1.0),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          widget.label,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: AppColors.neoCoral,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
+                    child: Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              widget.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                color: AppColors.neoCoral,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Icon(Icons.keyboard_double_arrow_right_rounded, size: 16, color: AppColors.neoCoral),
-                      ],
+                          const SizedBox(width: 6),
+                          const Icon(Icons.keyboard_double_arrow_right_rounded, size: 16, color: AppColors.neoCoral),
+                        ],
+                      ),
                     ),
                   ),
                 ),

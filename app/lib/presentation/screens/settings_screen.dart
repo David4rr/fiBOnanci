@@ -10,7 +10,9 @@ import '../theme/app_typography.dart';
 import '../widgets/common/common_widgets.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  final ValueChanged<bool>? onSubRouteChanged;
+
+  const SettingsScreen({super.key, this.onSubRouteChanged});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -18,6 +20,12 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   SettingsSubRoute? _route;
+
+  void _setRoute(SettingsSubRoute? next) {
+    if (_route == next) return;
+    setState(() => _route = next);
+    widget.onSubRouteChanged?.call(next != null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return PopScope(
       canPop: _route == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _route != null) setState(() => _route = null);
+        if (!didPop && _route != null) _setRoute(null);
       },
       child: Scaffold(
         backgroundColor: AppColors.canvasBg,
@@ -47,14 +55,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: EdgeInsets.zero,
                 showCloseButton: _route != null,
                 closeIcon: Icons.keyboard_arrow_left_rounded,
-                onClose: () => setState(() => _route = null),
+                onClose: () => _setRoute(null),
               ),
             ),
             child: BlocBuilder<FinanceBloc, FinanceState>(
               builder: (context, state) => ProfileSettingsTab(
                 state: state,
                 activeRoute: _route,
-                onNavigate: (r) => setState(() => _route = r),
+                onNavigate: _setRoute,
               ),
             ),
           ),

@@ -159,31 +159,27 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      // Open inline form
+      // Open inline single-screen form (all fields visible immediately)
       await tester.tap(find.byKey(const Key('settings_add_category_toggle')));
       await tester.pumpAndSettle();
 
-      // Empty name blocks advancing
-      await tester.tap(find.byKey(const Key('settings_category_next_button')));
+      // Empty name blocks saving
+      await tester.tap(find.byKey(const Key('settings_save_category_button')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('settings_new_category_input')), findsOneWidget);
 
-      // Enter name -> Step 1 (Icon) -> Step 2 (Color)
+      // Enter name, randomize color, and check icon grid on the same screen
       await tester.enterText(find.byKey(const Key('settings_new_category_input')), 'Audit Cat');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('settings_category_next_button')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('settings_category_next_button')));
-      await tester.pumpAndSettle();
-
       expect(find.byType(CategoryColorPicker), findsOneWidget);
       await tester.tap(find.byKey(const Key('category_color_random_button')));
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('category_icon_coffee')), findsOneWidget);
 
-      // Back step returns to Icon grid
+      // Back button cancels inline form cleanly
       await tester.tap(find.byKey(const Key('settings_category_back_step')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('category_icon_coffee')), findsOneWidget);
+      expect(find.byKey(const Key('settings_add_category_toggle')), findsOneWidget);
     });
 
     testWidgets('SubscriptionDueDaySlider clamps out-of-range days (0 & 99) safely', (tester) async {

@@ -31,13 +31,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Verify initial dashboard view
-    expect(find.text('Safe to Spend'), findsOneWidget);
-    expect(find.textContaining('Tagihan Bln Ini'), findsOneWidget);
+    // Verify initial dashboard view (V2 Hero Folder + open 50/50 Wealth/Bills band)
+    expect(find.text('Aman bulan ini'), findsOneWidget);
+    expect(find.byKey(const Key('dashboard_band_bills')), findsOneWidget);
 
-    // Tap Card 3: Pending Bills
-    final pendingBillsCard = find.textContaining('Tagihan Bln Ini');
-    await tester.tap(pendingBillsCard);
+    // Tap Tagihan half on V2 50/50 band
+    await tester.tap(find.byKey(const Key('dashboard_band_bills')));
     await tester.pumpAndSettle();
 
     // Verify we navigated to the Billing & Subscriptions page (SubscriptionScreen)

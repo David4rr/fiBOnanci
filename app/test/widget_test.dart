@@ -27,8 +27,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(FibonanciSplashGate.dashboardTextKey), findsOneWidget);
     expect(find.text('Hallo David selamat datang kembali!'), findsOneWidget);
-    expect(find.text('Safe to Spend'), findsOneWidget);
-    expect(find.text('Riwayat Transaksi'), findsOneWidget);
+    expect(find.text('Aman bulan ini'), findsOneWidget);
+    expect(find.text('Riwayat'), findsOneWidget);
     expect(find.byIcon(Icons.add_rounded), findsOneWidget);
 
     // Tap circular action button -> opens Speed-Dial FAB (Input Manual, Voice, Foto)

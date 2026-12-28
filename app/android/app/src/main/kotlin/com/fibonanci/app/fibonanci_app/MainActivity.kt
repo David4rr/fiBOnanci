@@ -1,10 +1,13 @@
 package com.fibonanci.app.fibonanci_app
 
 import android.app.DownloadManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import java.util.concurrent.Executors
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -42,6 +45,30 @@ class MainActivity : FlutterActivity() {
     private val SMART_INPUT_CHANNEL = "com.fibonanci.app/smart_input"
     private lateinit var smartInputHelper: SmartInputHelper
     private var pendingAuthCallback: ((Boolean) -> Unit)? = null
+    private val ipcExecutor = Executors.newSingleThreadExecutor()
+    @Volatile
+    private var liveEventSink: EventChannel.EventSink? = null
+    private var isLiveReceiverRegistered = false
+    private val liveNotificationReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != FibonanciNotificationListener.ACTION_NEW_NOTIFICATION) return
+            val sink = liveEventSink ?: return
+            ipcExecutor.execute {
+                val items = NotificationQueueClient.peekPending(applicationContext)
+                if (items.isEmpty()) return@execute
+                runOnUiThread {
+                    if (liveEventSink !== sink) return@runOnUiThread
+                    for (item in items) {
+                        try {
+                            sink.success(item)
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Live notification emit failed: ${e.javaClass.simpleName}")
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,6 +103,7 @@ class MainActivity : FlutterActivity() {
             SecurityVaultHelper.isPrivacyScreenEnabled(applicationContext)
         )
         ensureNotificationListenerBound()
+        ipcExecutor.execute { NotificationQueueClient.migrateLegacyPrefsIfNeeded(applicationContext) }
         smartInputHelper = SmartInputHelper(this)
         Thread { cleanupStaleApks(removeInstalledOrOlder = true) }.start()
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL).setMethodCallHandler { call, result ->
@@ -261,16 +289,21 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "peekPendingNotifications" -> {
-                    result.success(FibonanciNotificationListener.peekPending(applicationContext))
+                    ipcExecutor.execute {
+                        val pending = NotificationQueueClient.peekPending(applicationContext)
+                        runOnUiThread { result.success(pending) }
+                    }
                 }
                 "ackPendingNotifications" -> {
                     val rawIds = call.argument<List<*>>("ids")
                     if (rawIds == null) {
                         result.error("INVALID_ARGS", "ids list is required", null)
                     } else {
-                        val ids = rawIds.filterIsInstance<String>().filter { it.isNotEmpty() }.toSet()
-                        FibonanciNotificationListener.ackPending(applicationContext, ids)
-                        result.success(true)
+                        val ids = rawIds.filterIsInstance<String>().filter { it.isNotEmpty() }.distinct()
+                        ipcExecutor.execute {
+                            val ok = NotificationQueueClient.ackPending(applicationContext, ids)
+                            runOnUiThread { result.success(ok) }
+                        }
                     }
                 }
                 "getListenerDiagnostics" -> {
@@ -278,14 +311,19 @@ class MainActivity : FlutterActivity() {
                     val granted = enabled.contains(applicationContext.packageName)
                     val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
                     val batteryIgnored = pm?.isIgnoringBatteryOptimizations(packageName) ?: false
-                    result.success(
-                        mapOf(
-                            "permissionGranted" to granted,
-                            "listenerConnected" to FibonanciNotificationListener.isListenerConnected,
-                            "batteryOptimizationIgnored" to batteryIgnored,
-                            "pendingQueueCount" to FibonanciNotificationListener.pendingCount(applicationContext)
-                        )
-                    )
+                    ipcExecutor.execute {
+                        val (connected, count) = NotificationQueueClient.getDiagnostics(applicationContext)
+                        runOnUiThread {
+                            result.success(
+                                mapOf(
+                                    "permissionGranted" to granted,
+                                    "listenerConnected" to connected,
+                                    "batteryOptimizationIgnored" to batteryIgnored,
+                                    "pendingQueueCount" to count
+                                )
+                            )
+                        }
+                    }
                 }
                 "requestRebindListener" -> {
                     result.success(ensureNotificationListenerBound())
@@ -303,8 +341,10 @@ class MainActivity : FlutterActivity() {
                 }
                 "updateAllowedPackages" -> {
                     val packages = call.argument<List<String>>("packages") ?: emptyList()
-                    FibonanciNotificationListener.setDynamicWhitelist(applicationContext, packages)
-                    result.success(true)
+                    ipcExecutor.execute {
+                        val ok = NotificationQueueClient.setDynamicWhitelist(applicationContext, packages)
+                        runOnUiThread { result.success(ok) }
+                    }
                 }
                 "getInstalledBankApps" -> {
                     val pm = packageManager
@@ -328,23 +368,17 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        // 2. EventChannel for Live Real-Time Notifications
+        // 2. EventChannel for Live Real-Time Notifications (cross-process broadcast -> queue peek)
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, EVENT_CHANNEL).setStreamHandler(
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
-                    FibonanciNotificationListener.liveNotificationListener = { payload ->
-                        runOnUiThread {
-                            try {
-                                events?.success(payload)
-                            } catch (e: Exception) {
-                                Log.w(TAG, "Live notification emit failed: ${e.javaClass.simpleName}")
-                            }
-                        }
-                    }
+                    liveEventSink = events
+                    registerLiveReceiverIfNeeded()
                 }
 
                 override fun onCancel(arguments: Any?) {
-                    FibonanciNotificationListener.liveNotificationListener = null
+                    liveEventSink = null
+                    unregisterLiveReceiverIfNeeded()
                 }
             }
         )
@@ -711,14 +745,39 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun registerLiveReceiverIfNeeded() {
+        if (isLiveReceiverRegistered) return
+        val filter = IntentFilter(FibonanciNotificationListener.ACTION_NEW_NOTIFICATION)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(liveNotificationReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(liveNotificationReceiver, filter)
+            }
+            isLiveReceiverRegistered = true
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "registerLiveReceiver failed: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun unregisterLiveReceiverIfNeeded() {
+        if (!isLiveReceiverRegistered) return
+        try {
+            unregisterReceiver(liveNotificationReceiver)
+        } catch (_: IllegalArgumentException) {
+        } finally {
+            isLiveReceiverRegistered = false
+        }
+    }
+
     override fun onResume() {
         super.onResume()
-        FibonanciNotificationListener.isAppForeground = true
+        ipcExecutor.execute { NotificationQueueClient.setAppForeground(applicationContext, true) }
         ensureNotificationListenerBound()
     }
 
     override fun onPause() {
-        FibonanciNotificationListener.isAppForeground = false
+        ipcExecutor.execute { NotificationQueueClient.setAppForeground(applicationContext, false) }
         super.onPause()
     }
 
@@ -752,8 +811,12 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        FibonanciNotificationListener.isAppForeground = false
-        FibonanciNotificationListener.liveNotificationListener = null
+        liveEventSink = null
+        unregisterLiveReceiverIfNeeded()
+        if (!ipcExecutor.isShutdown) {
+            ipcExecutor.execute { NotificationQueueClient.setAppForeground(applicationContext, false) }
+            ipcExecutor.shutdown()
+        }
         if (::smartInputHelper.isInitialized) {
             smartInputHelper.dispose()
         }

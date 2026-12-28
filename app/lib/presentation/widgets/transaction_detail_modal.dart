@@ -8,9 +8,8 @@ import '../../core/l10n/locale_notifier.dart';
 import '../../data/database/app_database.dart';
 import '../../domain/services/split_bill_service.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_typography.dart';
 import 'common/common_widgets.dart';
-import 'transaction_category_dropdown.dart';
+import 'transaction_cross_profile_selector.dart';
 import 'transaction_detail_components.dart';
 import 'transaction_modal_selectors.dart';
 import 'transaction_split_rows.dart';
@@ -141,23 +140,28 @@ class _TransactionDetailModalState extends State<TransactionDetailModal> {
             })),
             const SizedBox(height: 16),
             CurrencyAmountField(controller: _amountController),
-            const SizedBox(height: 14),
-            Text(l10n.txStorageAccount, style: AppTypography.badgeLabel.copyWith(color: AppColors.textMuted)),
-            const SizedBox(height: 6),
-            TransactionDetailComponents.buildWalletDropdown(wallets: wallets, selectedId: _walletId, onChanged: (v) => setState(() => _walletId = v!)),
+            const SizedBox(height: 16),
+            QuickWalletRow(
+              label: _type == 'transfer' ? l10n.txQuickTransferFrom : l10n.txQuickEditAccount,
+              trailingHint: wallets.length > 1 ? l10n.txQuickActiveFirst : null,
+              wallets: sortWalletsByRecency(wallets, state.transactions, selectedWalletId: _walletId, pinSelectedFirst: true),
+              selectedWalletId: _walletId, activeBackgroundColor: _type == 'transfer' ? AppColors.neoCyan : null,
+              onSelected: (v) => setState(() => _walletId = v),
+            ),
             if (_type == 'transfer' && !_isPocketTx) ...[
-              const SizedBox(height: 12),
-              Text(l10n.txDestAccount, style: AppTypography.badgeLabel.copyWith(color: AppColors.textMuted)),
-              const SizedBox(height: 6),
-              TransactionDetailComponents.buildWalletDropdown(wallets: destWallets, selectedId: _destinationWalletId, onChanged: (v) => setState(() => _destinationWalletId = v)),
+              const SizedBox(height: 10), const TransferFlowDivider(), const SizedBox(height: 8),
+              QuickWalletRow(
+                label: l10n.txQuickTransferTo,
+                trailingHint: wallets.any((w) => w.id == _walletId) ? l10n.txQuickSourceHidden(wallets.firstWhere((w) => w.id == _walletId).name) : null,
+                wallets: sortWalletsByRecency(destWallets, state.transactions, selectedWalletId: _destinationWalletId, pinSelectedFirst: true),
+                selectedWalletId: _destinationWalletId, activeBackgroundColor: AppColors.neoCyan, onSelected: (v) => setState(() => _destinationWalletId = v),
+              ),
             ] else if (_type != 'transfer') ...[
-              const SizedBox(height: 12),
-              Text(l10n.txCategoryLabel, style: AppTypography.badgeLabel.copyWith(color: AppColors.textMuted)),
-              const SizedBox(height: 6),
-              TransactionCategoryDropdown(selectedCategoryId: _categoryId.isNotEmpty ? _categoryId : null, categories: matchingCats, onChanged: (v) { if (v != null) setState(() => _categoryId = v); }),
+              const SizedBox(height: 16),
+              QuickCategoryOrbs(categories: sortCategoriesByUsage(matchingCats, state.transactions), selectedCategoryId: _categoryId.isNotEmpty ? _categoryId : null, onSelected: (v) => setState(() => _categoryId = v)),
             ],
             const SizedBox(height: 12),
-            AppTextField(controller: _notesController, hintText: l10n.hintNotesOptional),
+            AppTextField(controller: _notesController, hintText: l10n.hintNotesOptional, suffixIcon: NoteVoiceMicButton(controller: _notesController)),
             if (_canSplit) ...[
               const SizedBox(height: 8),
               TransactionSplitSection(

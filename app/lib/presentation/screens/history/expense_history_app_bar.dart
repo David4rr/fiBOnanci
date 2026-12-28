@@ -11,6 +11,7 @@ class ExpenseHistoryAppBar extends StatelessWidget {
   final double totalFiltered;
   final double? incomeTotal;
   final double? expenseTotal;
+  final String? cashflowLabel;
   final bool showBothFlows;
   final NumberFormat currencyFormatter;
   final GestureDragStartCallback? onDragStart;
@@ -32,6 +33,7 @@ class ExpenseHistoryAppBar extends StatelessWidget {
     required this.totalFiltered,
     this.incomeTotal,
     this.expenseTotal,
+    this.cashflowLabel,
     this.showBothFlows = true,
     required this.currencyFormatter,
     this.onDragStart,
@@ -99,6 +101,7 @@ class ExpenseHistoryAppBar extends StatelessWidget {
                           InlineCashflowStrip(
                             income: showBothFlows || isIncomeFilter ? incomeTotal! : 0,
                             expense: showBothFlows || !isIncomeFilter ? expenseTotal! : 0,
+                            trailingLabel: cashflowLabel,
                             showZero: showBothFlows,
                           )
                         else

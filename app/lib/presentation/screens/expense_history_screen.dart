@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import '../../bloc/finance/finance_bloc.dart';
 import '../../core/formatters/app_currency.dart';
 import '../../core/l10n/locale_notifier.dart';
@@ -112,14 +113,26 @@ class _ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
     final currentDayTxs = sortedDays.isNotEmpty ? (dayGroups[currentDayKey] ?? const []) : <TransactionEntry>[];
     final isIncome = _typeFilter == 'income';
     final isFiltering = _searchQuery.isNotEmpty || _typeFilter != 'all' || _walletFilter != null || _dateRange != null;
-    final totalFiltered = filtered.where((t) => isIncome ? t.type == 'income' : t.type == 'expense').fold(0.0, (s, t) => s + t.amount);
-    final headerTotals = InlineCashflowTotals.fromTransactions(filtered, receivables: blocState?.receivables ?? const []);
+    final isEmptyDay = !isFiltering && currentDayTxs.isEmpty && currentDayKey.isNotEmpty;
+    final parts = isEmptyDay ? currentDayKey.split('-') : const <String>[];
+    final monthYear = parts.length == 3 ? (int.tryParse(parts[0]), int.tryParse(parts[1])) : (null, null);
+    final activeTxs = isFiltering
+        ? filtered
+        : (isEmptyDay && monthYear.$1 != null && monthYear.$2 != null
+            ? filtered.where((t) { final d = t.transactionDate.toLocal(); return d.year == monthYear.$1 && d.month == monthYear.$2; }).toList()
+            : currentDayTxs);
+    final cashflowLabel = (isEmptyDay && monthYear.$1 != null && monthYear.$2 != null)
+        ? DateFormat('MMM yyyy', Localizations.localeOf(context).languageCode == 'en' ? 'en_US' : 'id_ID').format(DateTime(monthYear.$1!, monthYear.$2!))
+        : null;
+    final totalFiltered = activeTxs.where((t) => isIncome ? t.type == 'income' : t.type == 'expense').fold(0.0, (s, t) => s + t.amount);
+    final headerTotals = InlineCashflowTotals.fromTransactions(activeTxs, receivables: blocState?.receivables ?? const [], walletId: _walletFilter);
 
     Widget buildInner(ScrollController? scrollController) => Column(children: [
             ExpenseHistoryAppBar(
               totalFiltered: totalFiltered,
               incomeTotal: _typeFilter == 'expense' ? 0 : headerTotals.income,
               expenseTotal: _typeFilter == 'income' ? 0 : headerTotals.expense,
+              cashflowLabel: cashflowLabel,
               showBothFlows: _typeFilter == 'all',
               currencyFormatter: currencyFormatter,
               isEditing: _currentTab != 0, isCalendarView: _isCalendarView, isIncomeFilter: isIncome, isInline: widget.isInline,

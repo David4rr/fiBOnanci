@@ -9,9 +9,11 @@ import '../../core/notifications/in_app_notification_storage.dart';
 import '../../core/notifications/local_notification_service.dart';
 import '../../core/notifications/spending_streak_notifier.dart';
 import '../../core/services/streak_window_resolver.dart';
+import '../../core/storage/daily_budget_snapshot_store.dart';
 import '../../core/storage/pocket_image_storage.dart';
 import '../../core/storage/profile_preferences_storage.dart';
 import '../../data/repositories/finance_repository.dart';
+import '../../domain/services/daily_pace_calculator.dart';
 import '../../domain/services/safe_to_spend_service.dart';
 import 'finance_event.dart';
 import 'finance_state.dart';
@@ -80,9 +82,9 @@ class FinanceBloc extends Bloc<FinanceEvent, FinanceState> {
     on<SettleReceivableBarterEvent>(handleSettleReceivableBarter); on<DeleteReceivableEvent>(handleDeleteReceivable);
 
     on<_WalletsUpdated>((event, emit) {
-      final current = state.safeToSpendWalletIds;
-      final safeWallets = current?.intersection(event.wallets.map((w) => w.id).toSet());
+      final safeWallets = state.safeToSpendWalletIds?.intersection(event.wallets.map((w) => w.id).toSet());
       emit(state.copyWith(wallets: event.wallets, safeToSpendWalletIds: safeWallets, clearSafeToSpendWallets: safeWallets == null));
+      scheduleWindowMetadataRefresh(state.transactions, _streamGen, checkNotifications: false);
     });
     on<_CategoriesUpdated>((event, emit) => emit(state.copyWith(categories: event.categories)));
     on<_TransactionsUpdated>((event, emit) {
@@ -97,14 +99,15 @@ class FinanceBloc extends Bloc<FinanceEvent, FinanceState> {
     });
     on<_SubscriptionsUpdated>((event, emit) {
       emit(state.copyWith(subscriptions: event.subscriptions));
-      unawaited(
-        LocalNotificationService.instance
-            .syncAllSubscriptionReminders(event.subscriptions)
-            .catchError((Object e, StackTrace st) => developer.log('Reminder sync failed', name: 'FinanceBloc', error: e, stackTrace: st)),
-      );
+      scheduleWindowMetadataRefresh(state.transactions, _streamGen, checkNotifications: false);
+      unawaited(LocalNotificationService.instance.syncAllSubscriptionReminders(event.subscriptions)
+          .catchError((Object e, StackTrace st) => developer.log('Reminder sync failed', name: 'FinanceBloc', error: e, stackTrace: st)));
     });
     on<_PocketsUpdated>((event, emit) => emit(state.copyWith(pockets: event.pockets)));
-    on<_ReceivablesUpdated>((event, emit) => emit(state.copyWith(receivables: event.receivables)));
+    on<_ReceivablesUpdated>((event, emit) {
+      emit(state.copyWith(receivables: event.receivables));
+      scheduleWindowMetadataRefresh(state.transactions, _streamGen, checkNotifications: false);
+    });
     on<_StreamFailed>((event, emit) => emit(state.copyWith(errorMessage: event.message)));
     on<_ProfilesUpdated>((event, emit) async {
       final active = event.profiles.where((p) => p.isActive).firstOrNull ?? event.profiles.firstOrNull;
@@ -156,7 +159,7 @@ class FinanceBloc extends Bloc<FinanceEvent, FinanceState> {
   Future<void> _onLoadFinanceData(LoadFinanceData event, Emitter<FinanceState> emit) async {
     emit(state.copyWith(status: FinanceStatus.loading, clearErrorMessage: true));
     try {
-      await ProfilePreferencesStorage.load();
+      await Future.wait([ProfilePreferencesStorage.load(), DailyBudgetSnapshotStore.load()]);
       _profileCycleDays..clear()..addAll(ProfilePreferencesStorage.getAllBudgetCycleDays());
       _profileStsWallets..clear()..addAll(ProfilePreferencesStorage.getAllSafeToSpendWallets());
 

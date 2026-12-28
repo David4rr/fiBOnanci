@@ -42,16 +42,22 @@
             </intent-filter>
         </activity>
 
-        <!-- Android Notification Listener Service for Bank & E-Wallet Auto-Recording -->
+        <!-- Android Notification Listener Service isolated in `:listener` so idle capture never keeps FlutterEngine alive -->
         <service
             android:name=".FibonanciNotificationListener"
             android:label="fiBOnanci Transaction Listener"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:process=":listener"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <provider
+            android:name=".NotificationQueueProvider"
+            android:authorities="${applicationId}.notification_queue"
+            android:process=":listener"
+            android:exported="false" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -172,7 +172,7 @@ class _TransactionModalState extends State<TransactionModal> {
                 onTargetProfileChanged: (pId) => _handleTargetProfileChanged(pId, state.profile),
                 selectedDestinationWalletId: _selectedDestinationWalletId, destWallets: destWallets,
                 onDestinationWalletChanged: (val) => setState(() => _selectedDestinationWalletId = val),
-                selectedCategoryId: _selectedCategoryId, matchingCats: matchingCats,
+                selectedCategoryId: _selectedCategoryId, matchingCats: matchingCats, recentTransactions: state.transactions,
                 onCategoryChanged: (val) => setState(() { _selectedCategoryId = val; _requireExplicitCategory = false; }),
                 notesController: _notesController,
                 splitSection: _type != 'expense' ? null : TransactionSplitSection(

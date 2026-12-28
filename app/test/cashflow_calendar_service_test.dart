@@ -46,6 +46,7 @@ void main() {
         month: 11,
         referenceDate: ref,
         trackingStartDate: trackingStart,
+        includeToday: true,
       );
 
       // Days 1..19 were before user joined: neutral, isNoSpendDay = false
@@ -138,6 +139,7 @@ void main() {
         month: 11,
         dailySafePace: 100000,
         referenceDate: ref,
+        includeToday: true,
       );
 
       // Day 1: Income > Expense -> netPositive
@@ -204,6 +206,7 @@ void main() {
         month: 11,
         dailySafePace: 100000,
         referenceDate: now,
+        includeToday: true,
       );
       expect(reportNov.currentStreak, 9);
       expect(reportNov.longestStreak, 9);
@@ -215,6 +218,7 @@ void main() {
         month: 10,
         dailySafePace: 100000,
         referenceDate: now,
+        includeToday: true,
       );
       expect(reportOct.currentStreak, 9);
       expect(reportOct.longestStreak, 9);
@@ -251,6 +255,7 @@ void main() {
         month: 11,
         dailySafePace: 100000,
         referenceDate: now,
+        includeToday: true,
       );
 
       // Streak from Nov 5 backward: Nov 5 (30k <= 100k), Nov 4 (0), Nov 3 (0) -> 3 days!
@@ -263,6 +268,103 @@ void main() {
       // Nov 3, 4, 5 are active streak days
       final streakDays = report.currentWeekStreak.where((w) => w.isStreakDay).toList();
       expect(streakDays.length, 3);
+    });
+
+    test('default completed-day streak excludes uncompleted today, resets immediately on overspend, honors snapshots, and isolates operational wallets', () {
+      final today = DateTime(2026, 11, 5);
+      final start = DateTime(2026, 11, 1);
+
+      // Brand-new user on day 1 gets 0 completed streak (not phantom 1).
+      expect(
+        CashflowCalendarService.calculateCurrentStreak(
+          transactions: const [],
+          dailySafePace: 100000,
+          referenceDate: today,
+          trackingStartDate: today,
+        ),
+        0,
+      );
+
+      final txs = [
+        // Nov 2: 120k spent when Nov 2 snapshot was 150k (HEMAT under snapshot, even though today's pace dropped to 80k!)
+        TransactionEntry(
+          id: 'tx_snap', profileId: 'p1', walletId: 'w_op', categoryId: 'c1', amount: 120000, type: 'expense',
+          source: 'manual', transactionDate: DateTime(2026, 11, 2, 12, 0),
+          createdAt: today, updatedAt: today, isSynced: false, isDeleted: false,
+        ),
+        // Nov 3: 500k spent from excluded savings vault (must NOT break operational streak!)
+        TransactionEntry(
+          id: 'tx_vault', profileId: 'p1', walletId: 'w_vault', categoryId: 'c1', amount: 500000, type: 'expense',
+          source: 'manual', transactionDate: DateTime(2026, 11, 3, 12, 0),
+          createdAt: today, updatedAt: today, isSynced: false, isDeleted: false,
+        ),
+      ];
+      final snapshots = <DateTime, double>{
+        DateTime(2026, 11, 2): 150000,
+        DateTime(2026, 11, 3): 100000,
+        DateTime(2026, 11, 4): 80000,
+        DateTime(2026, 11, 5): 80000,
+      };
+
+      // Completed days Nov 1..4 = 4 days (Nov 5 not yet finished).
+      final completed = CashflowCalendarService.calculateCurrentStreak(
+        transactions: txs,
+        dailySafePace: 80000,
+        operationalWalletIds: const {'w_op'},
+        dailyPaceSnapshots: snapshots,
+        referenceDate: today,
+        trackingStartDate: start,
+      );
+      expect(completed, 4);
+
+      // Without snapshot, Nov 2 (120k > 80k) breaks streak leaving Nov 3 & 4 = 2 completed days.
+      final withoutSnap = CashflowCalendarService.calculateCurrentStreak(
+        transactions: txs,
+        dailySafePace: 80000,
+        operationalWalletIds: const {'w_op'},
+        referenceDate: today,
+        trackingStartDate: start,
+      );
+      expect(withoutSnap, 2);
+
+      // Overspending TODAY on operational wallet immediately breaks streak to 0.
+      final overspentToday = [
+        ...txs,
+        TransactionEntry(
+          id: 'tx_today_over', profileId: 'p1', walletId: 'w_op', categoryId: 'c1', amount: 81000, type: 'expense',
+          source: 'manual', transactionDate: DateTime(2026, 11, 5, 14, 0),
+          createdAt: today, updatedAt: today, isSynced: false, isDeleted: false,
+        ),
+      ];
+      expect(
+        CashflowCalendarService.calculateCurrentStreak(
+          transactions: overspentToday,
+          dailySafePace: 80000,
+          operationalWalletIds: const {'w_op'},
+          dailyPaceSnapshots: snapshots,
+          referenceDate: today,
+          trackingStartDate: start,
+        ),
+        0,
+      );
+
+      // Calendar report matches streak count and preserves Nov 2 safePace status via snapshot.
+      final report = CashflowCalendarService.calculate(
+        transactions: txs,
+        year: 2026,
+        month: 11,
+        dailySafePace: 80000,
+        operationalWalletIds: const {'w_op'},
+        dailyPaceSnapshots: snapshots,
+        referenceDate: today,
+        trackingStartDate: start,
+      );
+      expect(report.currentStreak, 4);
+      expect(report.dailySummaries[2]!.status, DayActivityStatus.safePace);
+      expect(report.dailySummaries[3]!.isHematDay, isTrue);
+      // Today is still unlit in week streak strip until day completes.
+      final todayStrip = report.currentWeekStreak.firstWhere((d) => d.isToday);
+      expect(todayStrip.isStreakDay, isFalse);
     });
   });
 }

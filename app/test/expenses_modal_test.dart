@@ -240,7 +240,9 @@ void main() {
     await tester.pumpWidget(FiBOnanciApp(database: db, repository: repo));
     await tester.pumpAndSettle();
 
-    // Test Dashboard Search: searching 'Buku' (which is from 3 days ago) works on dashboard search!
+    // Test Dashboard Search: tap inline search icon next to Riwayat, then search 'Buku' (from 3 days ago)!
+    await tester.tap(find.byKey(const Key('dashboard_inline_search_toggle')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Buku');
     await tester.pumpAndSettle();
     expect(find.text('Hasil Pencarian (1)'), findsOneWidget);
