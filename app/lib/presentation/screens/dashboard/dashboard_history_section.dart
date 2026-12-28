@@ -164,18 +164,29 @@ class _DashboardHistorySectionState extends State<DashboardHistorySection> {
       );
     }
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            EmptyVaultLedgerIllustration(isDark: AppColors.isDark),
-            const SizedBox(height: 14),
-            Text(l10n.dashboardNoTxToday, textAlign: TextAlign.center, style: AppTypography.listTitle.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Text(l10n.dashboardEmptyTodayHint, textAlign: TextAlign.center, style: AppTypography.listSubtitle.copyWith(height: 1.4)),
-          ],
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth.isFinite && constraints.maxWidth > 0 ? constraints.maxWidth : 320.0;
+          return FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: w,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    EmptyVaultLedgerIllustration(isDark: AppColors.isDark),
+                    const SizedBox(height: 14),
+                    Text(l10n.dashboardNoTxToday, textAlign: TextAlign.center, style: AppTypography.listTitle.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 6),
+                    Text(l10n.dashboardEmptyTodayHint, textAlign: TextAlign.center, style: AppTypography.listSubtitle.copyWith(height: 1.4)),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
